@@ -24,7 +24,9 @@
         class="masthead-name flex min-h-11 min-w-0 items-center"
         @click="isMenuOpen = false"
       >
-        <span class="truncate">{{ identity?.fullname ?? '' }}</span>
+        <!-- The full name with its degree does not fit beside the controls on a phone. -->
+        <span class="sm:hidden">{{ identity?.nickname ?? '' }}</span>
+        <span class="truncate max-sm:hidden">{{ identity?.fullname ?? '' }}</span>
       </router-link>
 
       <nav class="masthead-nav hidden min-[1200px]:flex" aria-label="Primary">
@@ -42,12 +44,14 @@
       </nav>
 
       <div class="flex shrink-0 items-center gap-3">
-        <!-- Utilities move into the open menu below, so the row keeps only the close button. -->
+        <!-- Language and theme move into the open menu below, so the row keeps
+             only the close button. Phones reach them only there: the row keeps
+             search, which has no other entry point without a keyboard. -->
         <template v-if="!isMenuOpen">
           <!-- The shortcut is the real entry point; this makes it discoverable. -->
           <button
             type="button"
-            class="btn btn-ghost btn-sm gap-2 max-[479px]:hidden"
+            class="btn btn-ghost btn-sm min-h-11 min-w-11 gap-2"
             :aria-label="$t('cmdk.open')"
             :title="$t('cmdk.open')"
             @click="$emit('search')"
@@ -55,8 +59,8 @@
             <SearchIcon class="size-4" aria-hidden="true" />
             <kbd class="hidden font-mono text-[10px] text-ink-4 min-[1200px]:inline">⌘K</kbd>
           </button>
-          <LanguageDropdown />
-          <ThemeToggle />
+          <LanguageDropdown class="max-sm:hidden" />
+          <ThemeToggle class="max-sm:hidden" />
         </template>
         <button
           type="button"

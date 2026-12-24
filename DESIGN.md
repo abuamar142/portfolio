@@ -366,7 +366,8 @@ loading.
 ### Navigation
 - **Masthead:** sticky, hairline bottom, name in label style (uppercase sans
   0.6875rem); links sans 0.8125rem `ink-4` → hover terracotta → active `ink`
-  with a 3×14 voltage marker at −12px.
+  with a 3×14 voltage marker at −12px. Below 640px: nickname, search and menu
+  only; language and theme live in the menu.
 - **Spine / numbered strip:** as documented in Layout; active state is always
   terracotta + marker, never a pill or background.
 - **Mobile menu:** numbered rows (`row-place` number + label), min-h-11, hover

@@ -10,7 +10,8 @@
     <div class="flex flex-col">
       <h2 id="cmdk-label" class="sr-only">{{ $t('cmdk.dialogLabel') }}</h2>
 
-      <div class="flex items-center gap-3 border-b border-base-300 px-4 py-3">
+      <!-- Right padding clears the dialog's own close button. -->
+      <div class="flex min-h-15 items-center gap-3 border-b border-base-300 pl-4 pr-14">
         <SearchIcon class="size-4 shrink-0 text-ink-4" aria-hidden="true" />
         <input
           id="cmdk-input"
@@ -23,18 +24,10 @@
           :aria-activedescendant="activeId"
           autocomplete="off"
           spellcheck="false"
-          class="w-full bg-transparent font-sans text-sm text-base-content placeholder:text-ink-4 focus:outline-none"
+          class="min-h-11 w-full bg-transparent font-sans text-sm text-base-content placeholder:text-ink-4 focus:outline-none max-sm:text-base"
           :placeholder="$t('cmdk.placeholder')"
           @keydown="onKeydown"
         />
-        <button
-          type="button"
-          class="btn btn-ghost btn-xs shrink-0"
-          :aria-label="$t('cmdk.close')"
-          @click="$emit('close')"
-        >
-          <span class="font-mono text-xs">esc</span>
-        </button>
       </div>
 
       <p v-if="partial" class="border-b border-base-300 px-4 py-2 font-mono text-[11px] text-warning">
