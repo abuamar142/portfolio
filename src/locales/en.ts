@@ -153,6 +153,13 @@ export default {
       seeMore: 'See More',
       seeLess: 'See Less',
     },
+    links: {
+      pull: 'View PR',
+      issue: 'View issue',
+      release: 'View release',
+      code: 'View code',
+      other: 'Open link',
+    },
     empty: 'No achievements found in this category',
   },
   search: {
@@ -253,6 +260,8 @@ export default {
   },
   common: {
     dismiss: 'Dismiss notification',
+    showMore: 'Show more',
+    showLess: 'Show less',
     close: 'Close',
     cancel: 'Cancel',
     delete: 'Delete',

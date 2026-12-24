@@ -20,12 +20,14 @@
         {{ project.title }}
       </h3>
 
-      <p
+      <ExpandableText
         v-if="project.description"
-        class="mt-1.5 text-base leading-relaxed text-ink-3"
+        class="mt-1.5"
+        text-class="text-base leading-relaxed text-ink-3"
+        :lines="3"
       >
         {{ project.description }}
-      </p>
+      </ExpandableText>
 
       <div
         v-if="project.technologies.length"
@@ -45,7 +47,7 @@
 
     <div
       v-if="project.githubUrl || project.liveUrl"
-      class="figure-block-foot mt-auto flex-row items-center gap-x-5"
+      class="figure-block-foot mt-auto flex-row items-center gap-x-5 max-md:py-1"
     >
       <a
         v-if="project.githubUrl"
@@ -79,6 +81,7 @@ import { computed } from 'vue'
 import { ArrowUpRight, Github } from 'lucide-vue-next'
 import type { Project } from '@/types/portfolio'
 import { safeHref } from '@/lib/safeHref'
+import ExpandableText from '@/components/ui/ExpandableText.vue'
 
 const props = defineProps<{
   project: Project

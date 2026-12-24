@@ -279,9 +279,13 @@ positive tracking (≥0.08em). Serif never goes uppercase.
   track, 2px terracotta progress via `animation-timeline: scroll()` (hidden
   without support); vertical labels (`writing-mode: vertical-rl`, 0.5625rem/600/
   ls 0.14em), active = terracotta text.
-- **Numbered strip (<1100px):** sticky row under the header, horizontal scroll,
-  cells split by `.hairline-light` right borders, active cell shows the 3×14
-  marker.
+- **Numbered strip (<1100px, landing only):** sticky row under the header,
+  horizontal scroll, 0.6875rem labels, cells split by `.hairline-light` right
+  borders, active cell shows the 3×14 marker. No cell is active over the hero.
+- **Phone density (<768px):** long prose clamps behind a "show more" toggle
+  (`ExpandableText`), experience rows show two points, achievements start at
+  three cards, filter chips sit in one swipeable `.chip-rail`. From 768px up
+  everything shows in full.
 - **Masthead nav ≥1200px** (below that: `MobileMenu` under a top hairline).
   Hero grid: `1fr minmax(240px, 32%)` ≥lg. About: `1 / 1.6` columns ≥lg.
   Footer colophon grid: `1.4fr 1fr 1fr 1fr` ≥lg. Quotes: CSS masonry

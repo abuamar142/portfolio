@@ -153,6 +153,13 @@ export default {
       seeMore: 'Lihat Semua',
       seeLess: 'Sembunyikan',
     },
+    links: {
+      pull: 'Lihat PR',
+      issue: 'Lihat issue',
+      release: 'Lihat rilis',
+      code: 'Lihat kode',
+      other: 'Buka tautan',
+    },
     empty: 'Belum ada pencapaian pada kategori ini',
   },
   search: {
@@ -253,6 +260,8 @@ export default {
   },
   common: {
     dismiss: 'Tutup notifikasi',
+    showMore: 'Selengkapnya',
+    showLess: 'Ringkas',
     close: 'Tutup',
     cancel: 'Batal',
     delete: 'Hapus',

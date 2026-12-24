@@ -14,21 +14,41 @@
 
       <!-- A contribution explains what was shipped, so it keeps its links, the
            author's line breaks, and more room than a certificate line. -->
-      <p
-        v-if="achievement.description"
-        class="mt-3 text-sm text-ink-2"
-        :class="isContribution ? 'line-clamp-none whitespace-pre-line' : 'line-clamp-3'"
-      >
-        <template v-for="(segment, index) in descriptionSegments" :key="index">
-          <a
-            v-if="segment.type === 'link'"
-            :href="safeHref(segment.value)"
-            target="_blank"
-            rel="noopener noreferrer"
-            class="break-all text-primary underline underline-offset-2 transition-opacity hover:opacity-80"
-          >{{ segment.value }}</a>
-          <template v-else>{{ segment.value }}</template>
-        </template>
+      <template v-if="contribution">
+        <ExpandableText
+          v-if="contribution.segments.length"
+          class="mt-3"
+          text-class="whitespace-pre-line text-sm text-ink-2"
+          :lines="4"
+        >
+          <template v-for="(segment, index) in contribution.segments" :key="index">
+            <a
+              v-if="segment.type === 'link'"
+              :href="safeHref(segment.value)"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="break-all text-primary underline underline-offset-2 transition-opacity hover:opacity-80"
+            >{{ segment.value }}</a>
+            <template v-else>{{ segment.value }}</template>
+          </template>
+        </ExpandableText>
+
+        <ul v-if="contribution.links.length" class="mt-2 flex flex-wrap gap-x-5">
+          <li v-for="link in contribution.links" :key="link.href">
+            <a
+              :href="safeHref(link.href)"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="inline-flex min-h-11 items-center gap-1.5 font-sans text-[13px] font-medium text-voltage-ink underline-offset-4 hover:underline"
+            >
+              {{ $t('achievements.links.' + link.kind) }}
+              <ArrowUpRight class="size-3.5" aria-hidden="true" />
+            </a>
+          </li>
+        </ul>
+      </template>
+      <p v-else-if="achievement.description" class="mt-3 line-clamp-3 text-sm text-ink-2">
+        {{ achievement.description }}
       </p>
 
       <div
@@ -69,9 +89,11 @@ import { useI18n } from 'vue-i18n'
 import { ArrowUpRight } from 'lucide-vue-next'
 import type { Achievement } from '@/types/portfolio'
 import { achievementEvidenceUrl } from '@/services/achievement'
+import { splitContributionLinks } from '@/lib/contributionLinks'
 import { linkify } from '@/lib/linkify'
 import { safeHref } from '@/lib/safeHref'
 import BaseButton from '@/components/ui/BaseButton.vue'
+import ExpandableText from '@/components/ui/ExpandableText.vue'
 
 interface Props {
   achievement: Achievement
@@ -86,9 +108,11 @@ const { locale } = useI18n()
  * and release can be opened. Splitting into segments keeps v-html out of the
  * picture; the anchor href still goes through safeHref.
  */
-const descriptionSegments = computed(() => linkify(props.achievement.description ?? ''))
-
-const isContribution = computed(() => props.achievement.type === 'contribution')
+const contribution = computed(() => {
+  if (props.achievement.type !== 'contribution') return null
+  const { prose, links } = splitContributionLinks(props.achievement.description ?? '')
+  return { segments: linkify(prose), links }
+})
 
 const formatDate = (dateString: string) => {
   try {
