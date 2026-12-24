@@ -14,9 +14,10 @@
             </span>
             <span class="text-ink-4" aria-hidden="true">&middot;</span>
             <button
-              v-if="shouldShowSeeMore || showAll"
+              v-if="projectCount > MAX_ITEMS_MOBILE"
               type="button"
               class="inline-flex min-h-11 items-center gap-1 font-sans text-sm font-medium text-ink-3 transition-colors hover:text-primary"
+              :class="{ 'md:hidden': projectCount <= MAX_ITEMS }"
               @click="toggleShowAll"
             >
               {{ showAll ? $t('projects.buttons.seeLess') : $t('projects.buttons.viewAll') }}
@@ -35,7 +36,10 @@
           :key="project.title"
           :style="{ '--rv-i': index % 2 }"
           class="figure-block lift flex flex-col"
-          :class="{ 'lg:col-span-2': index === 0 }"
+          :class="{
+            'lg:col-span-2': index === 0,
+            'max-md:hidden': !showAll && index >= MAX_ITEMS_MOBILE,
+          }"
         >
           <ProjectCard :project="project" />
         </article>
@@ -62,17 +66,16 @@ const { portfolio } = usePortfolio()
 const { projectCount } = useStats()
 
 const showAll = ref(false)
-const maxItems = 6
+
+/** Cards before "view all". Phones stack them in one column, so they get fewer;
+ *  CSS hides the difference, which keeps the breakpoint out of the script. */
+const MAX_ITEMS = 6
+const MAX_ITEMS_MOBILE = 4
 
 const displayedProjects = computed(() => {
   const all = portfolio.value?.projects || []
-  if (!showAll.value && all.length > maxItems) return all.slice(0, maxItems)
-  return all
+  return showAll.value ? all : all.slice(0, MAX_ITEMS)
 })
-
-const shouldShowSeeMore = computed(
-  () => !showAll.value && (portfolio.value?.projects.length || 0) > maxItems,
-)
 
 const toggleShowAll = () => {
   showAll.value = !showAll.value

@@ -283,9 +283,9 @@ positive tracking (≥0.08em). Serif never goes uppercase.
   horizontal scroll, 0.6875rem labels, cells split by `.hairline-light` right
   borders, active cell shows the 3×14 marker. No cell is active over the hero.
 - **Phone density (<768px):** long prose clamps behind a "show more" toggle
-  (`ExpandableText`), experience rows show two points, achievements start at
-  three cards, filter chips sit in one swipeable `.chip-rail`. From 768px up
-  everything shows in full.
+  (`ExpandableText`), experience rows show two points, projects start at four
+  cards and achievements at three, filter chips sit in one swipeable
+  `.chip-rail`. From 768px up everything shows in full.
 - **Masthead nav ≥1200px** (below that: `MobileMenu` under a top hairline).
   Hero grid: `1fr minmax(240px, 32%)` ≥lg. About: `1 / 1.6` columns ≥lg.
   Footer colophon grid: `1.4fr 1fr 1fr 1fr` ≥lg. Quotes: CSS masonry
