@@ -13,7 +13,7 @@
       </SectionHeader>
 
       <div class="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-        <div class="flex flex-wrap gap-2">
+        <div class="chip-rail flex gap-2 md:flex-wrap">
           <button
             type="button"
             class="chip min-h-11 transition-colors"
@@ -26,17 +26,15 @@
           </button>
           <button
             v-for="category in categories"
-            :key="category.key"
+            :key="category.type"
             type="button"
             class="chip min-h-11 transition-colors"
-            :class="activeFilter === category.key ? 'chip-accent' : 'hover:border-ink-4 hover:text-base-content'"
-            :aria-pressed="activeFilter === category.key"
-            @click="activeFilter = category.key"
+            :class="activeFilter === category.type ? 'chip-accent' : 'hover:border-ink-4 hover:text-base-content'"
+            :aria-pressed="activeFilter === category.type"
+            @click="activeFilter = category.type"
           >
-            {{ $t('achievements.filters.' + category.key) }}
-            <span class="data">
-              {{ getCountByCategory(category.key) }}
-            </span>
+            {{ $t('achievements.filters.' + category.type) }}
+            <span class="data">{{ category.count }}</span>
           </button>
         </div>
 
@@ -44,29 +42,34 @@
           <SearchInput
             v-model="searchQuery"
             :placeholder="$t('search.placeholder')"
-            :results-count="filteredAchievements.length"
+            :results-count="searchQuery.trim() ? matchingAchievements.length : undefined"
           />
         </div>
       </div>
 
       <div
-        v-if="filteredAchievements.length"
+        v-if="visibleAchievements.length"
         class="mt-6 grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3"
       >
         <AchievementCard
-          v-for="achievement in filteredAchievements"
+          v-for="(achievement, index) in visibleAchievements"
           :key="`${achievement.title}-${achievement.date}`"
           :achievement="achievement"
+          :class="{ 'max-md:hidden': !showAll && index >= MAX_ITEMS_MOBILE }"
         />
       </div>
 
-      <div v-if="shouldShowSeeMore || showAll" class="mt-8 flex justify-center">
+      <div
+        v-if="matchingAchievements.length > MAX_ITEMS_MOBILE"
+        class="mt-8 flex justify-center"
+        :class="{ 'md:hidden': matchingAchievements.length <= MAX_ITEMS }"
+      >
         <BaseButton variant="ghost" size="sm" class="min-h-11" @click="toggleShowAll">
           {{ showAll ? $t('achievements.buttons.seeLess') : $t('achievements.buttons.seeMore') }}
         </BaseButton>
       </div>
 
-      <div v-if="filteredAchievements.length === 0" class="panel mt-6 p-8 text-center">
+      <div v-if="matchingAchievements.length === 0" class="panel mt-6 p-8 text-center">
         <p class="text-sm text-ink-2">
           {{ searchQuery.trim() ? $t('search.noResults') : $t('achievements.empty') }}
         </p>
@@ -97,21 +100,27 @@ const achievements = computed(() => portfolio.value?.achievements || [])
 const activeFilter = ref<string>('all')
 const searchQuery = ref<string>('')
 const showAll = ref<boolean>(false)
-const maxItems = 6
+
+/** Cards before "see more". Phones stack them in one column, so they get fewer;
+ *  CSS hides the difference, which keeps the breakpoint out of the script. */
+const MAX_ITEMS = 6
+const MAX_ITEMS_MOBILE = 3
 
 watch([activeFilter, searchQuery], () => {
   showAll.value = false
 })
 
-const categories = [
-  { key: 'certificate' },
-  { key: 'certification' },
-  { key: 'webinar' },
-  { key: 'seminar' },
-  { key: 'contribution' },
-]
+const TYPES = ['certificate', 'certification', 'webinar', 'seminar', 'contribution'] as const
 
-const filteredAchievements = computed(() => {
+/** Filters worth offering: a type without entries would lead to an empty list. */
+const categories = computed(() =>
+  TYPES.map((type) => ({
+    type,
+    count: achievements.value.filter((achievement) => achievement.type === type).length,
+  })).filter((category) => category.count > 0),
+)
+
+const matchingAchievements = computed(() => {
   let filtered = achievements.value
 
   if (activeFilter.value !== 'all') {
@@ -131,38 +140,12 @@ const filteredAchievements = computed(() => {
     })
   }
 
-  if (!showAll.value && filtered.length > maxItems) {
-    return filtered.slice(0, maxItems)
-  }
   return filtered
 })
 
-const shouldShowSeeMore = computed(() => {
-  let totalFiltered = achievements.value
-
-  if (activeFilter.value !== 'all') {
-    totalFiltered = totalFiltered.filter((achievement) => achievement.type === activeFilter.value)
-  }
-
-  if (searchQuery.value.trim()) {
-    const query = searchQuery.value.toLowerCase().trim()
-    totalFiltered = totalFiltered.filter((achievement) => {
-      return (
-        achievement.title.toLowerCase().includes(query) ||
-        achievement.organizer.toLowerCase().includes(query) ||
-        achievement.description?.toLowerCase().includes(query) ||
-        achievement.certificate_number?.toLowerCase().includes(query) ||
-        achievement.participant_as?.toLowerCase().includes(query)
-      )
-    })
-  }
-
-  return !showAll.value && totalFiltered.length > maxItems
-})
-
-const getCountByCategory = (category: string) => {
-  return achievements.value.filter((achievement) => achievement.type === category).length
-}
+const visibleAchievements = computed(() =>
+  showAll.value ? matchingAchievements.value : matchingAchievements.value.slice(0, MAX_ITEMS),
+)
 
 const toggleShowAll = () => {
   showAll.value = !showAll.value

@@ -31,6 +31,15 @@ const achievements: Achievement[] = [
     order_index: 1,
     created_at: '2024-04-11T00:00:00Z',
   },
+  ...Array.from({ length: 8 }, (_, i): Achievement => ({
+    id: `s${i}`,
+    title: `Seminar ${i}`,
+    organizer: 'Permikomnas',
+    date: '2023-10-01',
+    type: 'seminar',
+    order_index: 2 + i,
+    created_at: '2023-10-01T00:00:00Z',
+  })),
 ]
 
 vi.mock('@/composables/usePortfolio', () => ({
@@ -61,6 +70,22 @@ describe('AchievementsSection', () => {
     expect(contribution).toBeDefined()
     // The chip carries the count for its own category: exactly one.
     expect(contribution).toContain('1')
+  })
+
+  it('offers no chip for a type without entries', () => {
+    const chips = mountSection().findAll('button.chip').map((c) => c.text())
+    expect(chips.some((c) => c.includes('Sertifikat'))).toBe(true)
+    expect(chips.some((c) => c.includes('Webinar'))).toBe(false)
+  })
+
+  it('counts every search match, not just the cards on screen', async () => {
+    const wrapper = mountSection()
+    expect(wrapper.text()).not.toContain('hasil ditemukan')
+
+    await wrapper.find('input[type="search"]').setValue('seminar')
+
+    expect(wrapper.findAll('article.figure-block')).toHaveLength(6)
+    expect(wrapper.text()).toContain('8 hasil ditemukan')
   })
 
   it('filters down to contributions only', async () => {
