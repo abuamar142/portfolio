@@ -17,7 +17,6 @@
 </template>
 
 <script setup lang="ts">
-import { defineAsyncComponent } from 'vue'
 import { useHead } from '@unhead/vue'
 import { usePortfolio } from '@/composables/usePortfolio'
 import { SITE_URL } from '@/site'
@@ -28,20 +27,12 @@ import ErrorState from '@/components/ui/ErrorState.vue'
 import HeroSection from '@/components/sections/HeroSection.vue'
 import AboutSection from '@/components/sections/AboutSection.vue'
 import ExperienceSection from '@/components/sections/ExperienceSection.vue'
+import ProjectsSection from '@/components/sections/ProjectsSection.vue'
+import SkillsSection from '@/components/sections/SkillsSection.vue'
+import EducationSection from '@/components/sections/EducationSection.vue'
+import AchievementsSection from '@/components/sections/AchievementsSection.vue'
+import ContactSection from '@/components/sections/ContactSection.vue'
 
-const ProjectsSection = defineAsyncComponent(
-  () => import('@/components/sections/ProjectsSection.vue'),
-)
-const SkillsSection = defineAsyncComponent(() => import('@/components/sections/SkillsSection.vue'))
-const ContactSection = defineAsyncComponent(
-  () => import('@/components/sections/ContactSection.vue'),
-)
-const EducationSection = defineAsyncComponent(
-  () => import('@/components/sections/EducationSection.vue'),
-)
-const AchievementsSection = defineAsyncComponent(
-  () => import('@/components/sections/AchievementsSection.vue'),
-)
 useHead({
   meta: [
     { property: 'og:title', content: 'Abu Amar - Portfolio' },

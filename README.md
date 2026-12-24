@@ -18,9 +18,9 @@ A prerendered, bilingual portfolio (Indonesian default, English fallback) that p
 - **Framework:** Vue 3 + TypeScript + Composition API, vue-router
 - **Styling:** Tailwind CSS v4 + daisyUI v5 with two custom themes (`portfolio` light, `portfolio-dark`) and a light / dark / system toggle resolved before first paint. Type: Newsreader display, Source Serif 4 body, IBM Plex Sans chrome, IBM Plex Mono data.
 - **Internationalization:** vue-i18n - Indonesian default locale, English fallback
-- **Build:** Vite + vite-ssg - seven prerendered pages plus sitemap; `bun scripts/cv/generate.ts` refreshes `public/cv.pdf` before every build
+- **Build:** Vite + vite-ssg - seven prerendered pages plus sitemap; every build first refreshes `public/cv.pdf` (`scripts/cv/`) and the portfolio data the pages are prerendered with (`scripts/portfolio/`), and fails if portfolio-service is unreachable
 - **Icons:** lucide-vue-next
-- **Content:** profile data (identity, experience, projects, skills, education, achievements) from portfolio-service on PostgreSQL; blog posts are Markdown files in `content/blog/`, read at build time
+- **Content:** profile data (identity, experience, projects, skills, education, achievements) from portfolio-service on PostgreSQL, prerendered at build time and refreshed in the browser; blog posts are Markdown files in `content/blog/`, read at build time
 - **CI/CD:** GitHub Actions over SSH to the VPS - `main` deploys production, `development` deploys dev.abuamar.online
 
 ## Quick start
@@ -39,7 +39,7 @@ bun run dev
 | Command | Purpose |
 | --- | --- |
 | `bun run dev` | Start the dev server |
-| `bun run build` | Type-check, regenerate CV, prerender production build |
+| `bun run build` | Regenerate CV, snapshot portfolio data, prerender production build |
 | `bun run preview` | Preview the `dist` build |
 | `bun run lint` | ESLint with autofix |
 | `bun run type-check` | `vue-tsc` project check |
@@ -96,6 +96,7 @@ src/
 ├── services/        # client.ts (shared axios), portfolio.ts, quote.ts, link.ts
 └── types/           # shared TypeScript contracts
 scripts/cv/          # CV generator (PDF)
+scripts/portfolio/   # Portfolio data snapshot for prerendering
 scripts/blog/        # Markdown loader: frontmatter + marked → HTML (build time)
 content/blog/        # blog posts as Markdown, one file per post
 public/              # cv.pdf, og image, robots.txt

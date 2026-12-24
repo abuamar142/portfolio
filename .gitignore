@@ -44,3 +44,5 @@ skills-lock.json
 
 # Generated at build time from CMS (scripts/cv) — never commit stale copies
 /public/cv.pdf
+# Generated at build time from portfolio-service (scripts/portfolio)
+/src/generated/

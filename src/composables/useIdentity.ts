@@ -4,10 +4,10 @@ import { usePortfolio } from './usePortfolio'
 /**
  * Site identity, derived ONLY from the CMS `personalInfo` document.
  *
- * Opsi A (identity-sync 2026-09-16): no static fallback. When the backend is
- * unreachable the identity is null and the hero shows the error state instead
- * of stale hardcoded values. Site-owned constants (resume path, timezone
- * label) live here because they are UI configuration, not identity data.
+ * Opsi A (identity-sync 2026-09-16): no hardcoded fallback. When the backend is
+ * unreachable the page keeps the data of its last build (see usePortfolio),
+ * which came from the same document. Site-owned constants (resume path,
+ * timezone label) live here because they are UI configuration, not identity data.
  */
 export const SITE_RESUME_PATH = '/cv.pdf'
 export const SITE_TIME_ZONE_LABEL = 'WIB (UTC+7)'

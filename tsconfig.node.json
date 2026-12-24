@@ -7,7 +7,8 @@
     "playwright.config.*",
     "eslint.config.*",
     "scripts/cv/**/*.ts",
-    "scripts/blog/**/*.ts"
+    "scripts/blog/**/*.ts",
+    "scripts/portfolio/**/*.ts"
   ],
   "compilerOptions": {
     "noEmit": true,

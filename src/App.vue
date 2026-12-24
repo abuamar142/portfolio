@@ -12,8 +12,11 @@
     </main>
     <AppFooter />
 
-    <AuthModal :show="showAuth" @close="closeAuth" @authenticated="handleAuthenticated" />
-    <CommandPalette :open="searchOpen" @close="closeSearch" />
+    <!-- Both teleport to <body>, which hydration cannot match up. -->
+    <ClientOnly>
+      <AuthModal :show="showAuth" @close="closeAuth" @authenticated="handleAuthenticated" />
+      <CommandPalette :open="searchOpen" @close="closeSearch" />
+    </ClientOnly>
 
     <!-- Live region: screen readers announce toasts. Errors are assertive
          (interrupts), success/info polite (waits for a pause). -->
@@ -73,10 +76,9 @@ function handleAuthenticated() {
 // letting a tool write fail with no explanation.
 let offAuthFailed: (() => void) | null = null
 
-// Identity powers the masthead and the whole colophon footer on EVERY route.
-// Loading it from the app shell (not HomePage) keeps direct visits to
-// /blogs, /quotes, /qr, /remove-bg, /explore and the 404 fully populated —
-// AppFooter renders only when identity exists.
+// Identity powers the masthead and the whole colophon footer on EVERY route, so
+// the refresh runs in the app shell, not in HomePage. Pages start from the data
+// of the last build; this picks up anything edited since.
 const { refresh } = usePortfolio()
 onMounted(() => {
   void refresh()

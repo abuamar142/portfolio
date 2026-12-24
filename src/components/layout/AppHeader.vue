@@ -177,8 +177,7 @@ const isExploreRoute = computed(() =>
 )
 
 /* ── Scrollspy ───────────────────────────────────────────────────────────────
-   Lives and dies with the landing route. Sections only mount after the
-   portfolio data loads (skeleton first) and some render as async chunks, so
+   Lives and dies with the landing route. The landing page is a lazy chunk, so
    connecting waits for `loading` to flip and then polls briefly until every
    section id exists. Rebuilt on every entry to '/' — an observer created once
    at app mount goes stale after a route round-trip (its elements unmount).
@@ -203,7 +202,8 @@ const stopScrollspy = () => {
 
 const startScrollspy = () => {
   stopScrollspy()
-  if (!('IntersectionObserver' in window)) return
+  // The watcher below also runs while prerendering, where there is no window.
+  if (typeof window === 'undefined' || !('IntersectionObserver' in window)) return
 
   const connect = () => {
     if (route.path !== '/') return

@@ -6,6 +6,15 @@ import tailwindcss from '@tailwindcss/vite'
 import generateSitemap from 'vite-ssg-sitemap'
 import { readPostSlugs } from './scripts/blog/slugs'
 
+/**
+ * nginx also serves index.html for URLs without a prerendered file
+ * (/quotes/:id, /snippets/:id, 404s). There the landing page must not flash
+ * before the router draws the right one; main.ts removes the class.
+ */
+const HIDE_LANDING_ELSEWHERE =
+  `<script>if(location.pathname!=='/')document.documentElement.classList.add('app-shell')</script>` +
+  `<style>.app-shell #app{visibility:hidden}</style>`
+
 // https://vite.dev/config/
 export default defineConfig(({ mode }) => {
   /**
@@ -59,6 +68,8 @@ export default defineConfig(({ mode }) => {
       // is served as the directory index while '/blogs/<slug>' pages stay at
       // 'blogs/<slug>.html' (matches the nginx $uri.html layout).
       htmlFileName: (filename: string) => (filename === 'blogs.html' ? 'blogs/index.html' : undefined),
+      onPageRendered: (route: string, html: string) =>
+        route === '/' ? html.replace('<head>', `<head>${HIDE_LANDING_ELSEWHERE}`) : html,
       async onFinished() {
         // Generate sitemap.xml only — robots.txt is a static file in public/.
         // The plugin auto-discovers every prerendered HTML file in dist, which
