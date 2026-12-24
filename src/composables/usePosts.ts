@@ -19,6 +19,8 @@ export interface Post {
   /** ISO date (YYYY-MM-DD). */
   publishedAt?: string
   contentHtml?: string
+  /** Minutes, counted from the whole body. */
+  readingTime: number
   tags?: PostTag[]
 }
 
@@ -34,6 +36,7 @@ function toPost(p: BlogPost): Post {
     excerpt: p.excerpt,
     publishedAt: p.date,
     contentHtml: p.contentHtml,
+    readingTime: p.readingTime,
     tags: p.tags.map((tag) => ({ tag })),
   }
 }

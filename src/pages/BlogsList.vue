@@ -7,8 +7,8 @@
     </template>
 
       <!-- Category filter -->
-      <div class="flex flex-wrap items-center gap-2">
-        <span class="mr-1 text-sm text-ink-3">{{ $t('blog.filters.label') }}</span>
+      <div class="chip-rail flex items-center gap-2 md:flex-wrap">
+        <span class="mr-1 text-sm text-ink-3 max-md:hidden">{{ $t('blog.filters.label') }}</span>
         <button
           type="button"
           class="chip min-h-11 px-4 transition-colors"
@@ -80,14 +80,15 @@
               />
             </div>
             <h2
-              class="mt-3 font-display text-xl leading-snug tracking-tight text-base-content transition-colors group-hover:text-primary"
+              class="font-display text-xl leading-snug tracking-tight text-base-content transition-colors group-hover:text-primary"
+              :class="{ 'mt-3': post.tags?.length }"
             >
               {{ post.title }}
             </h2>
             <p class="mt-2 font-mono text-[11px] uppercase tracking-wider text-ink-3">
               <time :datetime="post.publishedAt">{{ formatDate(post.publishedAt) }}</time>
               <span aria-hidden="true"> · </span>
-              {{ estimateReadingTime(post) }} {{ $t('blog.readTimeShort') }}
+              {{ post.readingTime }} {{ $t('blog.readTimeShort') }}
             </p>
             <p v-if="post.excerpt" class="mt-3 line-clamp-2 max-w-[72ch] text-sm leading-relaxed text-ink-2">
               {{ post.excerpt }}
@@ -143,6 +144,7 @@ import { useI18n } from 'vue-i18n'
 import TagChip from '@/components/ui/TagChip.vue'
 import { ArrowLeft, ArrowRight } from 'lucide-vue-next'
 import { usePosts, type Post } from '@/composables/usePosts'
+import { loadPosts as loadAllPosts } from '../../scripts/blog/content'
 import { useQueryStringRef, useQueryNumberRef } from '@/composables/useQueryRef'
 import { formatDateShort } from '@/lib/formatDate'
 import PageShell from '@/components/layout/PageShell.vue'
@@ -187,17 +189,24 @@ const selectedCategory = useQueryStringRef<string>('category', '')
 const currentPage = useQueryNumberRef('page', 1)
 const totalPosts = ref(0)
 const postsPerPage = 6
-const categories = ['Mobile', 'Web', 'Backend', 'DevOps', 'Tools']
+
+function inCategory(title: string, tags: string[], category: string): boolean {
+  const needle = category.toLowerCase()
+  return [title, ...tags].some((text) => text.toLowerCase().includes(needle))
+}
+
+/** Only categories that have a post: the others would lead to an empty list. */
+const categories = ['Mobile', 'Web', 'Backend', 'DevOps', 'Tools'].filter((category) =>
+  loadAllPosts().some((post) => inCategory(post.title, post.tags, category)),
+)
 
 const totalPages = computed(() => Math.max(1, Math.ceil(totalPosts.value / postsPerPage)))
 const filteredPosts = computed(() => {
-  const cat = selectedCategory.value.toLowerCase()
+  const cat = selectedCategory.value
   const query = searchQuery.value.trim().toLowerCase()
   return posts.value.filter((p) => {
     const tags = (p.tags || []).map((t) => (typeof t === 'string' ? t : (t.tag ?? '')).toLowerCase())
-    if (cat && !tags.some((t: string) => t.includes(cat)) && !(p.title || '').toLowerCase().includes(cat)) {
-      return false
-    }
+    if (cat && !inCategory(p.title, tags, cat)) return false
     // The backend ignores the `search` param (it returns every post for any
     // query), so the visible filtering happens here on the loaded page.
     if (query) {
@@ -250,9 +259,6 @@ function goToPage(p: number) {
   currentPage.value = p
   loadPosts()
   window.scrollTo({ top: 0, behavior: 'smooth' })
-}
-function estimateReadingTime(post: Post) {
-  return Math.max(1, Math.ceil((post.excerpt || post.contentHtml || '').split(/\s+/).length / 200))
 }
 function formatDate(iso?: string | null) {
   return formatDateShort(iso, locale.value)

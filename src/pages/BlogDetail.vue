@@ -55,9 +55,12 @@
               {{ $t('blog.contents') }}
             </summary>
             <nav class="mt-3">
-              <ul class="space-y-2">
+              <ul>
                 <li v-for="item in toc" :key="item.id" :class="item.level === 3 ? 'pl-4' : ''">
-                  <a :href="`#${item.id}`" class="text-sm text-ink-2 transition-colors hover:text-primary">
+                  <a
+                    :href="`#${item.id}`"
+                    class="flex min-h-11 items-center text-sm leading-snug text-ink-2 transition-colors hover:text-primary"
+                  >
                     {{ item.text }}
                   </a>
                 </li>
