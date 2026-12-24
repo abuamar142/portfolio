@@ -3,8 +3,9 @@
     <label :for="inputId" class="sr-only">{{ placeholder || $t('search.placeholder') }}</label>
 
     <div class="relative">
+      <!-- z-1: daisyUI positions .input, so it would paint over the icon. -->
       <SearchIcon
-        class="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-ink-4"
+        class="pointer-events-none absolute left-3 top-1/2 z-1 size-4 -translate-y-1/2 text-ink-4"
         aria-hidden="true"
       />
 
