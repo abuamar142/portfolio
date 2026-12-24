@@ -2,8 +2,8 @@
   <PageShell id="snippets" :title="$t('snippets.title')" :lead="$t('snippets.dek')">
 
       <!-- Search -->
-      <div class="mb-8 flex flex-col gap-4 sm:flex-row sm:items-center">
-        <div class="min-w-0 flex-1">
+      <div class="mb-8 flex flex-wrap items-center gap-x-3 gap-y-4">
+        <div class="min-w-0 flex-1 basis-56">
           <SearchInput
             v-model="search"
             :placeholder="$t('snippets.searchPlaceholder')"
@@ -26,16 +26,20 @@
           :all-label="$t('snippets.allTags')"
           @update:model-value="onTagChange"
         />
-        <div v-if="languages.length" class="ml-auto flex flex-wrap items-center gap-2">
+        <div v-if="languages.length" class="chip-rail flex items-center gap-2 md:ml-auto md:flex-wrap">
           <button
+            type="button"
+            :class="['chip', { 'chip-accent': !selectedLanguage }]"
+            :aria-pressed="!selectedLanguage"
             @click="selectedLanguage = ''; onLanguageChange()"
-            :class="['chip', !selectedLanguage ? 'chip-primary' : '']"
           >{{ $t('snippets.allLanguages') }}</button>
           <button
             v-for="lang in languages"
             :key="lang.language"
+            type="button"
+            :class="['chip', { 'chip-accent': selectedLanguage === lang.language }]"
+            :aria-pressed="selectedLanguage === lang.language"
             @click="selectedLanguage = lang.language; onLanguageChange()"
-            :class="['chip', selectedLanguage === lang.language ? 'chip-primary' : '']"
           >
             {{ lang.language }} <span class="text-ink-4">({{ lang.count }})</span>
           </button>
@@ -75,8 +79,8 @@
         >
           <div class="card-body p-5">
             <div class="flex items-start justify-between gap-2">
-              <h3 class="card-title text-base-content text-sm line-clamp-1">{{ snippet.title }}</h3>
-              <span class="badge badge-outline badge-sm shrink-0">{{ snippet.language }}</span>
+              <h3 class="line-clamp-2 text-base font-semibold leading-snug text-base-content">{{ snippet.title }}</h3>
+              <span class="chip shrink-0">{{ snippet.language }}</span>
             </div>
             <p v-if="snippet.description" class="text-ink-3 text-xs line-clamp-2 mt-1">{{ snippet.description }}</p>
             <div v-if="snippet.tags.length" class="flex flex-wrap gap-1 mt-2">

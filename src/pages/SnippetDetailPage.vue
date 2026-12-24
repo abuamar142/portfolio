@@ -111,7 +111,6 @@
 
           <!-- Meta -->
           <div class="flex flex-wrap items-center gap-3 mb-6 text-ink-3 text-sm">
-            <span class="badge badge-outline">{{ snippet.language }}</span>
             <TagChip v-for="tag in snippet.tags" :key="tag" :tag="tag" />
             <span class="ml-auto text-ink-4 text-xs">{{ $t('snippets.created') }}: {{ formatDate(snippet.created_at) }}</span>
             <span v-if="snippet.updated_at !== snippet.created_at" class="text-ink-4 text-xs">{{ $t('snippets.updated') }}: {{ formatDate(snippet.updated_at) }}</span>
@@ -121,19 +120,21 @@
           <p v-if="snippet.description" class="text-ink-2 mb-6 whitespace-pre-wrap">{{ snippet.description }}</p>
 
           <!-- Code block -->
-          <div class="relative group">
-            <button
-              @click="copyCode"
-              class="absolute top-3 right-3 btn btn-ghost btn-sm opacity-0 group-hover:opacity-100 transition-opacity z-10"
-            >
-              <ClipboardCheck v-if="codeCopied" :size="14" />
-              <Clipboard v-else :size="14" />
-              {{ codeCopied ? $t('snippets.copied') : $t('snippets.copy') }}
-            </button>
-            <div class="rounded-lg overflow-hidden border border-base-300">
-              <div v-if="highlightedCode" v-html="highlightedCode" class="text-sm"></div>
-              <pre v-else class="p-4 overflow-x-auto bg-base-200 text-sm"><code>{{ snippet.code }}</code></pre>
+          <div class="panel">
+            <div class="flex items-center justify-between gap-4 border-b border-base-300 pl-4">
+              <span class="data text-xs">{{ snippet.language }}</span>
+              <button type="button" class="btn btn-ghost btn-sm min-h-11" @click="copyCode">
+                <ClipboardCheck v-if="codeCopied" :size="14" aria-hidden="true" />
+                <Clipboard v-else :size="14" aria-hidden="true" />
+                {{ codeCopied ? $t('snippets.copied') : $t('snippets.copy') }}
+              </button>
             </div>
+            <div
+              v-if="highlightedCode"
+              class="text-sm [&_pre]:overflow-x-auto [&_pre]:p-4"
+              v-html="highlightedCode"
+            ></div>
+            <pre v-else class="overflow-x-auto p-4 text-sm"><code>{{ snippet.code }}</code></pre>
           </div>
         </div>
       </template>
