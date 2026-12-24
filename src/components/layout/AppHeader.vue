@@ -143,10 +143,9 @@ const fullNav = [
     href: `/#${item.id}`,
     no: item.no,
     label: item.label,
-    route: true,
   })),
-  { href: '/explore', no: '', label: 'navigation.explore', route: true },
-  { href: '/feedback', no: '', label: 'feedback.title', route: true },
+  { href: '/explore', no: '', label: 'navigation.explore' },
+  { href: '/feedback', no: '', label: 'feedback.title' },
 ]
 
 // "Jelajahi" stays highlighted across the whole tools/blog area, not just

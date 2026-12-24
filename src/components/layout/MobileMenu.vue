@@ -11,10 +11,8 @@
       <div v-if="open" id="mobile-menu" ref="menuRef" class="wrap pb-4">
         <ul class="border-t border-hairline-light pt-2">
           <li v-for="item in fullNav" :key="item.href">
-            <component
-              :is="item.route ? 'router-link' : 'a'"
-              :to="item.route ? item.href : undefined"
-              :href="item.route ? undefined : item.href"
+            <router-link
+              :to="item.href"
               class="flex min-h-11 items-center justify-between gap-3 px-1 text-[15px] text-ink-2 transition-colors hover:bg-surface-green hover:text-base-content"
               @click="$emit('close')"
             >
@@ -23,7 +21,7 @@
                 <span>{{ $t(item.label) }}</span>
               </span>
               <ArrowUpRight class="size-4 shrink-0 text-ink-4" aria-hidden="true" />
-            </component>
+            </router-link>
           </li>
         </ul>
         <div class="mt-3 flex items-center justify-between gap-3 border-t border-hairline-light pt-3">
@@ -50,7 +48,6 @@ interface MenuItem {
   href: string
   no?: string
   label: string
-  route: boolean
 }
 
 const props = defineProps<{
