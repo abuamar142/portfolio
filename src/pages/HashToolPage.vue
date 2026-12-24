@@ -2,24 +2,6 @@
   <PageShell id="hash" :title="$t('hashTool.title')" :lead="$t('hashTool.dek')">
     <div class="panel p-6 md:p-8">
       <div class="flex flex-col gap-8">
-        <div class="flex flex-col gap-2">
-          <span id="hash-algo" class="label">{{ $t('hashTool.algorithm') }}</span>
-          <div role="group" aria-labelledby="hash-algo" class="flex flex-wrap">
-            <button
-              v-for="algo in HASH_ALGORITHMS"
-              :key="algo"
-              type="button"
-              class="seg"
-              :class="{ 'is-active': algorithm === algo }"
-              :aria-pressed="algorithm === algo"
-              @click="selectAlgorithm(algo)"
-            >
-              {{ algo }}
-            </button>
-          </div>
-          <p class="data mt-1 text-xs text-ink-4">{{ $t('hashTool.sha1Warn') }}</p>
-        </div>
-
         <div>
           <label class="label" for="hash-input">
             <span class="label-text">{{ $t('hashTool.inputLabel') }}</span>
@@ -52,6 +34,24 @@
           <input ref="fileEl" type="file" class="sr-only" @change="onFile" />
         </div>
 
+        <!-- Files only: text is short enough to hash with every algorithm at once. -->
+        <div v-if="file" class="flex flex-col gap-2">
+          <span id="hash-algo" class="label">{{ $t('hashTool.algorithm') }}</span>
+          <div role="group" aria-labelledby="hash-algo" class="flex">
+            <button
+              v-for="algo in HASH_ALGORITHMS"
+              :key="algo"
+              type="button"
+              class="seg"
+              :class="{ 'is-active': algorithm === algo }"
+              :aria-pressed="algorithm === algo"
+              @click="selectAlgorithm(algo)"
+            >
+              {{ algo }}
+            </button>
+          </div>
+        </div>
+
         <p v-if="!supported" class="data text-error" role="alert">{{ $t('hashTool.insecure') }}</p>
         <p v-else-if="error" class="data text-error" role="alert">{{ error }}</p>
 
@@ -70,15 +70,15 @@
             <li
               v-for="result in results"
               :key="result.algorithm"
-              class="grid gap-2 py-3 md:grid-cols-[90px_minmax(0,1fr)_auto] md:items-center md:gap-4"
+              class="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 py-3 md:grid-cols-[90px_minmax(0,1fr)_auto]"
             >
               <span class="label">{{ result.algorithm }}</span>
-              <code class="min-w-0 break-all font-mono text-xs leading-relaxed text-base-content">{{
+              <code class="min-w-0 break-all font-mono text-xs leading-relaxed text-base-content max-md:col-span-2 max-md:row-start-2">{{
                 result.hex
               }}</code>
               <button
                 type="button"
-                class="btn btn-ghost btn-xs justify-self-start md:justify-self-end"
+                class="btn btn-ghost btn-xs max-md:-my-2"
                 :aria-label="$t('hashTool.copyAlgo', { algorithm: result.algorithm })"
                 @click="copy(result.hex)"
               >
@@ -86,6 +86,7 @@
               </button>
             </li>
           </ul>
+          <p class="data text-xs text-ink-4">{{ $t('hashTool.sha1Warn') }}</p>
         </div>
       </div>
     </div>
@@ -203,6 +204,16 @@ usePageSeo({
 
 .seg + .seg {
   border-left: 0;
+}
+
+/* Four names in one row on a phone. */
+@media (max-width: 639px) {
+  .seg {
+    flex: 1;
+    min-width: 0;
+    padding-inline: 0.25rem;
+    font-size: 0.75rem;
+  }
 }
 
 .seg:hover {

@@ -8,7 +8,7 @@
         <p class="label mt-3">{{ statusLabel }}</p>
       </ProgressRing>
 
-      <div class="flex flex-wrap items-center justify-center gap-3">
+      <div class="grid w-full max-w-xs grid-cols-2 gap-3 sm:flex sm:max-w-none sm:justify-center">
         <BaseButton @click="toggle">{{ running ? t('focus.common.pause') : t('focus.common.start') }}</BaseButton>
         <BaseButton variant="outline" @click="nudge(-60_000)">
           {{ t('focus.timer.minusMinute') }}

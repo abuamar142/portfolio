@@ -37,8 +37,14 @@
         </div>
       </div>
 
-      <details class="mt-10 border-t border-base-300 pt-6">
-        <summary class="label cursor-pointer">{{ t('focus.pomodoro.settings') }}</summary>
+      <details class="group mt-10 border-t border-base-300 pt-4">
+        <summary class="flex min-h-11 cursor-pointer list-none items-center justify-between">
+          <span class="label">{{ t('focus.pomodoro.settings') }}</span>
+          <ChevronDown
+            class="size-4 text-ink-4 transition-transform group-open:rotate-180"
+            aria-hidden="true"
+          />
+        </summary>
 
         <div class="mt-5 grid gap-4 sm:grid-cols-2">
           <label v-for="field in durationFields" :key="field.key" class="flex flex-col gap-2">
@@ -87,6 +93,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { ChevronDown } from 'lucide-vue-next'
 import {
   countdownProgress,
   isCountdownRunning,

@@ -10,8 +10,9 @@
           @drop.prevent="onDrop"
           @click="pickFile"
         >
-          <p class="label">{{ $t('removeBg.dropHint') }}</p>
-          <p class="data text-ink-3">{{ $t('removeBg.orPaste') }}</p>
+          <!-- Neither dragging nor Ctrl+V exists on a touch screen. -->
+          <p class="label pointer-coarse:hidden">{{ $t('removeBg.dropHint') }}</p>
+          <p class="data text-ink-3 pointer-coarse:hidden">{{ $t('removeBg.orPaste') }}</p>
           <BaseButton variant="primary" class="mt-2" @click.stop="pickFile">
             {{ $t('removeBg.choose') }}
           </BaseButton>
@@ -111,7 +112,7 @@
         @change="onFileInput"
       />
 
-      <p class="label mt-6 text-ink-3">
+      <p class="data mt-6 text-xs text-ink-3">
         {{ $t('removeBg.credit') }}
         <a
           href="https://github.com/opencoredev/bg0"

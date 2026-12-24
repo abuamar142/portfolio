@@ -6,7 +6,7 @@
         class="stage"
         :class="{ 'is-fallback': fallback }"
       >
-        <header class="flex flex-wrap items-center justify-between gap-4">
+        <header class="flex flex-wrap items-center justify-between gap-x-2 gap-y-4">
           <SegmentedTabs
             :model-value="mode"
             :options="modeOptions"

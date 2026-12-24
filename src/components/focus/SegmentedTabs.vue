@@ -47,6 +47,15 @@ const emit = defineEmits<{ 'update:modelValue': [value: string] }>()
   border-left: 0;
 }
 
+/* The four mode tabs share a phone-wide row with the fullscreen button. */
+@media (max-width: 639px) {
+  .seg {
+    min-width: 3rem;
+    padding-inline: 0.5rem;
+    font-size: 0.75rem;
+  }
+}
+
 .seg:hover {
   color: var(--color-base-content);
 }
