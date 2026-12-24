@@ -8,7 +8,8 @@
       />
 
       <div class="grid gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)] lg:gap-16">
-        <dl class="order-2 lg:order-1 metric-ladder">
+        <!-- Below lg the hero's profile record, with the same figures, sits right above. -->
+        <dl class="metric-ladder max-lg:hidden">
           <div v-if="yearsBuilding" class="metric-row">
             <dt class="metric-name">{{ $t('about.stats.years') }}</dt>
             <dd class="metric-value">{{ yearsBuilding }}<em>+</em></dd>
@@ -25,7 +26,7 @@
           </div>
         </dl>
 
-        <div class="order-1 min-w-0 lg:order-2">
+        <div class="min-w-0">
           <p class="lead max-w-[62ch]">{{ aboutBody }}</p>
 
           <div v-if="identity" class="mt-8">

@@ -13,8 +13,11 @@
       <p class="text-base leading-relaxed text-ink-2">{{ bio }}</p>
     </div>
 
-    <div class="rise mt-8 flex flex-wrap items-center gap-3" style="--rv-i: 3">
-      <a href="#projects" class="btn btn-primary min-h-11 gap-2">
+    <div
+      class="rise mt-8 grid grid-cols-2 gap-3 sm:flex sm:flex-wrap sm:items-center"
+      style="--rv-i: 3"
+    >
+      <a href="#projects" class="btn btn-primary min-h-11 gap-2 max-sm:col-span-2">
         {{ $t('hero.cta.projects') }}
         <ArrowRight class="size-4" aria-hidden="true" />
       </a>
@@ -27,7 +30,10 @@
         <Download class="size-4" aria-hidden="true" />
         {{ $t('hero.cta.resume') }}
       </a>
-      <a :href="`mailto:${identity.email}`" class="btn btn-ghost min-h-11 gap-2">
+      <a
+        :href="`mailto:${identity.email}`"
+        class="btn btn-ghost min-h-11 gap-2 max-sm:border-base-content max-sm:px-2"
+      >
         {{ $t('hero.cta.contact') }}
       </a>
     </div>
