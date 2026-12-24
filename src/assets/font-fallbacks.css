@@ -1,0 +1,73 @@
+/* ── Stand-ins while the web fonts load ───────────────────────────────────────
+   The pages arrive with their text in place, so it paints before Google Fonts
+   answers. A system font of a different width then wraps lines differently, and
+   the page jumps when the real font lands. These faces scale fonts the device
+   already has to the width and height of the real ones: Arial and Times New
+   Roman (with their Liberation twins) for desktop and iOS, Roboto and Noto Serif
+   for Android. Mono needs none: monospace fonts share the same 0.6em width.
+
+   size-adjust = width of real copy from this site in the web font / in the local
+   font. The overrides are the web font's own ascent and descent divided by it. */
+
+@font-face {
+  font-family: 'IBM Plex Sans Local';
+  src: local('Arial'), local('ArialMT'), local('Liberation Sans');
+  font-weight: 400 500;
+  size-adjust: 102.5%;
+  ascent-override: 100.5%;
+  descent-override: 27.3%;
+}
+@font-face {
+  font-family: 'IBM Plex Sans Local';
+  src: local('Arial Bold'), local('Arial-BoldMT'), local('Liberation Sans Bold');
+  font-weight: 600 700;
+  size-adjust: 94.7%;
+  ascent-override: 108.7%;
+  descent-override: 29.6%;
+}
+@font-face {
+  font-family: 'IBM Plex Sans Android';
+  src: local('Roboto'), local('Roboto-Regular');
+  font-weight: 400 500;
+  size-adjust: 103.4%;
+  ascent-override: 99.6%;
+  descent-override: 27.1%;
+}
+@font-face {
+  font-family: 'IBM Plex Sans Android';
+  src: local('Roboto Bold'), local('Roboto-Bold');
+  font-weight: 600 700;
+  size-adjust: 102.6%;
+  ascent-override: 100.4%;
+  descent-override: 27.3%;
+}
+
+@font-face {
+  font-family: 'Source Serif 4 Local';
+  src: local('Times New Roman'), local('TimesNewRomanPSMT'), local('Liberation Serif');
+  size-adjust: 99.8%;
+  ascent-override: 104.2%;
+  descent-override: 34.1%;
+}
+@font-face {
+  font-family: 'Source Serif 4 Android';
+  src: local('Noto Serif'), local('NotoSerif');
+  size-adjust: 84.8%;
+  ascent-override: 122.6%;
+  descent-override: 40.1%;
+}
+
+@font-face {
+  font-family: 'Newsreader Local';
+  src: local('Times New Roman'), local('TimesNewRomanPSMT'), local('Liberation Serif');
+  size-adjust: 110.2%;
+  ascent-override: 67.1%;
+  descent-override: 24.5%;
+}
+@font-face {
+  font-family: 'Newsreader Android';
+  src: local('Noto Serif'), local('NotoSerif');
+  size-adjust: 93%;
+  ascent-override: 79.6%;
+  descent-override: 29%;
+}
