@@ -3,7 +3,7 @@
     <div class="panel p-6 md:p-8">
       <div class="flex flex-col gap-8">
         <div class="flex flex-wrap items-end gap-x-8 gap-y-5">
-          <label class="flex min-w-0 flex-1 flex-col gap-2">
+          <label class="flex min-w-0 flex-1 basis-60 flex-col gap-2">
             <span class="label">{{ $t('timestampTool.inputLabel') }}</span>
             <input
               v-model="input"
@@ -45,12 +45,12 @@
           </p>
 
           <ul class="flex flex-col divide-y divide-base-300 border-y border-base-300">
-            <li v-for="row in rows" :key="row.key" class="grid gap-1 py-3 md:grid-cols-[160px_minmax(0,1fr)_auto] md:items-center md:gap-4">
+            <li v-for="row in rows" :key="row.key" class="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 py-3 md:grid-cols-[160px_minmax(0,1fr)_auto]">
               <span class="label">{{ $t(row.label) }}</span>
-              <code class="min-w-0 break-all font-mono text-sm text-base-content">{{ row.value }}</code>
+              <code class="min-w-0 break-all font-mono text-sm text-base-content max-md:col-span-2 max-md:row-start-2">{{ row.value }}</code>
               <button
                 type="button"
-                class="btn btn-ghost btn-xs justify-self-start md:justify-self-end"
+                class="btn btn-ghost btn-xs max-md:-my-2"
                 :aria-label="$t('timestampTool.copyValue', { label: $t(row.label) })"
                 @click="copy(row.value)"
               >
@@ -69,7 +69,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { usePageSeo } from '@/composables/usePageSeo'
 import { useToast } from '@/composables/useToast'
@@ -78,7 +78,7 @@ import PageShell from '@/components/layout/PageShell.vue'
 import BaseButton from '@/components/ui/BaseButton.vue'
 import { copyText } from '@/lib/clipboard'
 
-const { t } = useI18n()
+const { t, locale } = useI18n()
 const toast = useToast()
 
 const input = ref('')
@@ -116,7 +116,7 @@ function convert() {
   const result = parseTimestamp(input.value, unit.value)
   if (result.ok) {
     resolvedUnit.value = result.unit
-    parts.value = describeDate(result.date)
+    parts.value = describeDate(result.date, new Date(), locale.value)
   }
   else {
     parts.value = null
@@ -142,6 +142,7 @@ async function copy(value: string) {
 }
 
 onMounted(useNow)
+watch(locale, convert)
 
 usePageSeo({
   title: computed(() => t('head.timestampTool.title')),

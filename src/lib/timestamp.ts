@@ -102,12 +102,12 @@ export interface DateTimeParts {
   unixMilliseconds: number
   /** Whole days from now; negative for the past. */
   relativeDays: number
-  /** Human duration of the relative offset, e.g. "3 days ago". */
+  /** Human duration of the relative offset in the given locale, e.g. "3 days ago". */
   relative: string
 }
 
 /** Everything the page shows, derived once so the rows cannot disagree. */
-export function describeDate(date: Date, now: Date = new Date()): DateTimeParts {
+export function describeDate(date: Date, now: Date = new Date(), locale = 'en'): DateTimeParts {
   const offset = localOffsetMinutes(date)
   const diffMs = date.getTime() - now.getTime()
   const absDays = Math.floor(Math.abs(diffMs) / 86_400_000)
@@ -120,16 +120,17 @@ export function describeDate(date: Date, now: Date = new Date()): DateTimeParts 
     unixSeconds: toUnixSeconds(date),
     unixMilliseconds: toUnixMilliseconds(date),
     relativeDays: Math.round(diffMs / 86_400_000),
-    relative: relativeLabel(diffMs, absDays),
+    relative: relativeLabel(diffMs, absDays, locale),
   }
 }
 
-function relativeLabel(diffMs: number, absDays: number): string {
-  const past = diffMs < 0
-  const unit = (n: number, name: string) => `${n} ${name}${n === 1 ? '' : 's'}${past ? ' ago' : ' from now'}`
-  // Zero difference is "just now", not "in a moment": both sides of a
-  // difference of 0 are the same instant.
-  if (Math.abs(diffMs) < 60_000) return diffMs > 0 ? 'in a moment' : 'just now'
+function relativeLabel(diffMs: number, absDays: number, locale: string): string {
+  if (Math.abs(diffMs) < 60_000) {
+    return new Intl.RelativeTimeFormat(locale, { numeric: 'auto' }).format(0, 'second')
+  }
+  const format = new Intl.RelativeTimeFormat(locale)
+  const unit = (n: number, name: Intl.RelativeTimeFormatUnit) =>
+    format.format(diffMs < 0 ? -n : n, name)
   const absMinutes = Math.floor(Math.abs(diffMs) / 60_000)
   if (absMinutes < 60) return unit(absMinutes, 'minute')
   const absHours = Math.floor(absMinutes / 60)

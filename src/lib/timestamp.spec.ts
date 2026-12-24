@@ -123,10 +123,17 @@ describe('describeDate', () => {
     const base = EPOCH_MS
     // Negative delta puts `now` before the date (the date is in the future).
     const at = (delta: number) => describeDate(new Date(base), new Date(base + delta)).relative
-    expect(at(0)).toBe('just now')
-    expect(at(-120_000)).toBe('2 minutes from now')
+    expect(at(0)).toBe('now')
+    expect(at(-120_000)).toBe('in 2 minutes')
     expect(at(3 * 3_600_000)).toBe('3 hours ago')
     expect(at(300 * 86_400_000)).toBe('10 months ago')
     expect(at(400 * 86_400_000)).toBe('1 year ago')
+  })
+
+  it('words the distance in the requested language', () => {
+    const at = (delta: number) =>
+      describeDate(new Date(EPOCH_MS), new Date(EPOCH_MS + delta), 'id').relative
+    expect(at(0)).toBe('sekarang')
+    expect(at(3 * 3_600_000)).toBe('3 jam yang lalu')
   })
 })
