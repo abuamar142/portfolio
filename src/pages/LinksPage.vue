@@ -2,8 +2,8 @@
   <PageShell id="links" :title="$t('links.title')" :lead="$t('links.dek')">
 
       <!-- Search + actions -->
-      <div class="mb-8 flex flex-col gap-4 sm:flex-row sm:items-center">
-        <div class="min-w-0 flex-1">
+      <div class="mb-8 flex flex-wrap items-center gap-x-3 gap-y-4">
+        <div class="min-w-0 flex-1 basis-56">
           <SearchInput
             v-model="search"
             :placeholder="$t('links.searchPlaceholder')"
@@ -62,9 +62,10 @@
            overflows the page horizontally on phones. -->
       <div v-else class="grid gap-4 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3">
         <div
-          v-for="link in links"
+          v-for="(link, index) in links"
           :key="link.id"
           class="group card bg-base-200 border border-base-300 rounded-none p-5 hover:border-primary/40 transition-colors"
+          :class="{ 'max-md:hidden': index >= mobileCount }"
         >
           <div class="flex items-start justify-between gap-3">
             <a
@@ -97,8 +98,18 @@
         </div>
       </div>
 
-      <!-- Pagination -->
-      <div v-if="totalPages > 1" class="flex justify-center gap-2 mt-8">
+      <div v-if="hasMoreOnMobile" class="mt-8 flex justify-center md:hidden">
+        <BaseButton variant="outline" @click="mobileCount += MOBILE_STEP">
+          {{ $t('common.loadMore') }}
+        </BaseButton>
+      </div>
+
+      <!-- Pagination: on phones only once the whole page of links is open. -->
+      <div
+        v-if="totalPages > 1"
+        class="flex justify-center gap-2 mt-8"
+        :class="{ 'max-md:hidden': hasMoreOnMobile }"
+      >
         <button @click="prevPage" :disabled="page <= 1" class="btn btn-sm btn-ghost">
           {{ $t('links.prev') }}
         </button>
@@ -120,7 +131,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, onMounted, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { usePageSeo } from '@/composables/usePageSeo'
 import TagChip from '@/components/ui/TagChip.vue'
@@ -184,6 +195,16 @@ const {
     })
     return { items: result.links || [], total: result.total || 0 }
   },
+})
+
+/** Phones stack the cards in one column, so they open a page of links in steps. */
+const MOBILE_STEP = 10
+const mobileCount = ref(MOBILE_STEP)
+const hasMoreOnMobile = computed(() => !loading.value && links.value.length > mobileCount.value)
+
+// Another page, search or tag starts from the top again.
+watch([page, search, selectedTag], () => {
+  mobileCount.value = MOBILE_STEP
 })
 
 const showModal = ref(false)

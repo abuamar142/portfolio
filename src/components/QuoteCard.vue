@@ -9,10 +9,10 @@
       "{{ truncatedContent }}"
     </p>
     <div class="flex items-center justify-between">
-      <p class="quote-author text-center text-sm opacity-70">
+      <p class="quote-author flex-1 text-center text-sm opacity-70">
         {{ displayAuthor }}
       </p>
-      <div v-if="isOwner" class="flex gap-1 opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity">
+      <div v-if="isOwner" class="flex gap-1 opacity-0 group-hover:opacity-100 focus-within:opacity-100 pointer-coarse:opacity-100 transition-opacity">
         <button
           type="button"
           class="btn btn-ghost btn-sm"

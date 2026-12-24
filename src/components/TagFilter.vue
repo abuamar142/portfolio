@@ -1,5 +1,9 @@
 <template>
-  <div v-if="tags.length" ref="rootEl" :class="dense ? 'relative' : 'flex flex-wrap items-center gap-2'">
+  <div
+    v-if="tags.length"
+    ref="rootEl"
+    :class="dense ? 'relative' : 'chip-rail flex items-center gap-2 md:flex-wrap'"
+  >
     <template v-if="!dense">
       <button
         type="button"

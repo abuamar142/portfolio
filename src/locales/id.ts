@@ -262,6 +262,7 @@ export default {
     dismiss: 'Tutup notifikasi',
     showMore: 'Selengkapnya',
     showLess: 'Ringkas',
+    loadMore: 'Muat lagi',
     close: 'Tutup',
     cancel: 'Batal',
     delete: 'Hapus',

@@ -2,8 +2,8 @@
   <PageShell id="quotes" :title="$t('quotes.title')" :lead="$t('quotes.dek')">
 
       <!-- Search + actions -->
-      <div class="mb-8 flex flex-col gap-4 sm:flex-row sm:items-center">
-        <div class="min-w-0 flex-1">
+      <div class="mb-8 flex flex-wrap items-center gap-x-3 gap-y-4">
+        <div class="min-w-0 flex-1 basis-56">
           <SearchInput
             v-model="search"
             :placeholder="$t('quotes.searchPlaceholder')"
@@ -26,10 +26,10 @@
           :all-label="$t('quotes.all')"
           @update:model-value="onTagChange"
         />
-        <div class="ml-auto flex items-center gap-2">
+        <div class="flex items-center gap-2 md:ml-auto">
           <span class="label">{{ $t('quotes.sort') }}</span>
-          <button @click="sortRandom" :class="['btn btn-sm', sort === 'random' ? 'btn-primary' : 'btn-ghost']">{{ $t('quotes.random') }}</button>
-          <button @click="sortLatest" :class="['btn btn-sm', sort === 'latest' ? 'btn-primary' : 'btn-ghost']">{{ $t('quotes.latest') }}</button>
+          <button type="button" :class="['chip', { 'chip-accent': sort === 'random' }]" :aria-pressed="sort === 'random'" @click="sortRandom">{{ $t('quotes.random') }}</button>
+          <button type="button" :class="['chip', { 'chip-accent': sort === 'latest' }]" :aria-pressed="sort === 'latest'" @click="sortLatest">{{ $t('quotes.latest') }}</button>
         </div>
       </div>
 

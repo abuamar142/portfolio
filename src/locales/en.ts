@@ -262,6 +262,7 @@ export default {
     dismiss: 'Dismiss notification',
     showMore: 'Show more',
     showLess: 'Show less',
+    loadMore: 'Load more',
     close: 'Close',
     cancel: 'Cancel',
     delete: 'Delete',

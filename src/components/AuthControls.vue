@@ -12,7 +12,8 @@
       </ul>
     </div>
   </template>
-  <button v-else @click="() => openAuth()" class="btn btn-primary">
+  <!-- Quiet on purpose: visitors come to read, only the owner signs in. -->
+  <button v-else @click="() => openAuth()" class="btn btn-ghost btn-sm min-h-11">
     {{ $t('auth.signIn') }}
   </button>
 </template>
