@@ -2,7 +2,7 @@
   <footer v-if="identity" class="bg-neutral text-neutral-content">
     <div class="wrap">
       <div
-        class="grid gap-8 py-10 md:grid-cols-2 md:gap-y-8 lg:grid-cols-[1.4fr_1fr_1fr_1fr] lg:gap-y-0 lg:py-12"
+        class="grid gap-6 py-8 md:grid-cols-2 md:gap-8 md:py-10 lg:grid-cols-[1.4fr_1fr_1fr_1fr] lg:gap-y-0 lg:py-12"
       >
         <!-- Brand -->
         <div class="lg:pr-8">
@@ -15,16 +15,15 @@
             </span>
             <span class="masthead-name text-neutral-content">{{ identity.fullname }}</span>
           </div>
-          <p class="mt-5 max-w-[34ch] text-base leading-relaxed text-neutral-content/70">
+          <p class="mt-5 max-w-[34ch] text-base leading-relaxed text-neutral-content/70 max-md:hidden">
             {{ bio }}
           </p>
         </div>
 
-        <!-- Sections -->
-        <div class="lg:border-l lg:border-neutral-content/15 lg:pl-8">
+        <!-- Sections: left out on phones, where the menu lists the same links
+             and the footer used to be taller than most tool pages. -->
+        <div class="max-md:hidden lg:border-l lg:border-neutral-content/15 lg:pl-8">
           <p class="label text-neutral-content/50">{{ $t('footer.labels.sections') }}</p>
-          <!-- Two columns at every width: nine single-column rows at44px tap
-               targets made this the tallest block in the footer by far. -->
           <ul class="mt-4 grid grid-cols-2 gap-x-4 gap-y-1">
             <li v-for="item in sectionLinks" :key="item.hash">
               <router-link
@@ -56,7 +55,7 @@
         <!-- Elsewhere -->
         <div class="lg:border-l lg:border-neutral-content/15 lg:pl-8">
           <p class="label text-neutral-content/50">{{ $t('footer.labels.elsewhere') }}</p>
-          <ul class="mt-4 flex flex-col gap-2.5">
+          <ul class="mt-1 flex flex-wrap gap-x-6 md:mt-4 md:flex-col md:gap-2.5">
             <li v-for="link in socialLinks" :key="link.label">
               <a
                 :href="safeHref(link.url)"
@@ -74,7 +73,7 @@
         <!-- Contact -->
         <div class="lg:border-l lg:border-neutral-content/15 lg:pl-8">
           <p class="label text-neutral-content/50">{{ $t('footer.labels.contact') }}</p>
-          <ul class="mt-4 flex flex-col gap-2.5">
+          <ul class="mt-1 flex flex-col md:mt-4 md:gap-2.5">
             <li>
               <a
                 :href="safeHref(`mailto:${identity.email}`)"
