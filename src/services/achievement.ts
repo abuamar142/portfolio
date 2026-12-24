@@ -1,34 +1,11 @@
 import type { Achievement } from '@/types/portfolio'
 import client from '@/services/client'
+import { parseAchievements } from '@/lib/portfolioPayload'
 import { FILES_URL } from '@/site'
 
 export async function fetchAchievements(): Promise<Achievement[]> {
   const response = await client.get('/achievements')
-
-  const body = response.data
-
-  if (!body || typeof body !== 'object') {
-    throw new Error('Invalid response structure from achievements API')
-  }
-
-  if (body.success === false) {
-    throw new Error(body.message || 'Achievements API returned an error')
-  }
-
-  const data = body.data as { achievements?: unknown } | null
-
-  // Envelope: { success, data: { achievements: [...], total } } — mirroring
-  // the feedback list. Anything else is a broken contract, not a fallback.
-  const rows =
-    data && typeof data === 'object' && Array.isArray((data as { achievements?: unknown }).achievements)
-      ? (data as { achievements: Achievement[] }).achievements
-      : null
-
-  if (!rows) {
-    throw new Error('Expected { achievements: [...] } in Achievements API response')
-  }
-
-  return rows
+  return parseAchievements(response.data)
 }
 
 export async function createAchievement(
