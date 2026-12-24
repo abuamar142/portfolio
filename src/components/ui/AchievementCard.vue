@@ -118,7 +118,9 @@ const formatDate = (dateString: string) => {
   try {
     const date = new Date(dateString)
     const dateLocale = locale.value === 'en' ? 'en-US' : 'id-ID'
-    return date.toLocaleDateString(dateLocale, { year: 'numeric', month: 'long' })
+    // Dates are stored without a time. In local time the first of a month would
+    // read as the month before it anywhere west of UTC.
+    return date.toLocaleDateString(dateLocale, { year: 'numeric', month: 'long', timeZone: 'UTC' })
   } catch {
     return dateString
   }
