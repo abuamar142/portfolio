@@ -448,7 +448,8 @@ export default {
     title: 'JSON Formatter',
     dek: 'Format dan validasi JSON di perangkatmu. Tidak ada yang dikirim ke server.',
     inputLabel: 'JSON mentah',
-    placeholder: '"id": 1, "tags": ["vue", "bun"]',
+    // Braces are message syntax, so they are written as literals.
+    placeholder: `{'{'}"id": 1, "tags": ["vue", "bun"]{'}'}`,
     indent: 'Indentasi',
     format: 'Rapikan',
     minify: 'Minify',

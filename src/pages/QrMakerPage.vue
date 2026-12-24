@@ -8,39 +8,33 @@
              at320-360px viewports. -->
         <div class="grid gap-8 grid-cols-1 md:grid-cols-[minmax(0,1fr)_auto] md:items-start md:gap-10">
           <div class="flex flex-col gap-5">
-            <div>
-              <label class="label"
-                ><span class="label-text">{{ $t('qr.inputLabel') }}</span></label
-              >
+            <label class="flex flex-col gap-2">
+              <span class="label">{{ $t('qr.inputLabel') }}</span>
               <textarea
                 v-model="text"
                 rows="4"
                 class="textarea textarea-bordered w-full resize-none font-mono"
                 :placeholder="$t('qr.placeholder')"
               />
-            </div>
+            </label>
 
             <div class="flex flex-wrap gap-6">
-              <div>
-                <label class="label"
-                  ><span class="label-text">{{ $t('qr.fg') }}</span></label
-                >
+              <label class="flex flex-col gap-2">
+                <span class="label">{{ $t('qr.fg') }}</span>
                 <input
                   v-model="dark"
                   type="color"
-                  class="mt-1 size-9 cursor-pointer border border-base-300 bg-base-200 p-0"
+                  class="size-11 cursor-pointer border border-base-300 bg-base-200 p-0"
                 />
-              </div>
-              <div>
-                <label class="label"
-                  ><span class="label-text">{{ $t('qr.bg') }}</span></label
-                >
+              </label>
+              <label class="flex flex-col gap-2">
+                <span class="label">{{ $t('qr.bg') }}</span>
                 <input
                   v-model="light"
                   type="color"
-                  class="mt-1 size-9 cursor-pointer border border-base-300 bg-base-200 p-0"
+                  class="size-11 cursor-pointer border border-base-300 bg-base-200 p-0"
                 />
-              </div>
+              </label>
             </div>
 
             <p class="data text-ink-3">{{ $t('qr.formats') }}</p>

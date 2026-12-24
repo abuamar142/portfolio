@@ -448,7 +448,8 @@ export default {
     title: 'JSON Formatter',
     dek: 'Format and validate JSON on your device. Nothing is sent to a server.',
     inputLabel: 'Raw JSON',
-    placeholder: '"id": 1, "tags": ["vue", "bun"]',
+    // Braces are message syntax, so they are written as literals.
+    placeholder: `{'{'}"id": 1, "tags": ["vue", "bun"]{'}'}`,
     indent: 'Indent',
     format: 'Format',
     minify: 'Minify',

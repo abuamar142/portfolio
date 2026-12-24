@@ -41,7 +41,7 @@
             </div>
           </div>
 
-          <div class="flex flex-wrap gap-3">
+          <div class="grid w-full grid-cols-2 gap-3 sm:flex sm:w-auto sm:flex-wrap">
             <BaseButton variant="outline" size="sm" @click="format">{{ $t('jsonTool.format') }}</BaseButton>
             <BaseButton variant="outline" size="sm" @click="minify">{{ $t('jsonTool.minify') }}</BaseButton>
             <BaseButton
@@ -87,7 +87,7 @@
             tabindex="0"
             class="json-out panel mt-2 max-h-[32rem] overflow-auto p-4 font-mono text-sm"
             :aria-label="$t('jsonTool.outputLabel')"
-          ><code v-if="output">{{ output }}</code><span v-else class="text-ink-4">{{ $t('jsonTool.emptyOutput') }}</span></pre>
+          ><code v-if="output">{{ output }}</code><span v-else class="whitespace-normal text-ink-4">{{ $t('jsonTool.emptyOutput') }}</span></pre>
         </div>
       </div>
     </div>
