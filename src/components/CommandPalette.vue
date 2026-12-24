@@ -24,7 +24,7 @@
           :aria-activedescendant="activeId"
           autocomplete="off"
           spellcheck="false"
-          class="min-h-11 w-full bg-transparent font-sans text-sm text-base-content placeholder:text-ink-4 focus:outline-none max-sm:text-base"
+          class="min-h-11 w-full bg-transparent font-sans text-sm text-base-content placeholder:text-ink-4 focus:outline-none"
           :placeholder="$t('cmdk.placeholder')"
           @keydown="onKeydown"
         />

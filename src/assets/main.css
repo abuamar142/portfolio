@@ -723,10 +723,6 @@
     color: var(--color-base-content);
   }
   .btn:active { transform: translateY(1px); }
-  .btn[disabled] {
-    opacity: 0.5;
-    pointer-events: none;
-  }
 
   /* ── Blog content ───────────────────────────────────────────────────────── */
   /* The CMS hands back one wrapper (`div.payload-richtext`) holding every
@@ -914,6 +910,21 @@
    screens; nowrap is never part of the type-role intent. */
 .label {
   white-space: normal;
+}
+
+/* Disabled buttons, unlayered for the same reason: daisyUI prints their label
+   at 20% ink, which reads as an empty box. The flat grey fill already says
+   "not yet", so the label can stay legible. */
+.btn:is([disabled], .btn-disabled) {
+  color: var(--color-ink-4);
+}
+
+/* iOS Safari zooms the page when a focused field is set below 16px, and never
+   zooms back. Unlayered to win over the text-sm utilities on the fields. */
+@media (pointer: coarse) {
+  :is(input, textarea, select):not(.text-lg) {
+    font-size: 1rem;
+  }
 }
 
 /* ───────────────────────────────────────────────────────────────────────────
