@@ -80,8 +80,9 @@
     />
   </header>
 
-  <!-- Numbered section strip: small screens + tablets. Global: links route-aware. -->
-  <nav class="spine-mobile" aria-label="Sections">
+  <!-- Numbered section strip: small screens + tablets. Landing only: elsewhere it
+       would point at sections of a page the visitor is not on. -->
+  <nav v-if="route.path === '/'" ref="strip" class="spine-mobile" aria-label="Sections">
     <div class="spine-mobile-inner">
       <router-link
         v-for="item in sectionNav"
@@ -97,7 +98,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, ref, useTemplateRef, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { Menu, Search as SearchIcon, X } from 'lucide-vue-next'
 
@@ -115,6 +116,7 @@ const { loading } = usePortfolio()
 const route = useRoute()
 const isMenuOpen = ref(false)
 const activeSection = ref('')
+const strip = useTemplateRef<HTMLElement>('strip')
 
 /** In-page sections, in document order. `no` drives spine, strip and section heads. */
 const sectionNav = [
@@ -176,7 +178,11 @@ const isExploreRoute = computed(() =>
    portfolio data loads (skeleton first) and some render as async chunks, so
    connecting waits for `loading` to flip and then polls briefly until every
    section id exists. Rebuilt on every entry to '/' — an observer created once
-   at app mount goes stale after a route round-trip (its elements unmount). */
+   at app mount goes stale after a route round-trip (its elements unmount).
+
+   The hero is watched too, although it has no nav entry: reaching it is what
+   clears the highlight when the visitor scrolls back to the top. */
+const SPY_IDS = ['hero', ...sectionNav.map((item) => item.id)]
 let observer: IntersectionObserver | null = null
 let retryTimer: ReturnType<typeof setTimeout> | null = null
 let retryCount = 0
@@ -198,22 +204,29 @@ const startScrollspy = () => {
 
   const connect = () => {
     if (route.path !== '/') return
-    const sections = sectionNav
-      .map((item) => document.getElementById(item.id))
-      .filter((el): el is HTMLElement => Boolean(el))
+    const sections = SPY_IDS.map((id) => document.getElementById(id)).filter(
+      (el): el is HTMLElement => Boolean(el),
+    )
 
-    if (sections.length < sectionNav.length && retryCount < 30) {
+    if (sections.length < SPY_IDS.length && retryCount < 30) {
       retryCount += 1
       retryTimer = setTimeout(connect, 400)
       return
     }
     if (!sections.length) return
 
+    // Two neighbours can sit in the band at once, and the one that stays fires
+    // no new entry when the other leaves. Keep the whole set and derive the
+    // active section from it. Past the last section (footer) the set is empty
+    // and the last highlight stays.
+    const inBand = new Set<string>()
     observer = new IntersectionObserver(
       (entries) => {
         for (const entry of entries) {
-          if (entry.isIntersecting) activeSection.value = entry.target.id
+          if (entry.isIntersecting) inBand.add(entry.target.id)
+          else inBand.delete(entry.target.id)
         }
+        activeSection.value = SPY_IDS.filter((id) => inBand.has(id)).pop() ?? activeSection.value
       },
       { rootMargin: '-40% 0px -55% 0px', threshold: 0 },
     )
@@ -233,15 +246,16 @@ watch(
 )
 
 // Keep the active strip cell visible on small screens (the mobile twin of the
-// desktop spine). `block: 'nearest'` avoids vertical movement; horizontal
-// scrolling only happens inside the strip's own overflow.
+// desktop spine). Scroll the strip itself: `scrollIntoView` on the cell also
+// addresses the page, which cancels a smooth scroll to a section halfway.
 watch(activeSection, async (id) => {
   if (!id || typeof document === 'undefined') return
   // Pre-flush watcher: wait for the class to land on the cell before centering.
   await nextTick()
-  document
-    .querySelector('.spine-mobile a.is-active')
-    ?.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'instant' })
+  if (!strip.value) return
+  const cell = strip.value.querySelector<HTMLElement>('a.is-active')
+  const left = cell ? cell.offsetLeft - (strip.value.clientWidth - cell.offsetWidth) / 2 : 0
+  strip.value.scrollTo({ left, behavior: 'instant' })
 })
 
 const onKeydown = (event: KeyboardEvent) => {

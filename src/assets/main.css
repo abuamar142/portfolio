@@ -888,6 +888,8 @@
   content-visibility: auto;
   contain-intrinsic-size: auto 900px;
 }
+/* Set briefly before a jump to a section (measureSections in main.ts). */
+.measure-sections .section { content-visibility: visible !important; }
 
 /* ── Type-role label override ───────────────────────────────────────────────
    Deliberately UNLAYERED (same reasoning as the dark block below): daisyUI's

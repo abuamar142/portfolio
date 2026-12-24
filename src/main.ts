@@ -10,6 +10,23 @@ import en from './locales/en'
 import id from './locales/id'
 
 import { vReveal } from './composables/useReveal'
+
+/**
+ * Off-screen landing sections are laid out with an estimated height
+ * (`content-visibility: auto` in main.css), so a scroll target below them is
+ * computed too high and the jump stops thousands of pixels short. Render them
+ * once, for as long as the browser needs to remember their real heights: one
+ * frame to lay out, one for "show more" toggles to appear (ExpandableText
+ * measures itself), one to record the result.
+ */
+async function measureSections() {
+  const root = document.documentElement
+  root.classList.add('measure-sections')
+  for (let frame = 0; frame < 3; frame++) {
+    await new Promise((resolve) => requestAnimationFrame(resolve))
+  }
+  root.classList.remove('measure-sections')
+}
 // https://github.com/antfu-collective/vite-ssg
 export const createApp = ViteSSG(
   App,
@@ -28,6 +45,7 @@ export const createApp = ViteSSG(
           await new Promise((resolve) => setTimeout(resolve, 100))
         }
         if (document.querySelector(to.hash)) {
+          await measureSections()
           return { el: to.hash, behavior: 'smooth', top: 72 } // Clear the sticky masthead
         }
       }
