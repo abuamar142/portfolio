@@ -59,6 +59,11 @@ export default {
       dek: 'Clock, countdown, stopwatch, and pomodoro with a task list. Everything runs on your device.',
     },
   },
+  explore: {
+    writing: 'Writing',
+    tools: 'Tools',
+    collections: 'Collections',
+  },
   headings: {
     about: 'Building for mobile and web, end to end.',
     experience: 'Where I have worked',

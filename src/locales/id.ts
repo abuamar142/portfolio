@@ -59,6 +59,11 @@ export default {
       dek: 'Jam, hitung mundur, stopwatch, dan pomodoro dengan daftar tugas. Semuanya berjalan di perangkatmu.',
     },
   },
+  explore: {
+    writing: 'Tulisan',
+    tools: 'Tools',
+    collections: 'Koleksi',
+  },
   headings: {
     about: 'Membangun untuk mobile dan web, end to end.',
     experience: 'Tempat saya berkarya',
