@@ -74,6 +74,7 @@ export default {
     projects: 'projects',
     items: 'items',
     technologies: 'technologies',
+    present: 'Present',
   },
   hero: {
     badge: 'Open for collaboration',

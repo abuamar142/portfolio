@@ -74,6 +74,7 @@ export default {
     projects: 'proyek',
     items: 'item',
     technologies: 'teknologi',
+    present: 'Saat ini',
   },
   hero: {
     badge: 'Terbuka untuk peluang',
@@ -577,7 +578,7 @@ export default {
     title: 'Feedback',
     dek: 'Ada yang kurang atau ada ide fitur? Tulis singkat di sini.',
     messageLabel: 'Pesan',
-    messagePlaceholder: 'Abaikan yang perlu diperbaiki, ditambah, atau diubah…',
+    messagePlaceholder: 'Bagikan yang perlu diperbaiki, ditambah, atau diubah…',
     messageRequired: 'Pesan wajib diisi',
     contactLabel: 'Kontak (opsional)',
     contactPlaceholder: 'Hanya jika ingin dibalas',

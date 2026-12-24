@@ -14,12 +14,16 @@
           :key="`${edu.institution}-${edu.degree}`"
           class="row grid md:grid-cols-[minmax(0,180px)_minmax(0,1fr)] gap-y-1 md:gap-x-8 py-5"
         >
-          <div class="row-place">{{ edu.duration }}</div>
+          <div class="row-place">{{ localizeDuration(edu.duration, $t('meta.present')) }}</div>
           <div>
             <div class="row-title">{{ edu.institution }}</div>
             <p class="row-dek mt-0.5">{{ edu.degree }} &middot; {{ edu.field }}</p>
             <p v-if="edu.gpa" class="mt-3">
-              <span class="chip">{{ $t('education.labels.gpa') }} {{ edu.gpa }}</span>
+              <!-- The field also carries notes such as "Lulus 2 tahun"; only a number is a GPA. -->
+              <span class="chip">
+                <template v-if="/^\d/.test(edu.gpa)">{{ $t('education.labels.gpa') }}</template>
+                {{ edu.gpa }}
+              </span>
             </p>
           </div>
         </div>
@@ -35,6 +39,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { usePortfolio } from '@/composables/usePortfolio'
+import { localizeDuration } from '@/lib/duration'
 import SectionHeader from '@/components/ui/SectionHeader.vue'
 
 const { portfolio } = usePortfolio()
