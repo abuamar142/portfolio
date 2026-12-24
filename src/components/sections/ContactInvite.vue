@@ -13,15 +13,9 @@
     </div>
 
     <div>
-      <div class="mb-4">
-        <span class="label label-ink">{{ $t('contact.cards.email.title') }}</span>
-      </div>
-
-      <div class="space-y-0">
-        <a
-          :href="`mailto:${identity.email}`"
-          class="row flex items-center justify-between gap-4 px-0 py-4"
-        >
+      <div>
+        <a :href="`mailto:${identity.email}`" class="row flex flex-col gap-2 pb-4">
+          <span class="label">{{ $t('contact.cards.email.title') }}</span>
           <span class="action">
             {{ identity.email }}
             <span class="arrow">&rarr;</span>
@@ -31,32 +25,36 @@
         <a
           v-if="identity.phone"
           :href="phoneHref"
-          class="row flex items-center justify-between gap-4 px-0 py-4"
+          class="row flex flex-col gap-2 py-4"
         >
+          <span class="label">{{ $t('contact.cards.whatsapp.title') }}</span>
           <span class="action">
             {{ identity.phone }}
             <span class="arrow">&rarr;</span>
           </span>
         </a>
 
-        <div v-if="identity.location" class="row flex items-center justify-between gap-4 px-0 py-4">
+        <div v-if="identity.location" class="row flex flex-col gap-2 py-4">
+          <span class="label">{{ $t('contact.cards.location.title') }}</span>
           <span class="data">{{ identity.location }}</span>
         </div>
       </div>
 
       <div v-if="socialLinks.length" class="mt-8">
-        <span class="label mb-3 block">{{ $t('contact.social') }}</span>
-        <div class="flex flex-wrap gap-3">
+        <span class="label block">{{ $t('contact.social') }}</span>
+        <div class="mt-1 flex flex-wrap gap-x-5">
           <a
             v-for="link in socialLinks"
             :key="link.label"
             :href="safeHref(link.href)"
             target="_blank"
             rel="noopener noreferrer"
-            class="action"
+            class="inline-flex min-h-11 items-center"
           >
-            {{ link.label }}
-            <span class="arrow">&rarr;</span>
+            <span class="action">
+              {{ link.label }}
+              <span class="arrow">&rarr;</span>
+            </span>
           </a>
         </div>
       </div>

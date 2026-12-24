@@ -196,6 +196,12 @@ export default {
       email: {
         title: 'Email',
       },
+      whatsapp: {
+        title: 'WhatsApp',
+      },
+      location: {
+        title: 'Location',
+      },
     },
     social: 'Connect with me',
   },
