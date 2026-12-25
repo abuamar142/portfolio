@@ -81,7 +81,7 @@
           class="size-3.5 transition-transform duration-300 group-hover/link:-translate-y-1 group-hover/link:translate-x-1"
           aria-hidden="true"
         />
-        {{ $t('projects.buttons.demo') }}
+        {{ $t(onPlayStore ? 'projects.buttons.playStore' : 'projects.buttons.demo') }}
       </a>
     </div>
   </div>
@@ -102,6 +102,7 @@ const props = defineProps<{
 }>()
 
 const shot = computed(() => projectShot(props.project))
+const onPlayStore = computed(() => props.project.liveUrl?.startsWith('https://play.google.com/'))
 
 /** Lead framework label, like the reference's card eyebrow. Falls back to first tech. */
 const primaryTech = computed(() => props.project.technologies[0] ?? 'Project')

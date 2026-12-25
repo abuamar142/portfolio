@@ -1,4 +1,8 @@
 import type { Project } from '@/types/portfolio'
+import wacca from '@/assets/projects/wacca.webp'
+import waccaSmall from '@/assets/projects/wacca-640.webp'
+import medaliMas from '@/assets/projects/medali-mas.webp'
+import medaliMasSmall from '@/assets/projects/medali-mas-640.webp'
 import runway from '@/assets/projects/runway.webp'
 import runwaySmall from '@/assets/projects/runway-640.webp'
 import experiencehub from '@/assets/projects/experiencehub.webp'
@@ -27,6 +31,8 @@ const shot = (large: string, small: string): ProjectShot => ({
 
 /** Screenshots kept in the repo, by repository or live URL (titles get edited). */
 const SHOTS: Record<string, ProjectShot | undefined> = {
+  'https://play.google.com/store/apps/details?id=com.ikavia.wacca': shot(wacca, waccaSmall),
+  'https://www.tenun-medalimas.store/': shot(medaliMas, medaliMasSmall),
   'https://github.com/abuamar142/herdr-runway': shot(runway, runwaySmall),
   'https://experiencehub.id/': shot(experiencehub, experiencehubSmall),
   'https://mtsn14jombang.sch.id/': shot(mtsn, mtsnSmall),

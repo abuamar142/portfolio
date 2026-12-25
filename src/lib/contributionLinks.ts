@@ -5,7 +5,7 @@
  * A URL inside a sentence stays where it is, because removing it would break
  * the sentence.
  */
-export type ContributionLinkKind = 'pull' | 'issue' | 'release' | 'code' | 'other'
+export type ContributionLinkKind = 'pull' | 'pulls' | 'issue' | 'release' | 'code' | 'other'
 
 export interface ContributionLink {
   href: string
@@ -23,6 +23,7 @@ function linkKind(href: string): ContributionLinkKind {
     return 'other'
   }
   if (/\/(?:pull|merge_requests)\/\d+/.test(url.pathname)) return 'pull'
+  if (/\/pulls\/?$/.test(url.pathname)) return 'pulls'
   if (/\/issues\/\d+/.test(url.pathname)) return 'issue'
   if (/\/releases(?:\/|$)/.test(url.pathname)) return 'release'
   if (url.hostname === 'github.com' || url.hostname.startsWith('gitlab.')) return 'code'

@@ -126,6 +126,7 @@ export default {
     buttons: {
       github: 'GitHub',
       demo: 'Live Demo',
+      playStore: 'Google Play',
       viewAll: 'View all',
       seeLess: 'See Less',
     },
@@ -154,6 +155,7 @@ export default {
     },
     links: {
       pull: 'View PR',
+      pulls: 'All PRs',
       issue: 'View issue',
       release: 'View release',
       code: 'View code',

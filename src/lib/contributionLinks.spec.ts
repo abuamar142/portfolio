@@ -12,6 +12,7 @@ describe('splitContributionLinks', () => {
           '',
           'https://github.com/a/b/tree/main/qr-share',
           'https://github.com/a/b/pull/987',
+          'https://github.com/a/b/pulls?q=is%3Apr+author%3Ame',
           'https://gitlab.freedesktop.org/a/b/-/issues/621#note_3729350',
           'Rilis: https://github.com/a/b/releases/tag/v2.1.0',
           'https://example.com/post',
@@ -22,6 +23,7 @@ describe('splitContributionLinks', () => {
       links: [
         { href: 'https://github.com/a/b/tree/main/qr-share', kind: 'code' },
         { href: 'https://github.com/a/b/pull/987', kind: 'pull' },
+        { href: 'https://github.com/a/b/pulls?q=is%3Apr+author%3Ame', kind: 'pulls' },
         { href: 'https://gitlab.freedesktop.org/a/b/-/issues/621#note_3729350', kind: 'issue' },
         { href: 'https://github.com/a/b/releases/tag/v2.1.0', kind: 'release' },
         { href: 'https://example.com/post', kind: 'other' },

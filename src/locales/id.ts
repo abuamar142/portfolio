@@ -126,6 +126,7 @@ export default {
     buttons: {
       github: 'GitHub',
       demo: 'Demo Langsung',
+      playStore: 'Google Play',
       viewAll: 'Lihat Semua',
       seeLess: 'Sembunyikan',
     },
@@ -154,6 +155,7 @@ export default {
     },
     links: {
       pull: 'Lihat PR',
+      pulls: 'Semua PR',
       issue: 'Lihat issue',
       release: 'Lihat rilis',
       code: 'Lihat kode',
