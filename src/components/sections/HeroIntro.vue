@@ -36,6 +36,7 @@
         target="_blank"
         rel="noopener"
         class="btn btn-outline min-h-11 gap-2"
+        @click="countVisit(resumeHref)"
       >
         <Download class="size-4" aria-hidden="true" />
         {{ $t('hero.cta.resume') }}
@@ -67,6 +68,7 @@ import { useI18n } from 'vue-i18n'
 import { ArrowRight, Download } from 'lucide-vue-next'
 import SocialLink from '@/components/ui/SocialLink.vue'
 import { SITE_TIME_ZONE_LABEL, useIdentity, useResumeHref } from '@/composables/useIdentity'
+import { countVisit } from '@/services/visits'
 
 const { t, locale } = useI18n()
 const { identity } = useIdentity()

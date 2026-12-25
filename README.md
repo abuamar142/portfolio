@@ -77,6 +77,7 @@ VITE_AUTH_URL=https://auth.abuamar.online
 - Scroll motion (GSAP), smooth wheel scrolling (Lenis) and interface motion (Motion for Vue), loaded after the content and fully yielding to `prefers-reduced-motion`
 - Featured projects with screenshots, stacked while scrolling on desktop
 - Every text token measured against its canvas (contrast budgets documented in `src/assets/main.css`)
+- Visitor statistics in the dashboard, kept as daily totals without cookies or IP addresses
 - Toast notifications, loading skeletons, and retryable error states
 
 ## Structure

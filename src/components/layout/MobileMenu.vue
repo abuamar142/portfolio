@@ -38,7 +38,13 @@
             <LanguageDropdown />
             <ThemeToggle />
           </div>
-          <a :href="resumeHref" target="_blank" rel="noopener" class="btn btn-sm min-h-11">
+          <a
+            :href="resumeHref"
+            target="_blank"
+            rel="noopener"
+            class="btn btn-sm min-h-11"
+            @click="countVisit(resumeHref)"
+          >
             {{ $t('hero.cta.resume') }}
           </a>
         </div>
@@ -54,6 +60,7 @@ import { AnimatePresence, m } from 'motion-v'
 import LanguageDropdown from '@/components/LanguageDropdown.vue'
 import ThemeToggle from '@/components/ThemeToggle.vue'
 import { motionReady } from '@/motion/features'
+import { countVisit } from '@/services/visits'
 
 interface MenuItem {
   href: string

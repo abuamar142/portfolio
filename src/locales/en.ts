@@ -550,6 +550,17 @@ export default {
     empty: 'Nothing here yet.',
     showAll: 'Show all ({n})',
     loadFailed: 'Failed to load studio data',
+    visits: {
+      title: 'Visitors',
+      period: 'Last 30 days',
+      visitors: 'Visitors',
+      views: 'Pages opened',
+      cv: 'CV opened',
+      perDay: 'Visitors per day',
+      pages: 'Top pages',
+      sources: 'Came from',
+      failed: 'Failed to load the visitor statistics.',
+    },
     achievements: {
       title: 'Achievements',
       createTitle: 'New Achievement',

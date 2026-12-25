@@ -550,6 +550,17 @@ export default {
     empty: 'Belum ada isi.',
     showAll: 'Tampilkan semua ({n})',
     loadFailed: 'Gagal memuat data studio',
+    visits: {
+      title: 'Pengunjung',
+      period: '30 hari terakhir',
+      visitors: 'Pengunjung',
+      views: 'Halaman dibuka',
+      cv: 'CV dibuka',
+      perDay: 'Pengunjung per hari',
+      pages: 'Halaman terbanyak',
+      sources: 'Datang dari',
+      failed: 'Gagal memuat statistik pengunjung.',
+    },
     achievements: {
       title: 'Pencapaian',
       createTitle: 'Pencapaian Baru',

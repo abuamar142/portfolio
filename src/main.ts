@@ -14,6 +14,7 @@ import { savedLanguage } from './lib/language'
 import { measureSections } from './motion/sectionHeights'
 import { glideTo, jumpTo } from './motion/smoothScroll'
 import { installPageTransitions } from './motion/viewTransition'
+import { countVisit, visitSource } from './services/visits'
 
 /**
  * The landing page is prerendered with its content, so take that markup over
@@ -71,6 +72,12 @@ export const createApp = ViteSSG(
 
     if (isClient) {
       installPageTransitions(router)
+      router.afterEach((to, from, failure) => {
+        const arrival = from.matched.length === 0
+        if (failure || (!arrival && to.path === from.path)) return
+        if (to.name === 'not-found' || to.name === 'dashboard') return
+        countVisit(to.path, arrival ? visitSource() : '')
+      })
       // Set by the inline scripts in index.html and vite.config.ts. The app mounts
       // right after this resolves, before the browser can paint.
       void router.isReady().then(() => document.documentElement.classList.remove('app-shell'))
