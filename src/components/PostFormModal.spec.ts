@@ -4,10 +4,11 @@ import { AxiosError, type AxiosResponse } from 'axios'
 import { createI18n } from 'vue-i18n'
 import PostFormModal from '@/components/PostFormModal.vue'
 import id from '@/locales/id'
-import { createPost, updatePost } from '@/services/post'
+import { createPost, updatePost, uploadPostImage } from '@/services/post'
 import type { Post } from '@/types/post'
 
 vi.mock('@/services/post')
+vi.mock('@/lib/shrinkImage', () => ({ shrinkImage: (file: File) => Promise.resolve(file) }))
 
 const POST: Post = {
   id: '7',
@@ -91,5 +92,26 @@ describe('PostFormModal', () => {
     expect(wrapper.find('[role="alert"]').text()).toBe(id.dashboard.posts.slugTaken)
     expect(wrapper.emitted('close')).toBeUndefined()
     expect(value(wrapper, '#post-body')).toBe('isi baru')
+  })
+
+  it('adds pasted images one after another and ignores other files', async () => {
+    vi.mocked(uploadPostImage)
+      .mockResolvedValueOnce('https://files.example/a.webp')
+      .mockResolvedValueOnce('https://files.example/b.webp')
+    const wrapper = await open()
+    const body = wrapper.find('#post-body')
+    const paste = async (type: string) => {
+      await body.trigger('paste', { clipboardData: { files: [new File(['x'], 'x', { type })] } })
+      await flushPromises()
+    }
+
+    await paste('application/pdf')
+    expect(uploadPostImage).not.toHaveBeenCalled()
+    await paste('image/png')
+    await paste('image/jpeg')
+    const alt = id.dashboard.posts.imageDescription
+    expect(value(wrapper, '#post-body')).toBe(
+      `![${alt}](https://files.example/a.webp)\n\n![${alt}](https://files.example/b.webp)\n\n`,
+    )
   })
 })

@@ -91,23 +91,46 @@
       <div>
         <div class="flex items-end justify-between gap-2">
           <label for="post-body" class="label">{{ $t('dashboard.posts.body') }}</label>
-          <button
-            type="button"
-            class="btn btn-ghost btn-sm"
-            :aria-pressed="previewing"
-            @click="previewing = !previewing"
-          >
-            {{ previewing ? $t('dashboard.posts.write') : $t('dashboard.posts.preview') }}
-          </button>
+          <div class="flex">
+            <button
+              v-if="!previewing"
+              type="button"
+              class="btn btn-ghost btn-sm"
+              :disabled="uploading"
+              @click="fileInput?.click()"
+            >
+              {{ uploading ? $t('dashboard.posts.uploading') : $t('dashboard.posts.addImage') }}
+            </button>
+            <button
+              type="button"
+              class="btn btn-ghost btn-sm"
+              :aria-pressed="previewing"
+              @click="previewing = !previewing"
+            >
+              {{ previewing ? $t('dashboard.posts.write') : $t('dashboard.posts.preview') }}
+            </button>
+          </div>
+          <input
+            ref="fileInput"
+            type="file"
+            :accept="IMAGE_TYPES.join()"
+            class="hidden"
+            @change="pickImage"
+          />
         </div>
         <!-- Hidden, not removed: it keeps its undo history and its height. -->
         <textarea
           v-show="!previewing"
           id="post-body"
+          ref="bodyInput"
           v-model="form.body"
           rows="18"
           class="textarea textarea-bordered w-full resize-y font-mono text-sm"
+          @paste="takeImage($event, $event.clipboardData)"
+          @drop="takeImage($event, $event.dataTransfer)"
+          @dragover="allowFileDrop"
         />
+        <p v-if="!previewing" class="mt-1 text-xs text-ink-3">{{ $t('dashboard.posts.imageHint') }}</p>
         <div
           v-if="previewing"
           class="blog-content min-h-60 border border-base-300 p-4 sm:p-6"
@@ -131,7 +154,7 @@
         full-width
         :loading="saving"
         :loading-label="$t('snippets.saving')"
-        :disabled="!form.title.trim() || !form.slug || !form.date || !form.body.trim()"
+        :disabled="uploading || !form.title.trim() || !form.slug || !form.date || !form.body.trim()"
       >
         {{ form.published ? $t('dashboard.posts.save') : $t('dashboard.posts.saveDraft') }}
       </BaseButton>
@@ -147,9 +170,10 @@ import BaseModal from '@/components/ui/BaseModal.vue'
 import BaseButton from '@/components/ui/BaseButton.vue'
 import TagInput from '@/components/ui/TagInput.vue'
 import { useToast } from '@/composables/useToast'
-import { createPost, updatePost } from '@/services/post'
+import { createPost, updatePost, uploadPostImage } from '@/services/post'
 import { localDay } from '@/lib/formatDate'
 import { renderMarkdown } from '@/lib/markdown'
+import { shrinkImage } from '@/lib/shrinkImage'
 import { slugifyHeading } from '@/lib/toc'
 import type { Post, PostInput } from '@/types/post'
 
@@ -220,6 +244,51 @@ let suggested = ''
 function suggestSlug() {
   if (props.post || (form.slug && form.slug !== suggested)) return
   form.slug = suggested = slugifyHeading(form.title)
+}
+
+const IMAGE_TYPES = ['image/png', 'image/jpeg', 'image/webp']
+const fileInput = ref<HTMLInputElement | null>(null)
+const bodyInput = ref<HTMLTextAreaElement | null>(null)
+const uploading = ref(false)
+
+function pickImage() {
+  const input = fileInput.value!
+  if (input.files?.[0]) void addImage(input.files[0])
+  input.value = '' // The same file can be picked again.
+}
+
+/** An image that was pasted or dropped; text is left to the browser. */
+function takeImage(event: Event, data: DataTransfer | null) {
+  const image = [...(data?.files ?? [])].find((file) => IMAGE_TYPES.includes(file.type))
+  if (!image) return
+  event.preventDefault()
+  void addImage(image)
+}
+
+/** Without this the browser opens a dropped file instead. */
+function allowFileDrop(event: DragEvent) {
+  if (event.dataTransfer?.types.includes('Files')) event.preventDefault()
+}
+
+async function addImage(file: File) {
+  if (uploading.value) return
+  uploading.value = true
+  try {
+    insertImage(await uploadPostImage(await shrinkImage(file)))
+  } catch {
+    toast.error(t('dashboard.posts.uploadFailed'))
+  } finally {
+    uploading.value = false
+  }
+}
+
+/** At the cursor, which then stands on a new line, ready for the next image. */
+function insertImage(url: string) {
+  const input = bodyInput.value
+  if (!input) return
+  const markdown = `![${t('dashboard.posts.imageDescription')}](${url})\n\n`
+  input.setRangeText(markdown, input.selectionStart, input.selectionEnd, 'end')
+  form.body = input.value
 }
 
 async function handleSubmit() {

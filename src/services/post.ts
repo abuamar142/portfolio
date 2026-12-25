@@ -24,3 +24,12 @@ export async function updatePost(id: string, post: PostInput): Promise<void> {
 export async function deletePost(id: string): Promise<void> {
   await client.delete(`/posts/${id}`)
 }
+
+/** Stores the image and returns its public URL. */
+export async function uploadPostImage(image: Blob): Promise<string> {
+  const { data } = await client.post('/posts/images', image, {
+    headers: { 'Content-Type': image.type },
+    timeout: 60_000,
+  })
+  return data.data.url
+}
