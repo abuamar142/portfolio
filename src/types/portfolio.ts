@@ -34,6 +34,8 @@ export interface Project {
   githubUrl?: string
   liveUrl?: string
   imageUrl?: string
+  /** The blog post that tells how it was made; empty without one. */
+  storySlug?: string
   en?: Partial<Project>
 }
 

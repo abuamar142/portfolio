@@ -56,43 +56,20 @@
     </div>
 
     <div
-      v-if="project.githubUrl || project.liveUrl"
-      class="figure-block-foot mt-auto flex-row items-center gap-x-5 max-md:py-1"
+      v-if="project.storySlug || project.githubUrl || project.liveUrl"
+      class="figure-block-foot mt-auto flex-row flex-wrap items-center gap-x-5 max-md:py-1"
       :class="{ 'lg:px-10': featured }"
     >
-      <a
-        v-if="project.githubUrl"
-        :href="safeHref(project.githubUrl)"
-        target="_blank"
-        rel="noopener noreferrer"
-        class="inline-flex min-h-11 items-center gap-1.5 font-mono text-[11px] uppercase tracking-wider text-ink-2 transition-colors hover:text-base-content"
-      >
-        <Github class="size-3.5" aria-hidden="true" />
-        {{ $t('projects.buttons.github') }}
-      </a>
-      <a
-        v-if="project.liveUrl"
-        :href="safeHref(project.liveUrl)"
-        target="_blank"
-        rel="noopener noreferrer"
-        class="group/link inline-flex min-h-11 items-center gap-1.5 font-mono text-[11px] uppercase tracking-wider text-primary transition-opacity hover:opacity-80"
-      >
-        <ArrowUpRight
-          class="size-3.5 transition-transform duration-300 group-hover/link:-translate-y-1 group-hover/link:translate-x-1"
-          aria-hidden="true"
-        />
-        {{ $t(onPlayStore ? 'projects.buttons.playStore' : 'projects.buttons.demo') }}
-      </a>
+      <ProjectLinks :project="project" story />
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
 import { computed } from 'vue'
-import { ArrowUpRight, Github } from 'lucide-vue-next'
 import type { Project } from '@/types/portfolio'
 import { projectShot } from '@/lib/projectShots'
-import { safeHref } from '@/lib/safeHref'
+import ProjectLinks from '@/components/ProjectLinks.vue'
 import ExpandableText from '@/components/ui/ExpandableText.vue'
 
 const props = defineProps<{
@@ -102,7 +79,6 @@ const props = defineProps<{
 }>()
 
 const shot = computed(() => projectShot(props.project))
-const onPlayStore = computed(() => props.project.liveUrl?.startsWith('https://play.google.com/'))
 
 /** Lead framework label, like the reference's card eyebrow. Falls back to first tech. */
 const primaryTech = computed(() => props.project.technologies[0] ?? 'Project')

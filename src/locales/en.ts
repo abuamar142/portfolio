@@ -124,6 +124,7 @@ export default {
     subtitle: 'Live products, not mockups. Open the demo or read the code.',
     shotAlt: 'Screenshot of {title}',
     buttons: {
+      story: 'Read the story',
       github: 'GitHub',
       demo: 'Live Demo',
       playStore: 'Google Play',

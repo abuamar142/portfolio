@@ -48,6 +48,8 @@
             <span>{{ minutes }} {{ $t('blog.readTime') }}</span>
           </div>
 
+          <ProjectFacts v-if="project" :project="project" class="mt-8" />
+
           <details v-if="toc.length" class="panel mt-8 p-4 lg:hidden">
             <summary class="cursor-pointer font-mono text-[11px] uppercase tracking-wider text-ink-3">
               {{ $t('blog.contents') }}
@@ -182,6 +184,8 @@ import { highlightCodeBlocks } from '@/lib/shiki'
 import { copyText } from '@/lib/clipboard'
 import { readingTime } from '@/lib/markdown'
 import { relatedPosts } from '@/lib/relatedPosts'
+import { usePortfolio } from '@/composables/usePortfolio'
+import ProjectFacts from '@/components/ProjectFacts.vue'
 import PostRow from '@/components/PostRow.vue'
 import TagChip from '@/components/ui/TagChip.vue'
 import BaseModal from '@/components/ui/BaseModal.vue'
@@ -196,6 +200,13 @@ const { post, posts, status, refresh, minutes, contentHtml, toc } = useBlogPost(
 const related = computed(() =>
   post.value && posts.value ? relatedPosts(post.value, posts.value, 3) : [],
 )
+
+const { portfolio } = usePortfolio()
+/** Set when the post is the story of a project. */
+const project = computed(() =>
+  portfolio.value?.projects.find(({ storySlug }) => storySlug && storySlug === slug.value),
+)
+
 /** Only the API can tell: a new post is not in the build yet. */
 const notFound = computed(() => !post.value && status.value === 'ready')
 
