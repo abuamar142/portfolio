@@ -12,6 +12,7 @@ vi.mock('@/lib/shrinkImage', () => ({ shrinkImage: (file: File) => Promise.resol
 
 const POST: Post = {
   id: '7',
+  kind: 'article',
   slug: 'tulisan-lama',
   title: 'Tulisan Lama',
   excerpt: '',

@@ -15,6 +15,10 @@ import type { Post } from './src/types/post'
 const HIDE_LANDING_ELSEWHERE =
   `<script>if(location.pathname!=='/')document.documentElement.classList.add('app-shell')</script>`
 
+/** Written by scripts/portfolio/snapshot.ts. */
+const readPosts = (file: 'posts' | 'news'): Post[] =>
+  JSON.parse(readFileSync(`src/generated/${file}.json`, 'utf8'))
+
 export default defineConfig(({ mode }) => {
   return {
     plugins: [vue(), tailwindcss()],
@@ -34,7 +38,7 @@ export default defineConfig(({ mode }) => {
       // Static routes, plus one page per blog post and language.
       includedRoutes(paths: string[]) {
         const staticPaths = paths.filter((p) => !p.includes(':') && !p.includes('*'))
-        const posts: Post[] = JSON.parse(readFileSync('src/generated/posts.json', 'utf8'))
+        const posts = readPosts('posts')
         return staticPaths.concat(
           posts.map(({ slug }) => `/blogs/${slug}`),
           posts.filter(({ en }) => en?.title).map(({ slug }) => `/en/blogs/${slug}`),
@@ -52,6 +56,8 @@ export default defineConfig(({ mode }) => {
           generateRobotsTxt: false,
           // The dashboard is noindex; the tools have no copy worth indexing.
           exclude: [
+            // Without a digest there is nothing to find there yet.
+            ...(readPosts('news').length ? [] : ['/news']),
             '/dashboard',
             '/qr',
             '/remove-bg',

@@ -19,9 +19,9 @@ async function get(path: string): Promise<unknown> {
   return res.json()
 }
 
-export async function fetchPosts(): Promise<Post[]> {
-  const payload = (await get('posts')) as { data?: Post[] }
-  if (!Array.isArray(payload.data)) throw new Error('Portfolio data: posts is not a list')
+export async function fetchPosts(path: 'posts' | 'news'): Promise<Post[]> {
+  const payload = (await get(path)) as { data?: Post[] }
+  if (!Array.isArray(payload.data)) throw new Error(`Portfolio data: ${path} is not a list`)
   return payload.data
 }
 

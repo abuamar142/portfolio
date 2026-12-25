@@ -565,6 +565,9 @@ export default {
     },
     posts: {
       title: 'Posts',
+      newsTitle: 'Daily news',
+      newsHint: 'Drafts are written automatically every morning. Read them, check the sources, then publish.',
+      publishNow: 'Publish',
       votes: '{yes} helped, {no} not',
       english: 'English version (optional)',
       englishHint: 'When filled in, the post also gets its own page under /en/blogs/. Clear everything to remove it.',
@@ -687,6 +690,15 @@ export default {
       elsewhere: 'Elsewhere',
       contact: 'Contact',
     },
+  },
+  news: {
+    title: 'News',
+    heading: 'Tech news',
+    dek: 'A short daily digest for developers, on software and AI. In Indonesian.',
+    note: 'Summed up with the help of AI, then read by me before it goes live. Every item links to its source.',
+    empty: 'No news yet.',
+    loadFailed: 'Could not load the news. Check your connection and try again.',
+    older: 'Show older news',
   },
   blog: {
     posts: 'posts',

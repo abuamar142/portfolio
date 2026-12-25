@@ -12,6 +12,7 @@ vi.mock('@/services/post')
 
 const POST: Post = {
   id: '1',
+  kind: 'article',
   slug: 'tulisan-uji',
   title: 'Tulisan Uji',
   excerpt: 'Ringkasan uji',

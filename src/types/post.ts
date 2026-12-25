@@ -16,6 +16,8 @@ export interface PostInput {
 
 export interface Post extends PostInput {
   id: string
+  /** A digest of the daily news has its place on /news instead of /blogs. */
+  kind: 'article' | 'news'
 }
 
 export interface PostWithVotes extends Post {

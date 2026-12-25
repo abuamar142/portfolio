@@ -47,6 +47,7 @@ const groups = computed(() => [
     title: t('explore.writing'),
     entries: [
       { path: '/blogs', title: t('navigation.blog'), dek: t('headings.blog') },
+      { path: '/news', title: t('news.title'), dek: t('news.dek') },
       { path: '/quotes', title: t('quotes.title'), dek: t('quotes.dek') },
     ],
   },

@@ -565,6 +565,9 @@ export default {
     },
     posts: {
       title: 'Tulisan',
+      newsTitle: 'Kabar harian',
+      newsHint: 'Draf dibuat otomatis tiap pagi. Baca dulu, periksa sumbernya, lalu terbitkan.',
+      publishNow: 'Terbitkan',
       votes: '{yes} terbantu, {no} tidak',
       english: 'Versi Inggris (opsional)',
       englishHint: 'Kalau diisi, tulisan ini juga punya halaman sendiri di /en/blogs/. Kosongkan semuanya untuk menghapusnya.',
@@ -687,6 +690,15 @@ export default {
       elsewhere: 'Tautan',
       contact: 'Kontak',
     },
+  },
+  news: {
+    title: 'Kabar',
+    heading: 'Kabar teknologi',
+    dek: 'Ringkasan berita harian seputar dunia developer dan AI.',
+    note: 'Dirangkum dengan bantuan AI, lalu saya baca sebelum terbit. Tautan sumbernya ada di setiap berita.',
+    empty: 'Belum ada kabar.',
+    loadFailed: 'Gagal memuat kabar. Periksa koneksi, lalu coba lagi.',
+    older: 'Tampilkan yang lebih lama',
   },
   blog: {
     posts: 'tulisan',

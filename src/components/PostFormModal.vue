@@ -38,7 +38,8 @@
       </div>
 
       <div class="grid gap-3 sm:grid-cols-[1fr_auto]">
-        <div>
+        <!-- A news digest has no address and no English version of its own. -->
+        <div v-if="post?.kind !== 'news'">
           <label for="post-slug" class="label">{{ $t('dashboard.posts.slug') }}</label>
           <input
             id="post-slug"
@@ -138,7 +139,11 @@
         ></div>
       </div>
 
-      <details class="border border-base-300 px-4 py-2" :open="!!post?.en?.title">
+      <details
+        v-if="post?.kind !== 'news'"
+        class="border border-base-300 px-4 py-2"
+        :open="!!post?.en?.title"
+      >
         <summary class="cursor-pointer py-1.5 text-sm">{{ $t('dashboard.posts.english') }}</summary>
         <p class="mt-1 text-xs text-ink-3">{{ $t('dashboard.posts.englishHint') }}</p>
         <div class="mt-3 space-y-3 pb-2">

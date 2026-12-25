@@ -100,6 +100,7 @@ src/
 ├── services/        # API clients
 └── types/           # shared TypeScript contracts
 scripts/cv/          # CV generator (PDF)
+scripts/news/        # Daily news digest: writes a draft every morning (cron, see daily.sh)
 scripts/og/          # Share images: one for the site, one per blog post
 scripts/rss/         # RSS feed of the blog (public/rss.xml)
 scripts/portfolio/   # Snapshot of portfolio data and blog posts for prerendering

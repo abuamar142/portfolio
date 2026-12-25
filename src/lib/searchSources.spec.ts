@@ -16,6 +16,7 @@ describe('staticItems', () => {
       '/#achievements',
       '/#contact',
       '/explore',
+      '/news',
       '/blogs',
       '/quotes',
       '/snippets',

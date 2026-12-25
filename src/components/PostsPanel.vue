@@ -1,11 +1,15 @@
 <template>
-  <section class="mt-10">
+  <section :id="news ? 'news' : undefined" class="mt-10">
     <div class="mb-4 flex items-center justify-between">
-      <h2 class="display-2">{{ $t('dashboard.posts.title') }}</h2>
-      <button class="btn btn-primary btn-sm" @click="edit(null)">
+      <h2 class="display-2">
+        {{ $t(news ? 'dashboard.posts.newsTitle' : 'dashboard.posts.title') }}
+      </h2>
+      <button v-if="!news" class="btn btn-primary btn-sm" @click="edit(null)">
         <Plus :size="16" /> {{ $t('dashboard.posts.createTitle') }}
       </button>
     </div>
+
+    <p v-if="news" class="mb-4 text-sm text-ink-3">{{ $t('dashboard.posts.newsHint') }}</p>
 
     <ErrorState v-if="failed" variant="inline" :message="$t('dashboard.posts.loadFailed')">
       <BaseButton class="mt-6" variant="outline" size="sm" @click="load">
@@ -40,11 +44,19 @@
         <div class="flex shrink-0 gap-1 max-sm:-ml-3.5">
           <router-link
             v-if="state(post) === 'live'"
-            :to="`/blogs/${post.slug}`"
+            :to="news ? `/news#${post.date}` : `/blogs/${post.slug}`"
             class="btn btn-ghost btn-sm"
           >
             {{ $t('dashboard.posts.view') }}
           </router-link>
+          <button
+            v-else-if="news"
+            class="btn btn-ghost btn-sm"
+            :disabled="publishing"
+            @click="publish(post)"
+          >
+            {{ $t('dashboard.posts.publishNow') }}
+          </button>
           <button class="btn btn-ghost btn-sm" @click="edit(post)">{{ $t('dashboard.edit') }}</button>
           <button class="btn btn-ghost btn-sm text-error" @click="pendingDelete = post">
             {{ $t('dashboard.delete') }}
@@ -81,8 +93,11 @@ import ErrorState from '@/components/ui/ErrorState.vue'
 import LoadingBlock from '@/components/ui/LoadingBlock.vue'
 import { useToast } from '@/composables/useToast'
 import { formatDateShort, localDay } from '@/lib/formatDate'
-import { deletePost, fetchAllPosts } from '@/services/post'
+import { deletePost, fetchAllPosts, updatePost } from '@/services/post'
 import type { Post, PostWithVotes } from '@/types/post'
+
+/** The daily digests instead of the blog posts. */
+const props = defineProps<{ news?: boolean }>()
 
 const MAX_POSTS = 5
 
@@ -97,7 +112,8 @@ const visible = computed(() => (showAll.value ? posts.value : posts.value?.slice
 async function load() {
   failed.value = false
   try {
-    posts.value = await fetchAllPosts()
+    const kind = props.news ? 'news' : 'article'
+    posts.value = (await fetchAllPosts()).filter((post) => post.kind === kind)
   } catch {
     failed.value = true
   }
@@ -114,6 +130,20 @@ const editingPost = shallowRef<Post | null>(null)
 function edit(post: Post | null) {
   editingPost.value = post
   editing.value = true
+}
+
+const publishing = ref(false)
+async function publish(post: Post) {
+  publishing.value = true
+  try {
+    await updatePost(post.id, { ...post, published: true })
+    toast.success(t('dashboard.posts.publishedToast'))
+    await load()
+  } catch {
+    toast.error(t('dashboard.posts.saveFailed'))
+  } finally {
+    publishing.value = false
+  }
 }
 
 const pendingDelete = shallowRef<Post | null>(null)

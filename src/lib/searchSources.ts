@@ -50,6 +50,7 @@ const SECTIONS: StaticSurface[] = [
 
 const PAGES: StaticSurface[] = [
   { to: '/explore', title: 'Explore', subtitle: 'Jelajahi', aliases: ['jelajahi', 'katalog', 'index', 'daftar'] },
+  { to: '/news', title: 'Kabar teknologi', subtitle: 'Berita harian', aliases: ['news', 'berita', 'kabar'] },
   { to: '/blogs', title: 'Blog', subtitle: 'Catatan', aliases: ['catatan', 'tulisan', 'artikel', 'posts'] },
   { to: '/quotes', title: 'Quotes', subtitle: 'Kutipan', aliases: ['kutipan', 'kata mutiara', 'quote'] },
   { to: '/snippets', title: 'Snippets', subtitle: 'Cuplikan', aliases: ['cuplikan', 'kode', 'code', 'vault'] },

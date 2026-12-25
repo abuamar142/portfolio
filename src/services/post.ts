@@ -7,7 +7,13 @@ export async function fetchPosts(): Promise<Post[]> {
   return data.data
 }
 
-/** With drafts and scheduled posts; only for the owner. */
+/** The daily news digests, newest first. */
+export async function fetchNews(): Promise<Post[]> {
+  const { data } = await client.get('/news')
+  return data.data
+}
+
+/** Posts and digests with drafts and scheduled ones; only for the owner. */
 export async function fetchAllPosts(): Promise<PostWithVotes[]> {
   const { data } = await client.get('/posts/all')
   return data.data

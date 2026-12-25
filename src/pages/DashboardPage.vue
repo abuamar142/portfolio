@@ -47,6 +47,8 @@
 
           <VisitStats />
 
+          <PostsPanel news />
+
           <PostsPanel />
 
           <div class="mt-10 mb-4 flex items-center justify-between">
