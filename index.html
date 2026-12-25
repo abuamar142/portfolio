@@ -9,24 +9,13 @@
       href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%2315171B'/><text x='16' y='22' text-anchor='middle' fill='%23F0F2F4' font-family='JetBrains Mono, monospace' font-size='17' font-weight='700'>A</text></svg>"
     />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta
-      name="keywords"
-      content="Software Engineer, Mobile Developer, Full Stack Developer, Flutter, Vue, React, Supabase, Nganjuk"
-    />
     <meta name="author" content="M. Abu Amar Al Badawi" />
 
-    <!-- Anti-FOUC theme paint: MUST stay above every <link rel="stylesheet">
-         below. Stylesheets block inline scripts, so anywhere under the fonts
-         link re-opens a white-canvas window on slow devices before the dark
-         theme lands (intermittent white flash on reload/back in dark mode). -->
+    <!-- Keep above every stylesheet: those block inline scripts, and the dark
+         theme must be set before the first paint. -->
     <script>
-      // Paint the resolved theme before first paint (anti-FOUC for SSG).
-      // Mirrors src/composables/useTheme.ts: 'portfolio-theme' -> data-theme.
-      // The storage read is the ONLY fallible step: Brave throws
-      // SecurityError on localStorage during some back-navigation loads.
-      // Gating the whole apply on storage is what flashed a light canvas on
-      // every back — a storage failure now falls through to the OS
-      // preference and still paints dark before first paint.
+      // Mirrors src/composables/useTheme.ts. Brave can throw on localStorage
+      // after a back navigation; that must still fall through to the OS theme.
       (function () {
         var mode = 'system'
         try {
@@ -48,47 +37,55 @@
         if (colorScheme) colorScheme.setAttribute('content', dark ? 'dark' : 'light')
         var themeColor = document.querySelector('meta[name="theme-color"]')
         if (themeColor) themeColor.setAttribute('content', dark ? '#14161a' : '#F3F4EF')
+        // Pages are prerendered in Indonesian. Hide that from English readers
+        // until main.ts has drawn the page in their language.
+        try {
+          if (localStorage.getItem('portfolio-language') === 'en') root.classList.add('app-shell')
+        } catch (e) {}
       })()
     </script>
     <style>
+      .app-shell #app {
+        visibility: hidden;
+      }
       html,
       body {
         background: var(--prep-bg, #f3f4ef);
       }
     </style>
-  
-    <!-- Site-wide description + OG/Twitter meta live in src/App.vue (with
-         per-page overrides in each page's useHead); unhead dedupes and
-         prerenders them. Do not re-add copies here. -->
 
-    <!-- Fonts: Newsreader (display) · Source Serif 4 (body) · IBM Plex Sans (chrome) · IBM Plex Mono (data) -->
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <!-- The stylesheet itself loads non-blocking (media=print swap), so the
-         font files are only discovered after CSS parses. The preload below
-         warms the SAME url the stylesheet requests: a preload for a different
-         url (a Source-Serif-only variant) downloads CSS nothing ever uses and
-         logs "preloaded but not used". -->
+    <!-- The fonts of the first screen (faces in src/assets/fonts.css). -->
     <link
       rel="preload"
-      as="style"
-      href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&family=Newsreader:opsz,wght@6..72,400;6..72,500&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,500;0,8..60,600;1,8..60,400&display=swap"
+      href="/src/assets/fonts/newsreader.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
     />
     <link
-      href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&family=Newsreader:opsz,wght@6..72,400;6..72,500&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,500;0,8..60,600;1,8..60,400&display=swap"
-      rel="stylesheet"
-      media="print"
-      onload="this.media='all'"
+      rel="preload"
+      href="/src/assets/fonts/source-serif-4.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
     />
-    <noscript>
-      <link
-        href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&family=Newsreader:opsz,wght@6..72,400;6..72,500&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,500;0,8..60,600;1,8..60,400&display=swap"
-        rel="stylesheet"
-      />
-    </noscript>
+    <link
+      rel="preload"
+      href="/src/assets/fonts/ibm-plex-sans.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link
+      rel="preload"
+      href="/src/assets/fonts/ibm-plex-mono-500.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
 
     <title>M. Abu Amar Al Badawi - Portfolio</title>
-</head>
+  </head>
   <body>
     <div id="app"></div>
     <script type="module" src="/src/main.ts"></script>

@@ -1,5 +1,5 @@
 @import 'tailwindcss';
-@import './font-fallbacks.css';
+@import './fonts.css';
 
 @plugin "daisyui" {
   themes: false;
@@ -255,11 +255,6 @@
   .hairline {
     border: 0;
     border-top: 1px solid var(--color-base-300);
-    margin: 0;
-  }
-  .hairline-light {
-    border: 0;
-    border-top: 1px solid var(--color-hairline-light);
     margin: 0;
   }
 
@@ -747,12 +742,6 @@
   .btn:active { transform: translateY(1px); }
 
   /* ── Blog content ───────────────────────────────────────────────────────── */
-  /* The CMS hands back one wrapper (`div.payload-richtext`) holding every
-     block. Child selectors written against `.blog-content` therefore hit the
-     wrapper alone — the blocks inside it kept their UA margins at best, and
-     headings sat flush against the paragraph below them. Every rule below
-     targets blocks at any depth instead, so the rhythm survives whatever
-     nesting the editor emits. */
   .blog-content {
     color: var(--color-ink-2);
     font-size: 1.125rem;
@@ -786,9 +775,7 @@
   .blog-content :where(h1, h2, h3, h4) + :where(p, ul, ol, blockquote, figure, table, pre) {
     margin-top: 0.9rem;
   }
-  /* The opening block never carries a gap, whatever wrapper holds it. */
-  .blog-content > :first-child,
-  .blog-content .payload-richtext > :first-child { margin-top: 0; }
+  .blog-content > :first-child { margin-top: 0; }
 
   .blog-content p { max-width: 68ch; }
 
@@ -970,19 +957,14 @@ header.sticky { view-transition-name: masthead; }
   .spine-progress { animation: none !important; display: none; }
 }
 
-/* Touch/small screens: scroll-reveal off. .rv targets include full-section
-   wrappers up to ~3000px tall; transitioning them promotes multi-megabyte
-   composited layers and stalls the mobile GPU at every section boundary
-   (scroll visibly "catches" then resumes). Phones get instant, steady
-   scrolling; desktop keeps the reveal. Mirrors the reduced-motion block. */
+/* No scroll reveal on phones: some .rv targets are thousands of pixels tall, and
+   fading layers that size makes the scroll catch on a mobile GPU. */
 @media (pointer: coarse), (max-width: 768px) {
   .rv { opacity: 1 !important; transform: none !important; transition: none !important; }
 }
 
-/* Landing sections: skip layout/paint/style while far off-screen — the
-   biggest steady-scroll win on a long page (web.dev: content-visibility).
-   `auto <estimate>` holds the scrollbar until each section's real height is
-   remembered on first render. Hero excluded: it must paint immediately. */
+/* Landing sections skip layout and paint while far off-screen. The estimate
+   holds the scrollbar until a section has been rendered once. */
 #about, #experiences, #projects, #skills, #education, #achievements, #contact {
   content-visibility: auto;
   contain-intrinsic-size: auto 900px;
@@ -991,12 +973,8 @@ header.sticky { view-transition-name: masthead; }
    as long as GSAP tracks scroll offsets on desktop (motion/landing.ts). */
 :is(.measure-sections, .full-layout) .section { content-visibility: visible !important; }
 
-/* ── Type-role label override ───────────────────────────────────────────────
-   Deliberately UNLAYERED (same reasoning as the dark block below): daisyUI's
-   .label component ships display:inline-flex + white-space:nowrap in
-   @layer utilities, which beats this file's @layer components type-role.
-   Type-role labels carry prose (credit lines, hints) and must wrap on narrow
-   screens; nowrap is never part of the type-role intent. */
+/* Unlayered to beat daisyUI's own .label, whose `nowrap` would push long labels
+   off a narrow screen. */
 .label {
   white-space: normal;
 }
