@@ -208,13 +208,17 @@ watch(
 onBeforeUnmount(disconnectObserver)
 
 const canonical = computed(() => `${SITE_URL}/blogs/${encodeURIComponent(slug.value)}`)
+/** Drawn for every post by scripts/og. */
+const shareImage = computed(() => `${SITE_URL}/og/${slug.value}.png`)
 
 useHead({
   title: computed(() => post.value?.title ?? 'Blog Post'),
   meta: computed(() => [
     // An unknown slug is still served with HTTP 200, so the page keeps itself
     // out of the index.
-    ...(post.value ? [] : [{ name: 'robots', content: 'noindex,nofollow' }]),
+    ...(post.value
+      ? [{ property: 'og:image', content: shareImage.value }]
+      : [{ name: 'robots', content: 'noindex,nofollow' }]),
     { name: 'description', content: post.value?.excerpt || 'Blog post by Abu Amar' },
     { property: 'og:title', content: `${post.value?.title ?? 'Blog Post'} - Abu Amar` },
     { property: 'og:description', content: post.value?.excerpt || 'Blog post by Abu Amar' },
@@ -231,7 +235,7 @@ useHead({
           headline: post.value.title,
           description: post.value.excerpt,
           datePublished: post.value.date,
-          image: `${SITE_URL}/og-default.png`,
+          image: shareImage.value,
           author: { '@type': 'Person', name: 'M. Abu Amar Al Badawi' },
           mainEntityOfPage: { '@type': 'WebPage', '@id': canonical.value },
         }),

@@ -31,5 +31,8 @@ skills-lock.json
 # Generated at build time from portfolio data (scripts/cv) — never commit stale copies
 /public/cv.pdf
 /public/cv-id.pdf
+# Generated at build time from the posts (scripts/og)
+/public/og-default.png
+/public/og/
 # Generated at build time from portfolio-service (scripts/portfolio)
 /src/generated/

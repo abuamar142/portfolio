@@ -38,7 +38,7 @@ bun run dev
 | Command | Purpose |
 | --- | --- |
 | `bun run dev` | Start the dev server |
-| `bun run build` | Regenerate CV, snapshot portfolio data, prerender production build |
+| `bun run build` | Regenerate CV and share images, snapshot portfolio data, prerender production build |
 | `bun run preview` | Preview the `dist` build |
 | `bun run lint` | ESLint with autofix |
 | `bun run type-check` | `vue-tsc` project check |
@@ -100,10 +100,11 @@ src/
 ├── services/        # API clients
 └── types/           # shared TypeScript contracts
 scripts/cv/          # CV generator (PDF)
+scripts/og/          # Share images: one for the site, one per blog post
 scripts/portfolio/   # Portfolio data snapshot for prerendering
 scripts/blog/        # Markdown loader: frontmatter + marked → HTML (build time)
 content/blog/        # blog posts as Markdown, one file per post
-public/              # cv.pdf, cv-id.pdf, og image, robots.txt
+public/              # robots.txt, plus the generated CVs and share images
 .github/workflows/   # deploy.yml, manual only
 ```
 
