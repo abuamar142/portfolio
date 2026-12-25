@@ -28,8 +28,6 @@ const SHOTS: Record<string, ProjectShot | undefined> = {
   'https://github.com/abuamar142/herdr-runway': shot(runway, runwaySmall),
   'https://experiencehub.id/': shot(experiencehub, experiencehubSmall),
   'https://mtsn14jombang.sch.id/': shot(mtsn, mtsnSmall),
-  // The address the site had before; still the one in the project data.
-  'https://madrasah.experiencehub.id/': shot(mtsn, mtsnSmall),
   'https://github.com/abuamar142/asyaikhoni': shot(asySyaikhoni, asySyaikhoniSmall),
   'https://github.com/abuamar142/plasma-tokenusage': shot(plasma, plasmaSmall),
   'https://github.com/abuamar142/tambangan': shot(tambangan, tambanganSmall),
