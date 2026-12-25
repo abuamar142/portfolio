@@ -110,7 +110,7 @@
       </div>
 
       <div>
-        <label for="ach-order" class="label"><span class="label-text">{{ $t('dashboard.achievements.orderIndexLabel') }}</span></label>
+        <label for="ach-order" class="label w-full"><span class="label-text">{{ $t('dashboard.achievements.orderIndexLabel') }}</span></label>
         <input
           id="ach-order"
           v-model.number="form.order_index"

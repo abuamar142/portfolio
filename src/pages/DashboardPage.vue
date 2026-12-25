@@ -55,15 +55,15 @@
             <div
               v-for="q in recentQuotes"
               :key="q.id"
-              class="flex items-center gap-3 border-t border-base-300 p-4 first:border-t-0"
+              class="flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-base-300 p-4 first:border-t-0"
             >
-              <div class="min-w-0 flex-1">
-                <p class="truncate font-medium">{{ q.content }}</p>
+              <div class="min-w-0 flex-1 max-sm:basis-full">
+                <p class="font-medium sm:truncate">{{ q.content }}</p>
                 <p class="text-ink-4 text-xs mt-1">
                   {{ q.author_name }} · {{ formatDateShort(q.created_at, locale) }}
                 </p>
               </div>
-              <div class="flex shrink-0 gap-1">
+              <div class="flex shrink-0 gap-1 max-sm:-ml-3.5">
                 <button class="btn btn-ghost btn-sm" @click="editQuote(q)">{{ $t('dashboard.edit') }}</button>
                 <button class="btn btn-ghost btn-sm text-error" @click="removeQuote(q)">{{ $t('dashboard.delete') }}</button>
               </div>
@@ -81,13 +81,13 @@
             <div
               v-for="l in recentLinks"
               :key="l.id"
-              class="flex items-center gap-3 border-t border-base-300 p-4 first:border-t-0"
+              class="flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-base-300 p-4 first:border-t-0"
             >
-              <div class="min-w-0 flex-1">
-                <p class="truncate font-medium">{{ l.title }}</p>
+              <div class="min-w-0 flex-1 max-sm:basis-full">
+                <p class="font-medium sm:truncate">{{ l.title }}</p>
                 <p class="text-ink-4 text-xs mt-1">{{ hostname(l.url) }} · {{ formatDateShort(l.created_at, locale) }}</p>
               </div>
-              <div class="flex shrink-0 gap-1">
+              <div class="flex shrink-0 gap-1 max-sm:-ml-3.5">
                 <button class="btn btn-ghost btn-sm" @click="editLink(l)">{{ $t('dashboard.edit') }}</button>
                 <button class="btn btn-ghost btn-sm text-error" @click="removeLink(l)">{{ $t('dashboard.delete') }}</button>
               </div>
@@ -105,13 +105,13 @@
             <div
               v-for="s in recentSnippets"
               :key="s.id"
-              class="flex items-center gap-3 border-t border-base-300 p-4 first:border-t-0"
+              class="flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-base-300 p-4 first:border-t-0"
             >
-              <div class="min-w-0 flex-1">
-                <p class="truncate font-medium">{{ s.title }}</p>
+              <div class="min-w-0 flex-1 max-sm:basis-full">
+                <p class="font-medium sm:truncate">{{ s.title }}</p>
                 <p class="text-ink-4 text-xs mt-1">{{ s.language }} · {{ formatDateShort(s.created_at, locale) }}</p>
               </div>
-              <div class="flex shrink-0 gap-1">
+              <div class="flex shrink-0 gap-1 max-sm:-ml-3.5">
                 <button class="btn btn-ghost btn-sm" @click="editSnippet(s)">{{ $t('dashboard.edit') }}</button>
                 <button class="btn btn-ghost btn-sm text-error" @click="removeSnippet(s)">{{ $t('dashboard.delete') }}</button>
               </div>
@@ -129,11 +129,11 @@
             <div
               v-for="a in recentAchievements"
               :key="a.id"
-              class="flex items-center gap-3 border-t border-base-300 p-4 first:border-t-0"
+              class="flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-base-300 p-4 first:border-t-0"
             >
-              <div class="min-w-0 flex-1">
+              <div class="min-w-0 flex-1 max-sm:basis-full">
                 <div class="flex items-center gap-2">
-                  <p class="truncate font-medium">{{ a.title }}</p>
+                  <p class="font-medium sm:truncate">{{ a.title }}</p>
                   <span v-if="a.file_key" class="badge badge-success badge-xs gap-1">
                     <FileText :size="10" />
                     {{ getFileExt(a.file_name) }}
@@ -143,7 +143,7 @@
                   {{ $t(`achievements.categories.${a.type}`) }} · {{ a.organizer }} · {{ formatDateShort(a.date, locale) }}
                 </p>
               </div>
-              <div class="flex shrink-0 gap-1">
+              <div class="flex shrink-0 gap-1 max-sm:-ml-3.5">
                 <button class="btn btn-ghost btn-sm" @click="editAchievement(a)">{{ $t('dashboard.edit') }}</button>
                 <button class="btn btn-ghost btn-sm text-error" @click="removeAchievement(a)">{{ $t('dashboard.delete') }}</button>
               </div>
@@ -189,7 +189,7 @@
                   rel="noopener noreferrer"
                   class="text-ink-4 text-xs break-all hover:underline"
                 >{{ fb.page_url }}</a>
-                <div class="flex shrink-0 gap-1">
+                <div class="flex shrink-0 gap-1 max-sm:-ml-3.5">
                   <button
                     class="btn btn-ghost btn-sm"
                     @click="toggleFeedbackStatus(fb)"
