@@ -10,6 +10,7 @@ import en from './locales/en'
 import id from './locales/id'
 
 import { vReveal } from './composables/useReveal'
+import { homePath, isHome } from './lib/homePath'
 import { savedLanguage } from './lib/language'
 import { measureSections } from './motion/sectionHeights'
 import { glideTo, jumpTo } from './motion/smoothScroll'
@@ -20,12 +21,14 @@ import { countVisit, visitSource } from './services/visits'
  * The landing page is prerendered with its content, so take that markup over
  * instead of clearing and redrawing it. Other pages keep redrawing: their first
  * client render depends on the query string and the stored session, which the
- * prerendered markup knows nothing about. The markup is Indonesian, so English
- * is drawn from scratch as well.
+ * prerendered markup knows nothing about. index.html sends a visitor who chose
+ * English from / to /en.
  */
 const locale = savedLanguage()
 const hydration =
-  import.meta.env.PROD && !import.meta.env.SSR && location.pathname === '/' && locale === 'id'
+  import.meta.env.PROD &&
+  !import.meta.env.SSR &&
+  (location.pathname === '/en' || (location.pathname === '/' && locale === 'id'))
 
 export const createApp = ViteSSG(
   App,
@@ -41,6 +44,8 @@ export const createApp = ViteSSG(
         jumpTo(savedPosition.top)
         return
       }
+      // Only the language changed: stay where the visitor is reading.
+      if (isHome(to.path) && isHome(from.path) && !to.hash && to.path !== from.path) return
       if (to.hash) {
         const id = decodeURIComponent(to.hash.slice(1))
         // Section targets mount with the landing page chunk — wait for the
@@ -68,9 +73,14 @@ export const createApp = ViteSSG(
       messages: { en, id },
     })
     app.use(i18n)
-    // The address of an English post decides the language, whatever was saved.
+    // Links lead to /, whose English version is /en.
+    router.beforeEach((to) => {
+      const path = homePath(i18n.global.locale.value)
+      if (to.path === '/' && path !== '/') return { path, query: to.query, hash: to.hash }
+    })
+    // An English address decides the language, whatever was saved.
     router.afterEach((to, from) => {
-      if (to.path.startsWith('/en/')) i18n.global.locale.value = 'en'
+      if (to.path === '/en' || to.path.startsWith('/en/')) i18n.global.locale.value = 'en'
       else if (from.path === `/en${to.path}`) i18n.global.locale.value = 'id'
     })
     app.directive('reveal', vReveal)
@@ -80,6 +90,7 @@ export const createApp = ViteSSG(
       router.afterEach((to, from, failure) => {
         const arrival = from.matched.length === 0
         if (failure || (!arrival && to.path === from.path)) return
+        if (!arrival && isHome(to.path) && isHome(from.path)) return
         if (to.name === 'not-found' || to.name === 'dashboard') return
         countVisit(to.path, arrival ? visitSource() : '')
       })

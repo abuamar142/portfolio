@@ -37,10 +37,17 @@
         if (colorScheme) colorScheme.setAttribute('content', dark ? 'dark' : 'light')
         var themeColor = document.querySelector('meta[name="theme-color"]')
         if (themeColor) themeColor.setAttribute('content', dark ? '#14161a' : '#F3F4EF')
-        // Pages are prerendered in Indonesian. Hide that from English readers
-        // until main.ts has drawn the page in their language.
+        // Pages outside /en are prerendered in Indonesian. English readers get the
+        // landing page from /en; hide the others until main.ts has drawn them.
         try {
-          if (localStorage.getItem('portfolio-language') === 'en') root.classList.add('app-shell')
+          if (
+            localStorage.getItem('portfolio-language') === 'en' &&
+            !/^\/en(\/|$)/.test(location.pathname)
+          ) {
+            root.classList.add('app-shell')
+            if (location.pathname === '/')
+              location.replace('/en' + location.search + location.hash)
+          }
         } catch (e) {}
       })()
     </script>

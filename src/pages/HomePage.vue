@@ -19,7 +19,12 @@
 
 <script setup lang="ts">
 import { defineAsyncComponent, hydrateOnIdle, useTemplateRef, watch, type Component } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+import { useI18n } from 'vue-i18n'
+import { useHead } from '@unhead/vue'
 import { usePortfolio } from '@/composables/usePortfolio'
+import { homePath } from '@/lib/homePath'
+import { SITE_URL } from '@/site'
 import { whenIdle } from '@/motion/idle'
 import { warmSections } from '@/motion/sectionHeights'
 
@@ -53,6 +58,23 @@ const WritingSection = whenFree(Writing)
 const ContactSection = whenFree(Contact)
 
 const { loading, error, refresh } = usePortfolio()
+
+const route = useRoute()
+const router = useRouter()
+const { locale } = useI18n()
+// The address follows the language, so that it can be shared as it is read.
+watch(locale, (language) => {
+  const path = homePath(language)
+  if (path !== route.path) void router.replace(path)
+})
+
+useHead({
+  link: [
+    { rel: 'alternate', hreflang: 'id', href: `${SITE_URL}/` },
+    { rel: 'alternate', hreflang: 'en', href: `${SITE_URL}/en` },
+    { rel: 'alternate', hreflang: 'x-default', href: `${SITE_URL}/` },
+  ],
+})
 
 const content = useTemplateRef<HTMLElement>('content')
 

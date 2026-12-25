@@ -15,7 +15,9 @@
             </span>
             <span class="masthead-name text-neutral-content">{{ identity.fullname }}</span>
           </div>
-          <p class="mt-5 max-w-[34ch] text-base leading-relaxed text-neutral-content/70 max-md:hidden">
+          <p
+            class="mt-5 max-w-[34ch] text-base leading-relaxed text-neutral-content/70 max-md:hidden"
+          >
             {{ bio }}
           </p>
         </div>
@@ -26,7 +28,7 @@
           <ul class="mt-4 grid grid-cols-2 gap-x-4 gap-y-1">
             <li v-for="item in sectionNav" :key="item.id">
               <router-link
-                :to="{ path: '/', hash: '#' + item.id }"
+                :to="{ path: homePath(locale), hash: '#' + item.id }"
                 class="inline-flex min-h-11 items-center font-sans text-[13px] font-medium text-neutral-content/75 transition-colors hover:text-voltage-light"
               >
                 {{ $t(item.label) }}
@@ -104,7 +106,7 @@
           © {{ year }} {{ identity.fullname }} · {{ $t('footer.built') }}
         </p>
         <router-link
-          :to="{ path: '/', hash: '#hero' }"
+          :to="{ path: homePath(locale), hash: '#hero' }"
           class="inline-flex min-h-11 items-center gap-2 font-sans text-[13px] font-medium text-neutral-content/70 transition-colors hover:text-voltage-light"
         >
           {{ $t('footer.backToTop') }}
@@ -120,6 +122,7 @@ import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { ArrowUp, ArrowUpRight } from 'lucide-vue-next'
 import { useIdentity } from '@/composables/useIdentity'
+import { homePath } from '@/lib/homePath'
 import { safeHref } from '@/lib/safeHref'
 import { sectionNav } from '@/lib/sectionNav'
 

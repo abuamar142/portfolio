@@ -27,7 +27,7 @@
       style="--rv-i: 3"
     >
       <router-link
-        :to="{ path: '/', hash: '#projects' }"
+        :to="{ path: homePath(locale), hash: '#projects' }"
         class="btn btn-primary min-h-11 gap-2 max-sm:col-span-2"
       >
         {{ $t('hero.cta.projects') }}
@@ -70,6 +70,7 @@ import { useI18n } from 'vue-i18n'
 import { ArrowRight, Download } from 'lucide-vue-next'
 import SocialLink from '@/components/ui/SocialLink.vue'
 import { SITE_TIME_ZONE_LABEL, useIdentity, useResumeHref } from '@/composables/useIdentity'
+import { homePath } from '@/lib/homePath'
 import { countVisit } from '@/services/visits'
 
 const { t, locale } = useI18n()

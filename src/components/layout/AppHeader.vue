@@ -3,11 +3,11 @@
   <nav class="spine" aria-label="Sections">
     <span class="spine-track" aria-hidden="true"></span>
     <span class="spine-progress" aria-hidden="true"></span>
-    <div v-if="route.path === '/'" class="spine-labels">
+    <div v-if="isHome(route.path)" class="spine-labels">
       <router-link
         v-for="item in sectionNav"
         :key="item.id"
-        :to="{ path: '/', hash: '#' + item.id }"
+        :to="{ path: homePath(locale), hash: '#' + item.id }"
         class="spine-item"
         :class="{ 'is-active': activeSection === item.id }"
       >
@@ -20,7 +20,7 @@
   <header class="sticky top-0 z-50 isolate border-b border-base-300 bg-base-100">
     <div class="wrap flex min-h-14 items-center justify-between gap-3 md:gap-6">
       <router-link
-        to="/"
+        :to="homePath(locale)"
         class="masthead-name flex min-h-11 min-w-0 items-center"
         @click="isMenuOpen = false"
       >
@@ -33,7 +33,7 @@
         <router-link
           v-for="item in mastheadNav"
           :key="item.id"
-          :to="{ path: '/', hash: '#' + item.id }"
+          :to="{ path: homePath(locale), hash: '#' + item.id }"
           :class="{ 'is-active': activeSection === item.id }"
         >
           {{ $t(item.label) }}
@@ -86,12 +86,12 @@
 
   <!-- Numbered section strip: small screens + tablets. Landing only: elsewhere it
        would point at sections of a page the visitor is not on. -->
-  <nav v-if="route.path === '/'" ref="strip" class="spine-mobile" aria-label="Sections">
+  <nav v-if="isHome(route.path)" ref="strip" class="spine-mobile" aria-label="Sections">
     <div class="spine-mobile-inner">
       <router-link
         v-for="item in sectionNav"
         :key="item.id"
-        :to="{ path: '/', hash: '#' + item.id }"
+        :to="{ path: homePath(locale), hash: '#' + item.id }"
         :class="{ 'is-active': activeSection === item.id }"
       >
         <span class="marker-sm" aria-hidden="true"></span>
@@ -104,12 +104,14 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, ref, useTemplateRef, watch } from 'vue'
 import { useRoute } from 'vue-router'
+import { useI18n } from 'vue-i18n'
 import { Menu, Search as SearchIcon, X } from 'lucide-vue-next'
 import LanguageDropdown from '@/components/LanguageDropdown.vue'
 import MobileMenu from '@/components/layout/MobileMenu.vue'
 import ThemeToggle from '@/components/ThemeToggle.vue'
 import { useIdentity, useResumeHref } from '@/composables/useIdentity'
 import { usePortfolio } from '@/composables/usePortfolio'
+import { homePath, isHome } from '@/lib/homePath'
 import { sectionNav } from '@/lib/sectionNav'
 
 defineEmits<{ search: [] }>()
@@ -118,6 +120,7 @@ const { identity } = useIdentity()
 const resumeHref = useResumeHref()
 const { loading } = usePortfolio()
 const route = useRoute()
+const { locale } = useI18n()
 const isMenuOpen = ref(false)
 const activeSection = ref('')
 const strip = useTemplateRef<HTMLElement>('strip')
@@ -166,7 +169,7 @@ const startScrollspy = () => {
   if (typeof window === 'undefined' || !('IntersectionObserver' in window)) return
 
   const connect = () => {
-    if (route.path !== '/') return
+    if (!isHome(route.path)) return
     const sections = SPY_IDS.map((id) => document.getElementById(id)).filter(
       (el): el is HTMLElement => Boolean(el),
     )
@@ -202,8 +205,8 @@ const startScrollspy = () => {
 watch(
   [() => route.path, loading],
   ([path, isLoading]) => {
-    if (path === '/' && !isLoading) startScrollspy()
-    else if (path !== '/') stopScrollspy()
+    if (!isHome(path)) stopScrollspy()
+    else if (!isLoading) startScrollspy()
   },
   { immediate: true },
 )

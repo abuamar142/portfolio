@@ -1,5 +1,6 @@
 import { nextTick } from 'vue'
 import type { Router } from 'vue-router'
+import { isHome } from '@/lib/homePath'
 
 function canTransition(): boolean {
   return (
@@ -29,7 +30,8 @@ export function installPageTransitions(router: Router) {
 
   router.beforeResolve((to, from) => {
     const firstPage = from.matched.length === 0
-    if (firstPage || to.path === from.path || !canTransition()) return
+    const samePage = to.path === from.path || (isHome(to.path) && isHome(from.path))
+    if (firstPage || samePage || !canTransition()) return
 
     return new Promise<void>((proceed) => {
       const settled = new Promise<void>((resolve) => {

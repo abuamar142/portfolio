@@ -29,11 +29,12 @@ const row = (left: string, right: string) =>
  */
 export function renderCvHtml(data: Portfolio, posts: Post[], lang: Lang, scale: number): string {
   const pi = localize(data.personalInfo, lang)
+  const site = `https://abuamar.online/${lang === 'en' ? 'en' : ''}`
   const label = (key: keyof typeof LABELS) => LABELS[key][lang]
 
   const contacts = [
     [link(`mailto:${pi.email}`, pi.email), esc(pi.phone ?? ''), esc(pi.location ?? '')],
-    [pi.website, pi.github, pi.linkedin].map((url) => (url ? link(url) : '')),
+    [site, pi.github, pi.linkedin].map((url) => (url ? link(url) : '')),
   ].map((line) => line.filter(Boolean).join(' · '))
 
   const story = (title?: string) => {
@@ -141,7 +142,7 @@ export function renderCvHtml(data: Portfolio, posts: Post[], lang: Lang, scale: 
   ${section(
     label('certificates'),
     `<ul>${certificates.join('')}</ul>
-    <p class="more">${esc(label('allCertificates'))}: ${link('https://abuamar.online/#achievements')}</p>`,
+    <p class="more">${esc(label('allCertificates'))}: ${link(`${site}#achievements`)}</p>`,
   )}
 </body>
 </html>`

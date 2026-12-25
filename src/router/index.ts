@@ -9,6 +9,11 @@ export const routes: RouteRecordRaw[] = [
     component: () => import('../pages/HomePage.vue'),
   },
   {
+    path: '/en',
+    name: 'home-en',
+    component: () => import('../pages/HomePage.vue'),
+  },
+  {
     path: '/blogs',
     name: 'blogs',
     component: () => import('../pages/BlogsList.vue'),
@@ -96,7 +101,7 @@ export const routes: RouteRecordRaw[] = [
   {
     path: '/snippets/:id',
     name: 'snippet-detail',
-    component: () => import('../pages/SnippetDetailPage.vue')
+    component: () => import('../pages/SnippetDetailPage.vue'),
   },
   {
     path: '/tebak-kata',
