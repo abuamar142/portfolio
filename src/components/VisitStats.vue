@@ -9,8 +9,8 @@
     <LoadingBlock v-else-if="!stats" />
 
     <template v-else>
-      <div class="grid grid-cols-3 gap-4">
-        <div v-for="total in totals" :key="total.label" class="panel p-4 sm:p-6">
+      <div class="grid grid-cols-3 gap-2 sm:gap-4">
+        <div v-for="total in totals" :key="total.label" class="panel px-2.5 py-4 sm:p-6">
           <p class="label">{{ $t(total.label) }}</p>
           <p class="display-2">{{ total.value }}</p>
         </div>
@@ -38,7 +38,8 @@
         </ol>
       </div>
 
-      <div class="mt-4 grid gap-4 sm:grid-cols-2">
+      <!-- grid-cols-1 clamps the track, or a long path would widen the page. -->
+      <div class="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
         <div v-for="list in lists" :key="list.label" class="panel p-4 sm:p-6">
           <p class="label">{{ $t(list.label) }}</p>
           <ol v-if="list.items.length" class="mt-3 space-y-2">
