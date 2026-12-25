@@ -50,7 +50,7 @@
         <AnimatePresence mode="popLayout" :initial="false">
           <m.div
             v-for="(achievement, index) in visibleAchievements"
-            :key="`${achievement.title}-${achievement.date}`"
+            :key="achievement.id"
             layout="position"
             :initial="motionReady ? { opacity: 0, y: 16 } : false"
             :animate="{ opacity: 1, y: 0 }"

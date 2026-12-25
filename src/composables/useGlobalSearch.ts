@@ -1,11 +1,14 @@
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { loadPosts } from '../../scripts/blog/content'
 import { fetchQuotes } from '@/services/quote'
 import { fetchSnippets } from '@/services/snippet'
 import { fetchLinks } from '@/services/link'
 import { usePortfolio } from '@/composables/usePortfolio'
+import { formatDuration } from '@/lib/duration'
 import { staticItems } from '@/lib/searchSources'
 import type { SearchItem } from '@/lib/search'
+import type { Portfolio } from '@/types/portfolio'
 
 /** Generous upper bound; the live corpus is far below it. */
 const FETCH_LIMIT = 100
@@ -78,10 +81,7 @@ async function linkItems(): Promise<SearchItem[]> {
 }
 
 /** What the landing page says, from the data it is showing. */
-function portfolioItems(): SearchItem[] {
-  const data = usePortfolio().portfolio.value
-  if (!data) return []
-
+function portfolioItems(data: Portfolio, locale: string): SearchItem[] {
   return [
     {
       id: 'portfolio-about',
@@ -107,7 +107,7 @@ function portfolioItems(): SearchItem[] {
         id: `experience-${experience.company}-${experience.position}`,
         kind: 'section',
         title: `${experience.position}, ${experience.company}`,
-        subtitle: experience.duration,
+        subtitle: formatDuration(experience.duration, locale),
         to: '/#experiences',
         body: experience.description.join(' '),
         tags: experience.technologies,
@@ -145,7 +145,14 @@ function portfolioItems(): SearchItem[] {
  * tags, and would miss a word inside a snippet's code or a link's description.
  */
 export function useGlobalSearch() {
-  const items = ref<SearchItem[]>([])
+  const { portfolio } = usePortfolio()
+  const { locale } = useI18n()
+  const loaded = ref<SearchItem[]>([])
+  const items = computed(() => [
+    ...staticItems(),
+    ...(portfolio.value ? portfolioItems(portfolio.value, locale.value) : []),
+    ...loaded.value,
+  ])
   const loading = ref(false)
   /** Names of the sources that could not be loaded. */
   const failed = ref<string[]>([])
@@ -170,7 +177,7 @@ export function useGlobalSearch() {
       settle('links', linkItems()),
     ])
 
-    items.value = [...staticItems(), ...portfolioItems(), ...postItems(), ...remote.flat()]
+    loaded.value = [...postItems(), ...remote.flat()]
     failed.value = failures
     loading.value = false
     // Try again the next time the palette opens.

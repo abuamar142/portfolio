@@ -79,7 +79,6 @@ export default {
     projects: 'projects',
     items: 'items',
     technologies: 'technologies',
-    present: 'Present',
   },
   hero: {
     badge: 'Open for collaboration',
@@ -563,6 +562,8 @@ export default {
       certificateNumberLabel: 'Certificate Number',
       participantAsLabel: 'Participant As',
       descriptionLabel: 'Description',
+      englishTitleLabel: 'Title (English)',
+      englishDescriptionLabel: 'Description (English)',
       orderIndexLabel: 'Display Order',
       cancel: 'Cancel',
       save: 'Save',

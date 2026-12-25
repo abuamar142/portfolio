@@ -14,6 +14,8 @@ interface PersonalInfo {
   bio_id?: string
   about_en?: string
   about_id?: string
+  /** English version of any field above and in the types below. */
+  en?: Partial<PersonalInfo>
 }
 
 export interface Experience {
@@ -22,6 +24,7 @@ export interface Experience {
   duration: string
   description: string[]
   technologies?: string[]
+  en?: Partial<Experience>
 }
 
 export interface Project {
@@ -31,6 +34,7 @@ export interface Project {
   githubUrl?: string
   liveUrl?: string
   imageUrl?: string
+  en?: Partial<Project>
 }
 
 export interface Skill {
@@ -45,6 +49,7 @@ export interface Education {
   field: string
   duration: string
   gpa?: string
+  en?: Partial<Education>
 }
 
 export interface Achievement {
@@ -62,6 +67,7 @@ export interface Achievement {
   valid_until?: string
   order_index: number
   created_at: string
+  en?: Partial<Pick<Achievement, 'title' | 'organizer' | 'participant_as' | 'description'>>
 }
 
 export interface Portfolio {

@@ -79,7 +79,6 @@ export default {
     projects: 'proyek',
     items: 'item',
     technologies: 'teknologi',
-    present: 'Saat ini',
   },
   hero: {
     badge: 'Terbuka untuk peluang',
@@ -563,6 +562,8 @@ export default {
       certificateNumberLabel: 'Nomor Sertifikat',
       participantAsLabel: 'Sebagai Peserta',
       descriptionLabel: 'Deskripsi',
+      englishTitleLabel: 'Judul (Inggris)',
+      englishDescriptionLabel: 'Deskripsi (Inggris)',
       orderIndexLabel: 'Urutan Tampil',
       cancel: 'Batal',
       save: 'Simpan',

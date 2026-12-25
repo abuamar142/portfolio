@@ -4,7 +4,7 @@
     class="row grid gap-4 py-7 md:grid-cols-[minmax(0,180px)_minmax(0,1fr)] md:gap-8 md:py-8"
   >
     <div class="row-place">
-      <p>{{ localizeDuration(experience.duration, $t('meta.present')) }}</p>
+      <p>{{ formatDuration(experience.duration, $i18n.locale) }}</p>
       <p class="mt-1">{{ experience.company }}</p>
     </div>
 
@@ -48,7 +48,7 @@
 
 <script setup lang="ts">
 import { computed, ref, useId } from 'vue'
-import { localizeDuration } from '@/lib/duration'
+import { formatDuration } from '@/lib/duration'
 import type { Experience } from '@/types/portfolio'
 
 const props = defineProps<{

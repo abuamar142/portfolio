@@ -1,7 +1,9 @@
+import { formatDuration } from '../../src/lib/duration'
+import { dateLocaleFor } from '../../src/lib/formatDate'
+import { localize } from '../../src/lib/localize'
 import type { Education, Experience, Portfolio, Skill } from '../../src/types/portfolio'
 import {
   CERTIFICATES,
-  ENGLISH,
   JOBS,
   LABELS,
   OPEN_SOURCE,
@@ -9,8 +11,6 @@ import {
   type Entry,
   type Lang,
 } from './copy'
-
-const LOCALE: Record<Lang, string> = { en: 'en-US', id: 'id-ID' }
 
 function esc(value: string): string {
   return value
@@ -24,28 +24,6 @@ const bareUrl = (url: string) => url.replace(/^https?:\/\/(?:www\.)?/, '').repla
 
 const link = (href: string, text = bareUrl(href)) => `<a href="${esc(href)}">${esc(text)}</a>`
 
-function monthYear(year: number, month: number, lang: Lang): string {
-  return new Date(Date.UTC(year, month - 1)).toLocaleDateString(LOCALE[lang], {
-    month: 'short',
-    year: 'numeric',
-    timeZone: 'UTC',
-  })
-}
-
-/** "05/2026 - Present" and "2021 - Saat ini", as the data writes them. */
-function period(duration: string, lang: Lang): string {
-  return duration
-    .replace(/(\d{2})\/(\d{4})/g, (_, month, year) => monthYear(Number(year), Number(month), lang))
-    .replace(/\b(?:present|saat ini|sekarang)\b/i, LABELS.present[lang])
-    .replace(' - ', ' – ')
-}
-
-/** Sortable start: year first, then month when there is one. */
-function startOf(duration: string): number {
-  const [, month = '0', year = '0'] = /(?:(\d{2})\/)?(\d{4})/.exec(duration) ?? []
-  return Number(year) * 100 + Number(month)
-}
-
 const section = (title: string, body: string) => (body ? `<h2>${esc(title)}</h2>${body}` : '')
 
 const row = (left: string, right: string) =>
@@ -57,23 +35,22 @@ const row = (left: string, right: string) =>
  * external assets. `scale` shrinks the type when the content grows.
  */
 export function renderCvHtml(data: Portfolio, lang: Lang, scale: number): string {
-  const pi = data.personalInfo
-  const t = (text: string) => (lang === 'en' ? (ENGLISH[text] ?? text) : text)
+  const pi = localize(data.personalInfo, lang)
   const label = (key: keyof typeof LABELS) => LABELS[key][lang]
 
   const contacts = [
-    [link(`mailto:${pi.email}`, pi.email), esc(pi.phone ?? ''), esc(t(pi.location ?? ''))],
+    [link(`mailto:${pi.email}`, pi.email), esc(pi.phone ?? ''), esc(pi.location ?? '')],
     [pi.website, pi.github, pi.linkedin].map((url) => (url ? link(url) : '')),
   ].map((line) => line.filter(Boolean).join(' · '))
 
   const job = (e: Experience) => {
     const copy = JOBS[`${e.company} | ${e.position}`]
     if (!copy) console.warn(`CV: no copy for "${e.company} | ${e.position}", printing the data`)
-    const position = copy?.position[lang] ?? e.position
-    const points = copy?.points.map((point) => point[lang]) ?? e.description.slice(0, 3)
+    const position = copy?.position[lang] ?? localize(e, lang).position
+    const points = copy?.points.map((p) => p[lang]) ?? localize(e, lang).description.slice(0, 3)
     const technologies = copy?.technologies ?? e.technologies ?? []
     return `<section>
-      ${row(`<strong>${esc(position)}</strong>, ${esc(e.company)}`, esc(period(e.duration, lang)))}
+      ${row(`<strong>${esc(position)}</strong>, ${esc(e.company)}`, esc(formatDuration(e.duration, lang)))}
       <ul>${points.map((point) => `<li>${esc(point)}</li>`).join('')}</ul>
       ${technologies.length ? `<p class="tech">${esc(technologies.join(', '))}</p>` : ''}
     </section>`
@@ -90,11 +67,11 @@ export function renderCvHtml(data: Portfolio, lang: Lang, scale: number): string
 
   const study = (e: Education) => {
     // The field also carries notes such as "Lulus 2 tahun"; only a number is a GPA.
-    const gpa = Number(e.gpa || NaN).toLocaleString(LOCALE[lang], { minimumFractionDigits: 2 })
-    const grade = /^\d/.test(e.gpa ?? '') ? `${label('gpa')} ${gpa}` : t(e.gpa ?? '')
-    const details = [t(e.degree), t(e.field), grade].filter(Boolean).join(', ')
+    const gpa = Number(e.gpa || NaN).toLocaleString(dateLocaleFor(lang), { minimumFractionDigits: 2 })
+    const grade = /^\d/.test(e.gpa ?? '') ? `${label('gpa')} ${gpa}` : e.gpa
+    const details = [e.degree, e.field, grade].filter(Boolean).join(', ')
     return `<section>
-      ${row(`<strong>${esc(e.institution)}</strong>`, esc(period(e.duration, lang)))}
+      ${row(`<strong>${esc(e.institution)}</strong>`, esc(formatDuration(e.duration, lang)))}
       <p>${esc(details)}</p>
     </section>`
   }
@@ -144,10 +121,7 @@ export function renderCvHtml(data: Portfolio, lang: Lang, scale: number): string
   ${section(label('summary'), `<p>${esc((lang === 'en' ? pi.bio_en : pi.bio_id) ?? '')}</p>`)}
   ${section(
     label('experience'),
-    [...data.experiences]
-      .sort((a, b) => startOf(b.duration) - startOf(a.duration))
-      .map(job)
-      .join(''),
+    data.experiences.map(job).join(''),
   )}
   ${section(label('projects'), PROJECTS.map(entry).join(''))}
   ${section(label('openSource'), `<ul>${OPEN_SOURCE.map(contribution).join('')}</ul>`)}
@@ -158,7 +132,7 @@ export function renderCvHtml(data: Portfolio, lang: Lang, scale: number): string
       skillRow('backend', 'Backend') +
       skillRow('tools', 'Tools'),
   )}
-  ${section(label('education'), data.education.map(study).join(''))}
+  ${section(label('education'), data.education.map((e) => study(localize(e, lang))).join(''))}
   ${section(
     label('certificates'),
     `<ul>${certificates.join('')}</ul>

@@ -37,7 +37,7 @@ const SHOTS: Record<string, ProjectShot | undefined> = {
   'https://experiencehub.id/': shot(experiencehub, experiencehubSmall),
   'https://mtsn14jombang.sch.id/': shot(mtsn, mtsnSmall),
   'https://pprtq-bagorwetan.experiencehub.id/': shot(pprtq, pprtqSmall),
-  'https://github.com/abuamar142/asyaikhoni': shot(asySyaikhoni, asySyaikhoniSmall),
+  'https://asyaikhoni.abuamar.online': shot(asySyaikhoni, asySyaikhoniSmall),
   'https://github.com/abuamar142/plasma-tokenusage': shot(plasma, plasmaSmall),
   'https://github.com/abuamar142/tambangan': shot(tambangan, tambanganSmall),
 }

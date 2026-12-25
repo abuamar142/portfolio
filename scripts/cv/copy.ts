@@ -1,8 +1,7 @@
 /**
  * Wording that exists only in the CV, in both languages. The profile data holds
- * one language per text and more detail than two pages can carry, so the CV
- * keeps its own short version here. Names, dates, contacts, education and skills
- * still come from the data.
+ * more detail than two pages can carry, so the CV keeps its own short version
+ * here. Names, dates, contacts, education and skills still come from the data.
  */
 export type Lang = 'en' | 'id'
 export type Text = Record<Lang, string>
@@ -15,7 +14,6 @@ export const LABELS = {
   education: { en: 'Education', id: 'Pendidikan' },
   certificates: { en: 'Certifications', id: 'Sertifikat' },
   skills: { en: 'Skills', id: 'Keahlian' },
-  present: { en: 'Present', id: 'Sekarang' },
   gpa: { en: 'GPA', id: 'IPK' },
   allCertificates: { en: 'All certificates', id: 'Semua sertifikat' },
 } satisfies Record<string, Text>
@@ -46,7 +44,7 @@ export const JOBS: Record<string, JobCopy | undefined> = {
       },
     ],
   },
-  'Berijalan | Fullstack Javascript Developer (Freelance)': {
+  'Berijalan | Fullstack JavaScript Developer (Freelance)': {
     position: {
       en: 'Full-Stack JavaScript Developer (Freelance)',
       id: 'Fullstack JavaScript Developer (Freelance)',
@@ -61,9 +59,8 @@ export const JOBS: Record<string, JobCopy | undefined> = {
         id: 'IDMS untuk Setir Kanan: aplikasi React Native. Teman Seva untuk Seva: fullstack JavaScript.',
       },
     ],
-    technologies: ['React Native', 'JavaScript', 'TypeScript', 'Next.js'],
   },
-  'Berijalan | Fullstack Javascript Developer (Internship)': {
+  'Berijalan | Fullstack JavaScript Developer (Magang)': {
     position: {
       en: 'Full-Stack JavaScript Developer (Internship)',
       id: 'Fullstack JavaScript Developer (Magang)',
@@ -235,15 +232,4 @@ export const CERTIFICATES: Record<string, Text> = {
     en: 'English for Business Communication',
     id: 'English for Business Communication',
   },
-}
-
-/** Indonesian terms in the profile data that the English CV translates. */
-export const ENGLISH: Record<string, string | undefined> = {
-  'Nganjuk, Jawa Timur, Indonesia': 'Nganjuk, East Java, Indonesia',
-  'Sarjana (S1)': "Bachelor's degree",
-  Informatika: 'Informatics',
-  'Pendidikan Agama': 'Islamic studies',
-  SMA: 'Senior high school',
-  'Kelas PDCI (Peserta Didik Cerdas Istimewa)': 'class for gifted students',
-  'Lulus 2 tahun': 'completed in two years',
 }

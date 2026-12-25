@@ -110,6 +110,27 @@
       </div>
 
       <div>
+        <label for="ach-title-en" class="label"><span class="label-text">{{ $t('dashboard.achievements.englishTitleLabel') }}</span></label>
+        <input
+          id="ach-title-en"
+          v-model="form.title_en"
+          type="text"
+          autocomplete="off"
+          class="input input-bordered w-full"
+        />
+      </div>
+
+      <div>
+        <label for="ach-description-en" class="label"><span class="label-text">{{ $t('dashboard.achievements.englishDescriptionLabel') }}</span></label>
+        <textarea
+          id="ach-description-en"
+          v-model="form.description_en"
+          rows="2"
+          class="textarea textarea-bordered w-full resize-none"
+        />
+      </div>
+
+      <div>
         <label for="ach-order" class="label w-full"><span class="label-text">{{ $t('dashboard.achievements.orderIndexLabel') }}</span></label>
         <input
           id="ach-order"
@@ -331,6 +352,8 @@ const form = reactive({
   certificate_number: '',
   participant_as: '',
   description: '',
+  title_en: '',
+  description_en: '',
   valid_until: '',
   order_index: 0,
 })
@@ -355,6 +378,8 @@ watch(
     form.certificate_number = a?.certificate_number ?? ''
     form.participant_as = a?.participant_as ?? ''
     form.description = a?.description ?? ''
+    form.title_en = a?.en?.title ?? ''
+    form.description_en = a?.en?.description ?? ''
     form.valid_until = a?.valid_until ?? ''
     form.order_index = a?.order_index ?? 0
     attachedFileKey.value = a?.file_key ?? null
@@ -391,6 +416,12 @@ async function handleSubmit() {
     participant_as: form.participant_as.trim() || undefined,
     description: form.description.trim() || undefined,
     valid_until: form.valid_until || undefined,
+    // The form edits two English fields; the others stay as they are.
+    en: {
+      ...props.achievement?.en,
+      title: form.title_en.trim(),
+      description: form.description_en.trim(),
+    },
     // A cleared number field yields ''.
     order_index: form.order_index || 0,
   }

@@ -1,4 +1,6 @@
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
+import { localizePortfolio } from '@/lib/localize'
 import type { Portfolio } from '@/types/portfolio'
 import { fetchPortfolioData } from '@/services/portfolio'
 
@@ -11,7 +13,7 @@ const [snapshot = null] = Object.values(
   import.meta.glob<Portfolio>('../generated/portfolio.json', { eager: true, import: 'default' }),
 )
 
-const portfolio = ref<Portfolio | null>(snapshot)
+const data = ref<Portfolio | null>(snapshot)
 const loading = ref(!snapshot)
 const error = ref(false)
 
@@ -19,10 +21,10 @@ const MAX_ATTEMPTS = 3
 
 async function load(attempt = 1): Promise<void> {
   // Refresh behind the content that is already there.
-  loading.value = !portfolio.value
+  loading.value = !data.value
   error.value = false
   try {
-    portfolio.value = await fetchPortfolioData()
+    data.value = await fetchPortfolioData()
   } catch (err) {
     console.error(`Error loading portfolio (attempt ${attempt}/${MAX_ATTEMPTS}):`, err)
     if (attempt < MAX_ATTEMPTS) {
@@ -30,11 +32,14 @@ async function load(attempt = 1): Promise<void> {
       return
     }
     // The last known data is still better than an error screen.
-    error.value = !portfolio.value
+    error.value = !data.value
   }
   loading.value = false
 }
 
+/** The portfolio data in the language of the page. */
 export function usePortfolio() {
+  const { locale } = useI18n()
+  const portfolio = computed(() => data.value && localizePortfolio(data.value, locale.value))
   return { portfolio, loading, error, refresh: () => load() }
 }

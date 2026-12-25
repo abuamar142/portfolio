@@ -12,10 +12,12 @@
         </template>
       </SectionHeader>
 
+      <!-- Keyed by position: titles change with the language, and the scroll motion
+           holds on to these elements. -->
       <ol class="project-stack" :style="{ '--n': featured.length }">
         <li
           v-for="(project, index) in featured"
-          :key="project.title"
+          :key="index"
           :style="{ '--i': index }"
           class="figure-block flex"
         >
@@ -31,7 +33,7 @@
       >
         <m.article
           v-for="(project, index) in visibleRest"
-          :key="project.title"
+          :key="index"
           class="figure-block flex flex-col lg:last:odd:col-span-2"
           :initial="motionReady ? { opacity: 0, y: 20 } : false"
           :animate="{ opacity: 1, y: 0 }"

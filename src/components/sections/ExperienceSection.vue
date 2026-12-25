@@ -17,7 +17,7 @@
       <div class="border-t border-base-300">
         <ExperienceRow
           v-for="experience in portfolio?.experiences"
-          :key="`${experience.company}-${experience.position}`"
+          :key="`${experience.company}-${experience.duration}`"
           :experience="experience"
         />
       </div>
