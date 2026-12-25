@@ -33,6 +33,19 @@ export interface JobCopy {
 
 /** By `company | position` as stored in the profile data. */
 export const JOBS: Record<string, JobCopy | undefined> = {
+  'Experience Hub Indonesia | Chief Operating Officer': {
+    position: { en: 'Chief Operating Officer', id: 'Chief Operating Officer' },
+    points: [
+      {
+        en: 'Building a software house with Zaidan Fahmi, serving businesses, schools, public agencies and small companies.',
+        id: 'Merintis software house bersama Zaidan Fahmi, untuk bisnis, sekolah, instansi, dan UMKM.',
+      },
+      {
+        en: 'Run operations and projects while still writing code, including the company website.',
+        id: 'Menangani operasional dan proyek, sambil tetap ikut menulis kode, termasuk situs perusahaannya.',
+      },
+    ],
+  },
   'Ikavia Digital Nusantara | Mobile Engineer': {
     position: { en: 'Mobile Engineer', id: 'Mobile Engineer' },
     points: [

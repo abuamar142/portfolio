@@ -10,7 +10,7 @@
 
         <!-- Top padding lines the first line up with the title beside it. -->
         <div class="min-w-0 lg:pt-12">
-          <p class="lead max-w-[62ch]">{{ aboutBody }}</p>
+          <p class="lead max-w-[62ch] whitespace-pre-line">{{ aboutBody }}</p>
 
           <div v-if="identity" class="mt-8">
             <BaseButton variant="outline" size="sm" :href="`mailto:${identity.email}`">
