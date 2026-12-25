@@ -5,6 +5,8 @@ import experiencehub from '@/assets/projects/experiencehub.webp'
 import experiencehubSmall from '@/assets/projects/experiencehub-640.webp'
 import mtsn from '@/assets/projects/mtsn-14-jombang.webp'
 import mtsnSmall from '@/assets/projects/mtsn-14-jombang-640.webp'
+import pprtq from '@/assets/projects/pprtq-bagorwetan.webp'
+import pprtqSmall from '@/assets/projects/pprtq-bagorwetan-640.webp'
 import asySyaikhoni from '@/assets/projects/asy-syaikhoni.webp'
 import asySyaikhoniSmall from '@/assets/projects/asy-syaikhoni-640.webp'
 import plasma from '@/assets/projects/plasma-token-usage.webp'
@@ -28,6 +30,7 @@ const SHOTS: Record<string, ProjectShot | undefined> = {
   'https://github.com/abuamar142/herdr-runway': shot(runway, runwaySmall),
   'https://experiencehub.id/': shot(experiencehub, experiencehubSmall),
   'https://mtsn14jombang.sch.id/': shot(mtsn, mtsnSmall),
+  'https://pprtq-bagorwetan.experiencehub.id/': shot(pprtq, pprtqSmall),
   'https://github.com/abuamar142/asyaikhoni': shot(asySyaikhoni, asySyaikhoniSmall),
   'https://github.com/abuamar142/plasma-tokenusage': shot(plasma, plasmaSmall),
   'https://github.com/abuamar142/tambangan': shot(tambangan, tambanganSmall),
