@@ -1,8 +1,7 @@
 <template>
   <component
     :is="tag"
-    :href="href"
-    :to="to"
+    v-bind="target"
     :class="buttonClasses"
     :disabled="tag === 'button' ? isInert : undefined"
     :aria-busy="loading || undefined"
@@ -13,7 +12,12 @@
     <component v-else-if="iconLeft" :is="iconLeft" class="size-4 shrink-0" aria-hidden="true" />
     <slot v-if="!loading || !loadingLabel" />
     <template v-else>{{ loadingLabel }}</template>
-    <component :is="iconRight" v-if="iconRight && !loading" class="size-4 shrink-0" aria-hidden="true" />
+    <component
+      :is="iconRight"
+      v-if="iconRight && !loading"
+      class="size-4 shrink-0"
+      aria-hidden="true"
+    />
   </component>
 </template>
 
@@ -48,6 +52,11 @@ const tag = computed(() => {
   if (props.to) return 'router-link'
   return 'button'
 })
+
+// Only the one in use: an empty href would replace the one RouterLink sets.
+const target = computed(() =>
+  props.href ? { href: props.href } : props.to ? { to: props.to } : {},
+)
 
 const isInert = computed(() => props.disabled || props.loading)
 
