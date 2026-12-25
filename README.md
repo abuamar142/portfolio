@@ -74,7 +74,8 @@ VITE_AUTH_URL=https://auth.abuamar.online
 - Link archive with tag filter, search, and owner-gated CRUD
 - QR Maker (text/URL → PNG/SVG with brand colors, fully local-first)
 - Background Remover (WebGPU, zero-pixels-to-server)
-- Reveal and rise motion that fully yields to `prefers-reduced-motion`
+- Scroll motion (GSAP), smooth wheel scrolling (Lenis) and interface motion (Motion for Vue), loaded after the content and fully yielding to `prefers-reduced-motion`
+- Featured projects with screenshots, stacked while scrolling on desktop
 - Every text token measured against its canvas (contrast budgets documented in `src/assets/main.css`)
 - Toast notifications, loading skeletons, and retryable error states
 

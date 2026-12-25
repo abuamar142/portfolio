@@ -277,17 +277,22 @@ positive tracking (≥0.08em). Serif never goes uppercase.
   06 achievements / 07 contact`.
 - **Spine rail (≥1100px):** fixed left, `3.5rem` wide at `left: 1.5rem`; 1px
   track, 2px terracotta progress via `animation-timeline: scroll()` (hidden
-  without support); vertical labels (`writing-mode: vertical-rl`, 0.5625rem/600/
-  ls 0.14em), active = terracotta text.
+  without support). On the landing page it carries the section numbers (mono
+  0.75rem, active = terracotta); the name slides out on hover and focus. The
+  footer covers the rail.
 - **Numbered strip (<1100px, landing only):** sticky row under the header,
   horizontal scroll, 0.6875rem labels, cells split by `.hairline-light` right
   borders, active cell shows the 3×14 marker. No cell is active over the hero.
 - **Phone density (<768px):** long prose clamps behind a "show more" toggle
   (`ExpandableText`), experience rows show two points, projects start at four
   cards and achievements at three, filter chips sit in one swipeable
-  `.chip-rail`. From 768px up everything shows in full.
+  `.chip-rail`. From 768px up everything shows in full, except contribution
+  write-ups, which stay clamped at four lines on every screen.
+- **Projects:** the first four projects with a screenshot are featured as
+  two-column spreads; the rest sit in a two-column grid below, where an odd last
+  card spans both columns. Screenshots live in `src/lib/projectShots.ts`.
 - **Masthead nav ≥1200px** (below that: `MobileMenu` under a top hairline).
-  Hero grid: `1fr minmax(240px, 32%)` ≥lg. About: `1 / 1.6` columns ≥lg.
+  Hero grid: `1fr minmax(240px, 32%)` ≥lg. About: title / prose at `1 / 1.6` ≥lg.
   Footer colophon grid: `1.4fr 1fr 1fr 1fr` ≥lg. Quotes: CSS masonry
   `columns-1 sm:2 lg:3`.
 - **Rhythm:** stack gaps 1rem; component padding 16–24px; metric rows 18px
@@ -311,6 +316,25 @@ White. Shadows are not a resting state anywhere on content surfaces.
 **The Flat-by-Default Rule.** Cards, panels and figure blocks never carry a
 shadow. Lift (−2px) and tonal fill communicate hover; shadow is reserved for
 overlays and the quote cards.
+
+## Motion
+
+Motion explains order and cause; nothing loops. One library per element:
+
+- **CSS** — hero entrance (each phrase of the headline rises from its own mask)
+  and page changes (view transitions; the masthead stands still).
+- **GSAP + ScrollTrigger** (`src/motion/landing.ts`) — landing page only: section
+  rules draw and titles rise once on entry; on desktop, ledger rows follow and
+  the featured projects stack while you scroll.
+- **Lenis** (`src/motion/smoothScroll.ts`) — wheel scrolling, mouse and trackpad only.
+- **Motion for Vue** (`src/motion/features.ts`) — interface state: menu, filter
+  marker, cards entering and leaving, expanding text.
+
+All three libraries load after the page is idle, and the content is complete
+without them. Easing is `cubic-bezier(0.16, 1, 0.3, 1)` (GSAP `expo.out`),
+150–450ms for interface state and up to 1.1s for entrances. Phones get the entrances
+and interface motion, never Lenis, the stack or row reveals.
+`prefers-reduced-motion` turns all movement off.
 
 ## Shapes
 
@@ -414,7 +438,7 @@ serif/sans headings, stacked inputs, full-width primary submit.
 - **Do** build depth tonally: Paper White on Archive Cream inside a 1px frame;
   reserve `shadow-lg` for overlays.
 - **Do** keep targets ≥44px (buttons `min-h-11`/2.75rem) and honor
-  `prefers-reduced-motion` (reveal/rise/lift already neutralized globally).
+  `prefers-reduced-motion` (see Motion).
 
 ### Don't:
 - **Don't** round anything — no radius on buttons, cards, inputs, images,
