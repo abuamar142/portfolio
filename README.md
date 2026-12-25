@@ -101,6 +101,7 @@ src/
 └── types/           # shared TypeScript contracts
 scripts/cv/          # CV generator (PDF)
 scripts/og/          # Share images: one for the site, one per blog post
+scripts/rss/         # RSS feed of the blog (public/rss.xml)
 scripts/portfolio/   # Snapshot of portfolio data and blog posts for prerendering
 public/              # robots.txt, plus the generated CVs and share images
 .github/workflows/   # deploy.yml, manual only
