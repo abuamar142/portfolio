@@ -110,7 +110,7 @@ function portfolioItems(data: Portfolio, locale: string): SearchItem[] {
         title: skill.name,
         subtitle: skill.category,
         to: '/#skills',
-        body: `${skill.category} ${skill.level}`,
+        body: skill.category,
       }),
     ),
     ...data.achievements.map(

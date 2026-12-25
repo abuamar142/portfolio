@@ -42,7 +42,6 @@ export interface Project {
 export interface Skill {
   name: string
   category: 'mobile' | 'web' | 'backend' | 'tools'
-  level: 'beginner' | 'intermediate' | 'advanced' | 'expert'
 }
 
 export interface Education {
