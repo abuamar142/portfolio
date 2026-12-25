@@ -87,7 +87,6 @@ onMounted(regenerate)
 usePageSeo({
   title: computed(() => t('head.uuidTool.title')),
   description: computed(() => t('head.uuidTool.dek')),
-  ogLabel: 'Tools',
   breadcrumbs: [{ name: t('navigation.explore'), path: '/explore' }],
 })
 </script>

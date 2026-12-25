@@ -172,7 +172,6 @@ async function copy(text: string) {
 usePageSeo({
   title: computed(() => t('head.hashTool.title')),
   description: computed(() => t('head.hashTool.dek')),
-  ogLabel: 'Tools',
   breadcrumbs: [{ name: t('navigation.explore'), path: '/explore' }],
 })
 </script>

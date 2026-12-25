@@ -118,7 +118,7 @@ onMounted(() => {
 })
 
 // The tab title shows the time left. Written directly: going through
-// `usePageSeo` would rewrite og:title and the og:image URL every second.
+// `usePageSeo` would rewrite og:title every second.
 watchEffect(() => {
   if (typeof document === 'undefined') return
 
@@ -137,7 +137,6 @@ watch(noticeKey, (key) => {
 usePageSeo({
   title: computed(() => t('head.focus.title')),
   description: computed(() => t('head.focus.dek')),
-  ogLabel: 'Tools',
   breadcrumbs: [{ name: t('navigation.explore'), path: '/explore' }],
 })
 </script>

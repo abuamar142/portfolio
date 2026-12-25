@@ -65,7 +65,6 @@ import { useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import TagChip from '@/components/ui/TagChip.vue'
 import { useHead } from '@unhead/vue'
-import { SITE_URL } from '@/site'
 import { ArrowLeft } from 'lucide-vue-next'
 import { fetchQuoteById } from '@/services/quote'
 import type { Quote } from '@/types/quote'
@@ -107,7 +106,6 @@ useHead({
       { property: 'og:title', content: `${excerpt.slice(0, 80)} (${author.value})` },
       { property: 'og:description', content: excerpt },
       { property: 'og:type', content: 'article' },
-      { property: 'og:image', content: `${SITE_URL}/api/og/quote/${q.id}` },
     ]
   }),
 })

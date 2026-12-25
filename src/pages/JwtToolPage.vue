@@ -147,7 +147,6 @@ async function copyJson(value: unknown) {
 usePageSeo({
   title: computed(() => t('head.jwtTool.title')),
   description: computed(() => t('head.jwtTool.dek')),
-  ogLabel: 'Tools',
   breadcrumbs: [{ name: t('navigation.explore'), path: '/explore' }],
 })
 </script>

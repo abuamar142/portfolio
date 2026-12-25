@@ -146,7 +146,6 @@ watch(locale, convert)
 usePageSeo({
   title: computed(() => t('head.timestampTool.title')),
   description: computed(() => t('head.timestampTool.dek')),
-  ogLabel: 'Tools',
   breadcrumbs: [{ name: t('navigation.explore'), path: '/explore' }],
 })
 </script>

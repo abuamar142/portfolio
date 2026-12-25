@@ -202,7 +202,6 @@ function clearAll() {
 usePageSeo({
   title: computed(() => t('head.base64Tool.title')),
   description: computed(() => t('head.base64Tool.dek')),
-  ogLabel: 'Tools',
   breadcrumbs: [{ name: t('navigation.explore'), path: '/explore' }],
 })
 </script>

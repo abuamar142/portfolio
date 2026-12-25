@@ -13,23 +13,9 @@ export function usePageSeo(opts: {
   meta?: MaybeRef<{ name: string; content: string }[]>
   /** The page's ancestors; home and the page itself are added. */
   breadcrumbs?: { name: string; path: string }[]
-  /** Full URL of the social card. Defaults to one the preview server draws from the texts. */
-  ogImage?: MaybeRef<string>
-  /** Card label for the generated image (defaults to the page title). */
-  ogLabel?: string
 }) {
   const title = computed(() => unref(opts.title))
   const description = computed(() => unref(opts.description))
-
-  const generatedCard = computed(() => {
-    const params = new URLSearchParams({
-      label: opts.ogLabel || title.value,
-      title: title.value,
-      subtitle: description.value,
-    })
-    return `${SITE_URL}/api/og/page?${params}`
-  })
-  const ogImage = computed(() => unref(opts.ogImage) || generatedCard.value)
 
   // One computed, so a page can still add robots=noindex after its fetch.
   const meta = computed(() => [
@@ -37,9 +23,6 @@ export function usePageSeo(opts: {
     { name: 'description', content: description.value },
     { property: 'og:title', content: `${title.value} - Abu Amar` },
     { property: 'og:description', content: description.value },
-    { property: 'og:image', content: ogImage.value },
-    { property: 'og:image:width', content: '1200' },
-    { property: 'og:image:height', content: '630' },
   ])
 
   useHead({

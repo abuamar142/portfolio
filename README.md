@@ -70,7 +70,7 @@ VITE_AUTH_URL=https://auth.abuamar.online
 - Light / dark / system theme with an icon toggle in the masthead and mobile menu
 - Editorial dossier layout: fixed numbered spine on desktop, numbered section strip on small screens, mobile menu
 - Blog list with search and category filters, per-post detail pages
-- Quotes with auth-gated CRUD and share links (OG preview for WhatsApp/Telegram)
+- Quotes with auth-gated CRUD and share links
 - Link archive with tag filter, search, and owner-gated CRUD
 - QR Maker (text/URL → PNG/SVG with brand colors, fully local-first)
 - Background Remover (WebGPU, zero-pixels-to-server)

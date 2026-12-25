@@ -208,7 +208,6 @@ watch(
 onBeforeUnmount(disconnectObserver)
 
 const canonical = computed(() => `${SITE_URL}/blogs/${encodeURIComponent(slug.value)}`)
-const ogImage = computed(() => `${SITE_URL}/api/og/blog/${encodeURIComponent(slug.value)}`)
 
 useHead({
   title: computed(() => post.value?.title ?? 'Blog Post'),
@@ -220,7 +219,6 @@ useHead({
     { property: 'og:title', content: `${post.value?.title ?? 'Blog Post'} - Abu Amar` },
     { property: 'og:description', content: post.value?.excerpt || 'Blog post by Abu Amar' },
     { property: 'og:type', content: 'article' },
-    { property: 'og:image', content: ogImage.value },
   ]),
   script: computed(() => {
     if (!post.value) return []
@@ -233,7 +231,7 @@ useHead({
           headline: post.value.title,
           description: post.value.excerpt,
           datePublished: post.value.date,
-          image: ogImage.value,
+          image: `${SITE_URL}/og-default.png`,
           author: { '@type': 'Person', name: 'M. Abu Amar Al Badawi' },
           mainEntityOfPage: { '@type': 'WebPage', '@id': canonical.value },
         }),

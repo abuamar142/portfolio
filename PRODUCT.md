@@ -37,7 +37,7 @@ Full Stack + Mobile Expertise — one person who can handle the entire stack fro
 - Multiple deployed projects with live demos
 - Bilingual: Indonesian default locale, English fallback (vue-i18n); every user-facing string lives in `src/locales/`
 - Prerendered SSG build (vite-ssg) with build-time `sitemap.xml`; static routes plus every blog slug
-- Quotes surface: community quote board with auth-gated CRUD and anonymous option, normalized tag filter, search and sort, and shareable `/quotes/:id` links whose OG preview is rendered server-side for WhatsApp/social crawlers
+- Quotes surface: community quote board with auth-gated CRUD and anonymous option, normalized tag filter, search and sort, and shareable `/quotes/:id` links
 - Links archive: curated link directory with tag filter and search, owner-only CRUD, accessible at `/links`
 - `/explore` acts as the ledger directory of non-landing surfaces; each new surface ships as one more entry
 - Auth is a separate service (auth.abuamar.online, JWT, login/register modal)
@@ -57,7 +57,7 @@ Full Stack + Mobile Expertise — one person who can handle the entire stack fro
 - Blog posts with real content (bilingual id/en per post)
 - Work experience entries in PostgreSQL
 - GitHub repos with commit history
-- Community quotes with real content in PostgreSQL; `/quotes/:id` share links with crawler-routed OG previews live
+- Community quotes with real content in PostgreSQL
 - Generated CV PDFs at `public/cv.pdf` (English) and `public/cv-id.pdf` (Indonesian), rebuilt from portfolio data each build
 
 ## Product Principles
