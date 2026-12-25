@@ -4,6 +4,8 @@
 @plugin "daisyui" {
   themes: false;
   logs: false;
+  /* Its .label greys out ours, below AA contrast. */
+  exclude: label;
 }
 
 /* ───────────────────────────────────────────────────────────────────────────
@@ -573,11 +575,6 @@
     border-bottom: 1px solid var(--color-hairline-light);
   }
   .metric-row:last-child { border-bottom: 0; }
-  .metric-label {
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-  }
   .metric-name {
     font-family: var(--font-sans);
     font-size: 0.6875rem;
@@ -973,13 +970,7 @@ header.sticky { view-transition-name: masthead; }
    as long as GSAP tracks scroll offsets on desktop (motion/landing.ts). */
 :is(.measure-sections, .full-layout) .section { content-visibility: visible !important; }
 
-/* Unlayered to beat daisyUI's own .label, whose `nowrap` would push long labels
-   off a narrow screen. */
-.label {
-  white-space: normal;
-}
-
-/* Disabled buttons, unlayered for the same reason: daisyUI prints their label
+/* Disabled buttons, unlayered to beat daisyUI, which prints their label
    at 20% ink, which reads as an empty box. The flat grey fill already says
    "not yet", so the label can stay legible. */
 .btn:is([disabled], .btn-disabled) {

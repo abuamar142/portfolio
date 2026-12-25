@@ -14,23 +14,17 @@
 
       <dl class="metric-ladder mt-5 border-t border-hairline-light">
         <div v-if="yearsBuilding" class="metric-row">
-          <div class="metric-label">
-            <dt class="metric-name">{{ $t('hero.stats.experience') }}</dt>
-          </div>
+          <dt class="metric-name">{{ $t('hero.stats.experience') }}</dt>
           <dd class="metric-value">{{ yearsBuilding }}<em>+</em></dd>
         </div>
 
         <div class="metric-row">
-          <div class="metric-label">
-            <dt class="metric-name">{{ $t('hero.stats.projects') }}</dt>
-          </div>
+          <dt class="metric-name">{{ $t('hero.stats.projects') }}</dt>
           <dd class="metric-value">{{ projectCount }}</dd>
         </div>
 
         <div class="metric-row">
-          <div class="metric-label">
-            <dt class="metric-name">{{ $t('hero.stats.technologies') }}</dt>
-          </div>
+          <dt class="metric-name">{{ $t('hero.stats.technologies') }}</dt>
           <dd class="metric-value">{{ technologyCount }}</dd>
         </div>
       </dl>
