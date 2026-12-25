@@ -68,11 +68,12 @@ import CommandPalette from '@/components/CommandPalette.vue'
 import { useAuth, onAuthFailed, runAuthIntent } from '@/composables/useAuth'
 import { useToast, type ToastType } from '@/composables/useToast'
 import { usePortfolio } from '@/composables/usePortfolio'
+import { personSchema } from '@/lib/personSchema'
 import { SITE_URL } from '@/site'
 
 const { toasts, dismiss, info } = useToast()
 const { showAuth, closeAuth, logout, openAuth } = useAuth()
-const { refresh } = usePortfolio()
+const { portfolio, refresh } = usePortfolio()
 const route = useRoute()
 const { locale, t } = useI18n()
 
@@ -125,16 +126,17 @@ onUnmounted(() => {
 // trailing slash to match the sitemap's `https://abuamar.online/` entry.
 const canonicalUrl = computed(() => new URL(route.path, SITE_URL).href)
 
+const SITE_TITLE = 'Abu Amar Al Badawi - Software Engineer, Mobile & Web'
 const siteDescription = computed(() => t('head.siteDescription'))
 useHead({
   htmlAttrs: { lang: locale },
-  titleTemplate: (title) => (title ? `${title} | Abu Amar` : 'Abu Amar - Portfolio'),
+  titleTemplate: (title) => (title ? `${title} | Abu Amar` : SITE_TITLE),
   meta: [
     { name: 'description', content: siteDescription },
     { property: 'og:site_name', content: 'Abu Amar' },
     { property: 'og:url', content: canonicalUrl },
     { property: 'og:type', content: 'website' },
-    { property: 'og:title', content: 'Abu Amar - Portfolio' },
+    { property: 'og:title', content: SITE_TITLE },
     { property: 'og:description', content: siteDescription },
     { property: 'og:image', content: `${SITE_URL}/og-default.png` },
     { property: 'og:image:width', content: '1200' },
@@ -148,7 +150,7 @@ useHead({
   script: [
     {
       type: 'application/ld+json',
-      textContent: JSON.stringify({
+      textContent: computed(() => JSON.stringify({
         '@context': 'https://schema.org',
         '@graph': [
           {
@@ -159,16 +161,9 @@ useHead({
             inLanguage: 'id-ID',
             publisher: { '@id': `${SITE_URL}/#person` },
           },
-          {
-            '@type': 'Person',
-            '@id': `${SITE_URL}/#person`,
-            name: 'M. Abu Amar Al Badawi',
-            url: `${SITE_URL}/`,
-            jobTitle: 'Software Engineer',
-            sameAs: ['https://github.com/abuamar142', 'https://linkedin.com/in/abu-amar'],
-          },
+          ...(portfolio.value ? [personSchema(portfolio.value)] : []),
         ],
-      }),
+      })),
     },
   ],
 })

@@ -99,6 +99,23 @@
           <ArrowRight class="size-4" aria-hidden="true" />
         </button>
       </nav>
+
+      <!-- Search engines do not press the buttons above; these links lead them to every post. -->
+      <details v-if="posts && totalPages > 1" class="panel mt-12 px-4 py-2">
+        <summary class="cursor-pointer py-2 font-mono text-[11px] uppercase tracking-wider text-ink-3">
+          {{ $t('blog.allTitles') }} ({{ posts.length }})
+        </summary>
+        <ul class="pb-2">
+          <li v-for="post in posts" :key="post.slug">
+            <router-link
+              :to="postPath(post, $i18n.locale)"
+              class="block py-2 text-sm leading-relaxed text-ink-2 hover:text-primary"
+            >
+              {{ post.title }}
+            </router-link>
+          </li>
+        </ul>
+      </details>
   </PageShell>
 </template>
 
@@ -109,9 +126,11 @@ import PostRow from '@/components/PostRow.vue'
 import { ArrowLeft, ArrowRight } from 'lucide-vue-next'
 import { useI18n } from 'vue-i18n'
 import { localize } from '@/lib/localize'
+import { usePageSeo } from '@/composables/usePageSeo'
 import { usePosts } from '@/composables/usePosts'
 import { useQueryStringRef, useQueryNumberRef } from '@/composables/useQueryRef'
 import { readingTime } from '@/lib/markdown'
+import { postPath } from '@/lib/postPath'
 import type { Post } from '@/types/post'
 import { glideTo } from '@/motion/smoothScroll'
 import PageShell from '@/components/layout/PageShell.vue'
@@ -121,16 +140,13 @@ import BaseButton from '@/components/ui/BaseButton.vue'
 import ErrorState from '@/components/ui/ErrorState.vue'
 import LoadingBlock from '@/components/ui/LoadingBlock.vue'
 
+const { locale, t } = useI18n()
+
+usePageSeo({
+  title: computed(() => t('head.blog.title')),
+  description: computed(() => t('head.blog.dek')),
+})
 useHead({
-  title: 'Blog - Abu Amar',
-  // Replaces App.vue's template, which would repeat the site name.
-  titleTemplate: '%s',
-  meta: [
-    { name: 'description', content: 'Blog by Abu Amar - tutorials, notes, and updates on mobile & full-stack development.' },
-    { property: 'og:title', content: 'Blog - Abu Amar' },
-    { property: 'og:description', content: 'Tutorials, notes, and updates on mobile & full-stack development.' },
-    { property: 'og:type', content: 'website' },
-  ],
   script: [
     {
       type: 'application/ld+json',
@@ -151,7 +167,6 @@ const selectedCategory = useQueryStringRef<string>('category', '')
 const currentPage = useQueryNumberRef('page', 1)
 
 const POSTS_PER_PAGE = 6
-const { locale } = useI18n()
 const { posts: loaded, status, refresh } = usePosts()
 const posts = computed(() => loaded.value?.map((post) => localize(post, locale.value)))
 

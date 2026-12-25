@@ -1,6 +1,6 @@
 # Portfolio - M. Abu Amar Al Badawi
 
-> Mobile & Full Stack Developer. Production projects, writing, and quotes in one editorial dossier.
+> Software Engineer, mobile and web. Production projects, writing, and quotes in one editorial dossier.
 
 [![Vue.js](https://img.shields.io/badge/Vue.js-3.x-4FC08D?style=flat&logo=vue.js&logoColor=white)](https://vuejs.org/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.x-3178C6?style=flat&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)

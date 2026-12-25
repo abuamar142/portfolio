@@ -13,9 +13,13 @@ export default {
   },
   head: {
     siteDescription:
-      'M. Abu Amar Al Badawi - Mobile & Full Stack Developer. Portfolio of mobile, web, and backend projects running in production.',
+      'M. Abu Amar Al Badawi, Software Engineer in East Java, Indonesia. See the Flutter, React Native and web projects he has built, his writing and his CV.',
     explore:
       "Directory of Abu Amar's tools, quotes and blog posts. Try the mini apps and browse the writing.",
+    blog: {
+      title: 'Blog: Tips, News and Software Project Stories',
+      dek: 'Abu Amar writes about web and mobile development, security, servers, and the stories behind the projects he builds.',
+    },
     quotes: { title: 'Quotes', dek: 'Words worth sharing' },
     dashboard: { title: 'Studio', dek: 'Manage quotes, links and snippets from one page.' },
     links: {
@@ -695,6 +699,7 @@ export default {
   blog: {
     posts: 'posts',
     backToList: 'All posts',
+    allTitles: 'All titles',
     backHome: 'Back home',
     notFoundLabel: 'Page not found',
     notFoundBody: "The page you're looking for doesn't exist or has been moved.",

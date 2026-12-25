@@ -1,5 +1,8 @@
 import { dateLocaleFor } from './formatDate'
 
+/** The open end of a duration, in either way it is written. */
+export const ONGOING = /\b(?:present|saat ini|sekarang)\b/i
+
 /**
  * "05/2026 - Present" as "Mei 2026 – Sekarang". Durations are stored as one
  * text for both languages, with the open end written either way ("Present",
@@ -13,6 +16,6 @@ export function formatDuration(duration: string, locale: string): string {
         { month: 'short', year: 'numeric', timeZone: 'UTC' },
       ),
     )
-    .replace(/\b(?:present|saat ini|sekarang)\b/i, locale === 'en' ? 'Present' : 'Sekarang')
+    .replace(ONGOING, locale === 'en' ? 'Present' : 'Sekarang')
     .replace(' - ', ' – ')
 }

@@ -13,9 +13,13 @@ export default {
   },
   head: {
     siteDescription:
-      'M. Abu Amar Al Badawi - Mobile & Full Stack Developer. Portofolio proyek mobile, web, dan backend yang berjalan di produksi.',
+      'M. Abu Amar Al Badawi, Software Engineer di Nganjuk, Jawa Timur. Lihat proyek Flutter, React Native, dan web yang dibuatnya, beserta tulisan dan CV-nya.',
     explore:
       'Katalog tools, kutipan, dan blog Abu Amar. Coba mini app-nya dan telusuri tulisannya.',
+    blog: {
+      title: 'Blog: Tips, Kabar, dan Cerita Proyek Software',
+      dek: 'Tulisan Abu Amar tentang pengembangan web dan mobile, keamanan, server, dan cerita di balik proyek yang dibangunnya.',
+    },
     quotes: { title: 'Kutipan', dek: 'Kata-kata yang layak dibagikan' },
     dashboard: { title: 'Studio', dek: 'Kelola kutipan, tautan, dan cuplikan dari satu halaman.' },
     links: {
@@ -695,6 +699,7 @@ export default {
   blog: {
     posts: 'tulisan',
     backToList: 'Semua tulisan',
+    allTitles: 'Daftar semua judul',
     backHome: 'Kembali ke beranda',
     notFoundLabel: 'Halaman tidak ditemukan',
     notFoundBody: 'Halaman yang Anda cari tidak ada atau sudah dipindahkan.',
