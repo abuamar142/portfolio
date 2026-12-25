@@ -9,7 +9,7 @@
         type="button"
         :class="['chip', selected.length === 0 ? 'chip-accent' : '']"
         :aria-pressed="selected.length === 0 ? 'true' : undefined"
-        @click="clear()"
+        @click="model = ''"
       >{{ allLabel }}</button>
       <button
         v-for="t in tags"
@@ -36,7 +36,7 @@
         @click="toggleOpen"
       >
         <Funnel :size="14" aria-hidden="true" />
-        {{ selected.length ? `${'Tag'} (${selected.length})` : 'Tag' }}
+        {{ selected.length ? `Tag (${selected.length})` : 'Tag' }}
         <ChevronDown :size="14" aria-hidden="true" />
       </button>
 
@@ -82,14 +82,8 @@ import { ChevronDown, Check, Funnel } from 'lucide-vue-next'
 import { useToast } from '@/composables/useToast'
 import { useI18n } from 'vue-i18n'
 
-export interface TagCount {
-  tag: string
-  count: number
-}
-
 const props = defineProps<{
-  tags: TagCount[]
-  /** "All" label — pass a translated string. */
+  tags: { tag: string; count: number }[]
   allLabel: string
 }>()
 
@@ -128,10 +122,6 @@ function toggle(tag: string) {
   model.value = [...cur, tag].join(',')
 }
 
-function clear() {
-  model.value = ''
-}
-
 function clearAndClose() {
   model.value = ''
   close(true)
@@ -150,7 +140,8 @@ function toggleOpen() {
 async function openMenu() {
   open.value = true
   await nextTick()
-  menuEl.value?.querySelector<HTMLElement>('button')?.focus()
+  // "All" is disabled while nothing is selected, and focusing it does nothing.
+  menuEl.value?.querySelector<HTMLElement>('button:enabled')?.focus()
 }
 
 function close(restoreFocus = false) {
@@ -168,8 +159,7 @@ function onKeydown(event: KeyboardEvent) {
 }
 
 function onPointerDown(event: PointerEvent) {
-  if (!open.value) return
-  if (rootEl.value && !rootEl.value.contains(event.target as Node)) close()
+  if (open.value && !rootEl.value?.contains(event.target as Node)) close()
 }
 
 onMounted(() => {

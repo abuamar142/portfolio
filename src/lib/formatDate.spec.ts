@@ -1,11 +1,10 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { formatDateLong, formatDateShort } from '@/lib/formatDate'
 
-/**
- * Six call sites once re-implemented this with their own locale ternary and one
- * drifted to `undefined` (silently following the OS locale instead of the site
- * language). These cases pin the two supported locales.
- */
+afterEach(() => {
+  vi.unstubAllEnvs()
+})
+
 describe('formatDate', () => {
   it('formats long dates per locale', () => {
     expect(formatDateLong('2026-09-25T00:00:00Z', 'id')).toMatch(/25 September 2026/)
@@ -17,17 +16,20 @@ describe('formatDate', () => {
     expect(formatDateShort('2026-09-25T00:00:00Z', 'en')).toMatch(/Sep 25, 2026/)
   })
 
-  it('defaults to the Indonesian locale', () => {
-    expect(formatDateLong('2026-09-25T00:00:00Z')).toMatch(/September 2026/)
+  it('keeps a date without a time on its own day west of UTC', () => {
+    vi.stubEnv('TZ', 'America/New_York')
+    expect(formatDateShort('2026-09-25', 'id')).toBe('25 Sep 2026')
+    // An instant does follow the viewer's zone.
+    expect(formatDateShort('2026-09-25T00:00:00Z', 'id')).toBe('24 Sep 2026')
   })
 
   it('returns an empty string for missing values', () => {
-    expect(formatDateLong(null)).toBe('')
-    expect(formatDateLong(undefined)).toBe('')
-    expect(formatDateShort('')).toBe('')
+    expect(formatDateLong(null, 'id')).toBe('')
+    expect(formatDateLong(undefined, 'id')).toBe('')
+    expect(formatDateShort('', 'id')).toBe('')
   })
 
   it('shows unparseable input verbatim instead of "Invalid Date"', () => {
-    expect(formatDateLong('bukan-tanggal')).toBe('bukan-tanggal')
+    expect(formatDateLong('bukan-tanggal', 'id')).toBe('bukan-tanggal')
   })
 })

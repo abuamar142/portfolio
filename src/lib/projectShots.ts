@@ -18,7 +18,7 @@ import plasmaSmall from '@/assets/projects/plasma-token-usage-640.webp'
 import tambangan from '@/assets/projects/tambangan.webp'
 import tambanganSmall from '@/assets/projects/tambangan-640.webp'
 
-export interface ProjectShot {
+interface ProjectShot {
   src: string
   srcset?: string
 }

@@ -1,35 +1,21 @@
 /**
- * JSON formatting that never round-trips through JavaScript values.
- *
- * `JSON.parse` + `JSON.stringify` is the obvious implementation and the wrong
- * one for a formatter: numbers beyond 2^53 are silently rounded
- * (`9007199254740993` -> `9007199254740992`), `-0` becomes `0`, and the text
- * of a string escape is normalised. A formatter must be lossless, so this
- * scanner validates and re-emits the *raw tokens* — numbers and string
- * literals keep their exact source text, key order is preserved, and the only
- * thing that changes is the whitespace between tokens.
- *
- * It also validates, because the same pass already knows where it is: the
- * first structural error is reported with the byte index and the 1-based
- * line/column a user can act on. Error messages stay in English on purpose —
- * they mirror what a JSON parser reports, and a developer reading
- * `Expected "," or "}"` does not want it translated.
+ * JSON formatting without `JSON.parse` + `JSON.stringify`, which would round
+ * numbers beyond 2^53, turn `-0` into `0` and rewrite string escapes. This
+ * scanner validates and re-emits the raw tokens: only whitespace changes.
  */
 
-export type IndentUnit = number | 'tab'
+export type IndentUnit = 2 | 4 | 'tab'
 
 export interface JsonError {
-  /** Technical, English, mirroring a JSON parser. */
+  /** In English, like any JSON parser. */
   message: string
-  /** Byte offset into the *trimmed* source. */
-  index: number
   /** 1-based. */
   line: number
   /** 1-based, counted in UTF-16 code units. */
   column: number
 }
 
-export interface FormatStats {
+interface FormatStats {
   /** UTF-8 byte length of the accepted input (BOM excluded). */
   inBytes: number
   /** UTF-8 byte length of the emitted document. */
@@ -38,12 +24,12 @@ export interface FormatStats {
   depth: number
 }
 
-export type FormatResult =
+type FormatResult =
   | { ok: true; output: string; stats: FormatStats }
   | { ok: false; error: JsonError }
 
-export interface FormatOptions {
-  /** Spaces per level, or a literal tab. Clamped to 1..8. Default 2. */
+interface FormatOptions {
+  /** Spaces per level, or a literal tab. Default 2. */
   indent?: IndentUnit
   /** Emit the smallest legal document instead of an indented one. */
   minify?: boolean
@@ -56,10 +42,6 @@ const WHITESPACE = ' \t\n\r'
 
 const ESCAPES = '"\\/bfnrtu'
 
-function isWhitespace(ch: string): boolean {
-  return WHITESPACE.includes(ch)
-}
-
 const NUMBER_RE = /-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][+-]?\d+)?/y
 
 function isHex(ch: string | undefined): boolean {
@@ -71,7 +53,7 @@ function isDigit(ch: string | undefined): boolean {
 }
 
 /** 1-based line/column for an index into `text`. */
-export function locate(text: string, index: number): { line: number; column: number } {
+function locate(text: string, index: number): { line: number; column: number } {
   let line = 1
   let lineStart = 0
   for (let i = 0; i < index && i < text.length; i++) {
@@ -81,6 +63,10 @@ export function locate(text: string, index: number): { line: number; column: num
     }
   }
   return { line, column: index - lineStart + 1 }
+}
+
+function controlCharacter(code: number): string {
+  return `control character U+${code.toString(16).toUpperCase().padStart(4, '0')}`
 }
 
 function byteLength(text: string): number {
@@ -114,11 +100,11 @@ class Formatter {
     opts: FormatOptions,
   ) {
     const indent = opts.indent ?? 2
-    this.unit = indent === 'tab' ? '\t' : ' '.repeat(Math.min(8, Math.max(1, Math.floor(indent))))
+    this.unit = indent === 'tab' ? '\t' : ' '.repeat(indent)
     this.pretty = !opts.minify
   }
 
-  format(): FormatStats {
+  format(): { output: string; stats: FormatStats } {
     this.skipWhitespace()
     if (this.i >= this.src.length) this.fail('Unexpected end of input: no JSON value')
     this.parseValue()
@@ -127,11 +113,14 @@ class Formatter {
       this.fail(`Unexpected data after the JSON value: ${this.describe(this.i)}`)
     }
     const output = this.out.join('')
-    return { inBytes: byteLength(this.src), outBytes: byteLength(output), depth: this.maxDepth }
-  }
-
-  get result(): string {
-    return this.out.join('')
+    return {
+      output,
+      stats: {
+        inBytes: byteLength(this.src),
+        outBytes: byteLength(output),
+        depth: this.maxDepth,
+      },
+    }
   }
 
   private fail(message: string, index = this.i): never {
@@ -139,15 +128,14 @@ class Formatter {
   }
 
   private describe(index: number): string {
-    const ch = this.src[index]
-    if (ch === undefined) return 'end of input'
-    const code = ch.codePointAt(0) ?? 0
-    if (code < 0x20) return `control character U+${code.toString(16).toUpperCase().padStart(4, '0')}`
-    return `"${ch}"`
+    // The whole code point: half of an emoji's surrogate pair prints as "�".
+    const code = this.src.codePointAt(index)
+    if (code === undefined) return 'end of input'
+    return code < 0x20 ? controlCharacter(code) : `"${String.fromCodePoint(code)}"`
   }
 
   private skipWhitespace(): void {
-    while (this.i < this.src.length && isWhitespace(this.src[this.i]!)) this.i++
+    while (this.i < this.src.length && WHITESPACE.includes(this.src[this.i]!)) this.i++
   }
 
   private push(value: string): void {
@@ -235,7 +223,7 @@ class Formatter {
       }
       const code = ch.charCodeAt(0)
       if (code < 0x20) {
-        this.fail(`Unescaped control character U+${code.toString(16).toUpperCase().padStart(4, '0')} in string`)
+        this.fail(`Unescaped ${controlCharacter(code)} in string`)
       }
       this.i++
     }
@@ -282,8 +270,7 @@ class Formatter {
         this.i++
         this.push(',')
         this.skipWhitespace()
-        // A comma followed by '}' is the classic trailing comma: catch it here
-        // so the message names the real problem instead of "expected a name".
+        // Named here, or the message would be "expected a property name".
         if (this.src[this.i] === '}') this.fail('Trailing comma before "}"')
         continue
       }
@@ -334,23 +321,15 @@ class Formatter {
   }
 }
 
-/**
- * Validate and reformat `text`.
- *
- * Never throws for bad input: a malformed document comes back as
- * `{ ok: false, error }` with the position of the first failure.
- */
+/** Never throws for bad input: the first failure comes back with its position. */
 export function formatJson(text: string, opts: FormatOptions = {}): FormatResult {
   // A leading BOM is an editor/paste artifact, not JSON content.
   const src = text.charCodeAt(0) === 0xfeff ? text.slice(1) : text
-  const formatter = new Formatter(src, opts)
   try {
-    const stats = formatter.format()
-    return { ok: true, output: formatter.result, stats }
+    return { ok: true, ...new Formatter(src, opts).format() }
   } catch (error) {
     if (error instanceof ParseFailure) {
-      const { line, column } = locate(src, error.index)
-      return { ok: false, error: { message: error.message, index: error.index, line, column } }
+      return { ok: false, error: { message: error.message, ...locate(src, error.index) } }
     }
     throw error
   }

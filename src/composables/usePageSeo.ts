@@ -3,39 +3,17 @@ import { useHead } from '@unhead/vue'
 import { SITE_URL } from '@/site'
 
 /**
- * The one owner of the per-page SEO head shape:
- * document title, meta description, the og:title/og:description pair
- * (og:title always carries the site suffix), and — for sub-pages — a
- * BreadcrumbList so Google can render the page's place in the hierarchy.
- *
- * Pages that need article/schema markup or a different title template keep
- * their own useHead call.
- *
- * Every meta value is computed so locale switches update the head live.
+ * Title, description, Open Graph tags and breadcrumbs of a page. Pages that
+ * need article markup or another title template call useHead themselves.
  */
 export function usePageSeo(opts: {
   title: MaybeRef<string>
   description: MaybeRef<string>
-  /**
-   * Extra name/content metas — e.g. robots noindex. May be a computed so a
-   * page can add one after its data settles (SnippetDetail marks a missing
-   * snippet noindex once the API answers); a plain array still works.
-   */
+  /** Extra metas, e.g. robots noindex. A ref when it depends on loaded data. */
   meta?: MaybeRef<{ name: string; content: string }[]>
-  /**
-   * Breadcrumb trail for sub-pages, e.g.
-   * `[{ name: 'Jelajahi', path: '/explore' }]`. The page itself is appended
-   * automatically, so callers list only the ancestors. Omit on top-level
-   * pages (home, /explore) — a single-item trail is noise.
-   */
+  /** The page's ancestors; home and the page itself are added. */
   breadcrumbs?: { name: string; path: string }[]
-  /**
-   * Social card for this page. Omit to get the generated card: the preview
-   * server renders a 1200x630 SVG from the page's own label/title/description
-   * (so every shared link previews with its real content instead of the
-   * generic site image). Pass a full URL to override — blog posts use their
-   * cover image that way.
-   */
+  /** Full URL of the social card. Defaults to one the preview server draws from the texts. */
   ogImage?: MaybeRef<string>
   /** Card label for the generated image (defaults to the page title). */
   ogLabel?: string
@@ -43,22 +21,17 @@ export function usePageSeo(opts: {
   const title = computed(() => unref(opts.title))
   const description = computed(() => unref(opts.description))
 
-  // Generated card URL: the preview server renders label/title/subtitle into a
-  // 1200x630 SVG. Every list/tool page gets its own card without shipping an
-  // image per route.
   const generatedCard = computed(() => {
     const params = new URLSearchParams({
       label: opts.ogLabel || title.value,
       title: title.value,
-      subtitle: unref(opts.description),
+      subtitle: description.value,
     })
-    return `${SITE_URL}/api/og/page?${params.toString()}`
+    return `${SITE_URL}/api/og/page?${params}`
   })
   const ogImage = computed(() => unref(opts.ogImage) || generatedCard.value)
 
-  // Built as one computed so `meta` can be reactive: a page that only learns
-  // it is a soft 404 after its fetch resolves must still be able to add
-  // robots=noindex, and spreading the option at setup time would freeze it.
+  // One computed, so a page can still add robots=noindex after its fetch.
   const meta = computed(() => [
     ...(unref(opts.meta) ?? []),
     { name: 'description', content: description.value },

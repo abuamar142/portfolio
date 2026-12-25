@@ -27,12 +27,10 @@
 <script setup lang="ts">
 import BaseButton from '@/components/ui/BaseButton.vue'
 
-interface Props {
+defineProps<{
   message: string
-  /** inline = panel inside the page flow (caller passes action via slot);
-   *  page = full-screen centered state with retry. */
+  /** `inline` takes its action from the slot; `page` fills the screen and emits `retry`. */
   variant?: 'page' | 'inline'
-}
-defineProps<Props>()
+}>()
 defineEmits<{ retry: [] }>()
 </script>

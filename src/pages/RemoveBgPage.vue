@@ -2,7 +2,6 @@
   <PageShell id="remove-bg" :title="$t('removeBg.title')" :lead="$t('removeBg.dek')">
 
       <div class="panel p-6 md:p-8">
-        <!-- Idle: dropzone -->
         <div
           v-if="phase === 'idle'"
           class="flex flex-col items-center gap-3 border border-base-300 px-6 py-14 text-center"
@@ -21,7 +20,6 @@
           <p class="data mt-2 max-w-[46ch] text-ink-4">{{ $t('removeBg.firstRun') }}</p>
         </div>
 
-        <!-- Working: source preview + progress -->
         <template v-else-if="phase === 'working'">
           <img
             v-if="sourceUrl"
@@ -48,7 +46,6 @@
           </div>
         </template>
 
-        <!-- Done: compare + actions -->
         <template v-else-if="phase === 'done'">
           <figure class="relative overflow-hidden border border-base-300 select-none">
             <img :src="resultUrl" :alt="$t('removeBg.compareHasil')" class="block w-full" />
@@ -87,7 +84,6 @@
           </div>
         </template>
 
-        <!-- Failed -->
         <template v-else>
           <img
             v-if="sourceUrl"
@@ -188,7 +184,7 @@ function pickFile() {
 function onFileInput(e: Event) {
   const f = (e.target as HTMLInputElement).files?.[0]
   if (f) void handleFile(f)
-  // Allow re-picking the same file later
+  // Picking the same file again would otherwise not fire `change`.
   ;(e.target as HTMLInputElement).value = ''
 }
 
@@ -207,8 +203,6 @@ function isImage(f: File) {
 }
 
 async function handleFile(f: File) {
-  // First real use: now it is worth paying for the @bg0/browser download.
-  void ensureCapability()
   error.value = ''
   if (f.size > MAX_BYTES) {
     error.value = t('removeBg.errorTooLarge')
@@ -220,7 +214,7 @@ async function handleFile(f: File) {
   }
 
   revokeUrls()
-  if (working.value) abort?.abort()
+  abort?.abort()
   sourceUrl.value = URL.createObjectURL(f)
   sourceOk.value = true
   sourceName.value = f.name.replace(IMAGE_EXT, '')
@@ -237,13 +231,15 @@ async function handleFile(f: File) {
     if (!bg0) throw new Error('@bg0/browser failed to load')
     const result = await bg0.removeBackground(f, {
       quality: 'quality',
-      signal: abort.signal,
+      signal: controller.signal,
       onProgress: ({ stage: s, progress: p }) => {
+        if (controller.signal.aborted) return
         stage.value = s
-        // Library reports 0..1 or 0..100 depending on backend
-        progress.value = p <= 1 ? p : p / 100
+        progress.value = p
       },
     })
+    // Reset, replaced or unmounted meanwhile: nothing would revoke this URL.
+    if (controller.signal.aborted) return
     resultUrl.value = URL.createObjectURL(result.blob)
     resultMeta.value = {
       provider: result.provider,
@@ -264,7 +260,6 @@ async function handleFile(f: File) {
 }
 
 function download() {
-  if (!resultUrl.value) return
   const a = document.createElement('a')
   a.href = resultUrl.value
   a.download = `${sourceName.value || 'image'}-remove-bg.png`
@@ -286,10 +281,7 @@ function reset() {
   working.value = false
 }
 
-// The capability probe used to run on mount, which pulled the whole
-// @bg0/browser bundle (~870 KB) for every visitor who merely opened the page.
-// The WASM/WebGPU hint is cosmetic, so it now resolves on first real use —
-// picking a file or pasting one — and the removal path reuses the same import.
+// Loaded with the first image, not on mount: the bundle is about 870 KB.
 async function ensureCapability() {
   if (bg0) return
   try {

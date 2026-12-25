@@ -81,8 +81,7 @@ async function copy(uuid: string) {
   else toast.error(t('uuidTool.copyFailed'))
 }
 
-// Generated on mount so the page is useful the moment it opens, but not during
-// the SSG pass — the prerendered HTML must stay deterministic.
+// On mount, not in setup: random ids in the prerendered HTML would not hydrate.
 onMounted(regenerate)
 
 usePageSeo({

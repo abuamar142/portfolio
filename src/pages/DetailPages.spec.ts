@@ -7,15 +7,6 @@ import QuoteDetailPage from '@/pages/QuoteDetailPage.vue'
 import SnippetDetailPage from '@/pages/SnippetDetailPage.vue'
 import id from '@/locales/id'
 
-/**
- * Both detail pages answer an unknown id with the SPA shell under HTTP 200 for
- * browsers (nginx only proxies crawler user-agents to the preview server, which
- * answers a real 404), so each page has to keep itself out of the index. The
- * distinction that matters is missing vs. failed: only a missing record may set
- * robots=noindex, because a network hiccup must not deindex a real quote or
- * snippet. These cases mount the real pages and read document.head.
- */
-
 // jsdom ships no matchMedia, and SnippetDetailPage's theme helper reads it.
 window.matchMedia = window.matchMedia || ((query: string) => ({
   matches: false,
@@ -27,8 +18,6 @@ window.matchMedia = window.matchMedia || ((query: string) => ({
   removeListener: () => {},
   dispatchEvent: () => false,
 })) as unknown as typeof window.matchMedia
-// vi.mock is hoisted above the imports, so the fns it closes over have to be
-// hoisted too — a plain `const` would still be in the temporal dead zone.
 const { fetchQuoteById, fetchSnippetById } = vi.hoisted(() => ({
   fetchQuoteById: vi.fn(),
   fetchSnippetById: vi.fn(),
@@ -44,8 +33,6 @@ vi.mock('@/services/snippet', () => ({
   deleteSnippet: vi.fn(),
 }))
 
-// Shiki pulls a large WASM grammar set; the head behaviour under test does not
-// depend on highlighted markup.
 vi.mock('@/lib/shiki', () => ({
   highlight: vi.fn().mockResolvedValue('<pre><code>code</code></pre>'),
 }))
@@ -74,7 +61,7 @@ async function mountAt(component: unknown, path: string) {
   // The DOM renderer is debounced (setTimeout 0); assert after a real macrotask.
   await new Promise((resolve) => setTimeout(resolve, 0))
   cleanup = () => wrapper.unmount()
-  return wrapper
+  return { wrapper, router }
 }
 
 const robots = () => document.head.querySelector('meta[name="robots"]')?.getAttribute('content') ?? null
@@ -113,6 +100,33 @@ describe('QuoteDetailPage head', () => {
     fetchQuoteById.mockRejectedValue(new Error('Network Error'))
     await mountAt(QuoteDetailPage, '/quotes/aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee')
     expect(robots()).toBeNull()
+  })
+})
+
+describe('QuoteDetailPage content', () => {
+  it('follows the id, even when the older request answers last', async () => {
+    const quote = (id: string, content: string) => ({
+      id,
+      content,
+      author_name: 'Abu Amar',
+      is_anonymous: false,
+      tags: [],
+      created_at: '2026-01-01T00:00:00Z',
+    })
+    let answerOld!: (value: unknown) => void
+    const oldAnswer = new Promise((resolve) => (answerOld = resolve))
+    fetchQuoteById.mockImplementation((id: string) =>
+      id === 'old' ? oldAnswer : Promise.resolve(quote('new', 'Kutipan baru')),
+    )
+
+    const { wrapper, router } = await mountAt(QuoteDetailPage, '/quotes/old')
+    await router.push('/quotes/new')
+    await flushPromises()
+    answerOld(quote('old', 'Kutipan lama'))
+    await flushPromises()
+
+    expect(wrapper.text()).toContain('Kutipan baru')
+    expect(wrapper.text()).not.toContain('Kutipan lama')
   })
 })
 

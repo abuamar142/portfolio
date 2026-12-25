@@ -1,12 +1,9 @@
 /**
- * Client for the anagram game service.
- *
- * The service is authoritative: the answer never reaches this module, and every
- * mutation returns the room state that the UI then renders. That is why nothing
- * here computes a score or decides whether a guess was right.
+ * Client for the anagram game service. The service is authoritative: it alone
+ * knows the answer, judges guesses and keeps the score.
  */
 
-export type GamePhase = 'lobby' | 'round' | 'reveal' | 'finished'
+type GamePhase = 'lobby' | 'round' | 'reveal' | 'finished'
 
 export interface GamePlayer {
   id: string
@@ -15,7 +12,7 @@ export interface GamePlayer {
   wrong: number
 }
 
-export interface GamePuzzle {
+interface GamePuzzle {
   scrambled: string
   category: string
   length: number
@@ -45,7 +42,7 @@ export interface GameState {
   winner?: string
 }
 
-export interface GuessResult {
+interface GuessResult {
   correct: boolean
   locked: boolean
   points: number
@@ -61,13 +58,11 @@ interface Envelope<T> {
 /** Error carrying the service's machine-readable code, which the UI maps to copy. */
 export class GameError extends Error {
   readonly code: string
-  readonly status: number
 
-  constructor(code: string, message: string, status: number) {
+  constructor(code: string, message: string) {
     super(message)
     this.name = 'GameError'
     this.code = code
-    this.status = status
   }
 }
 
@@ -82,9 +77,8 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
       headers: { 'Content-Type': 'application/json', ...(init?.headers ?? {}) },
     })
   } catch {
-    // fetch rejects only for network-level failures, which for this game means
-    // "server unreachable", not "request refused".
-    throw new GameError('network', 'cannot reach the game service', 0)
+    // fetch rejects only when the server cannot be reached.
+    throw new GameError('network', 'cannot reach the game service')
   }
 
   let body: Envelope<T> | undefined
@@ -98,7 +92,6 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
     throw new GameError(
       body?.error?.code ?? 'unknown',
       body?.message ?? `request failed with ${response.status}`,
-      response.status,
     )
   }
   return body.data as T
@@ -109,17 +102,9 @@ export function getRoom(code: string) {
 }
 
 /**
- * Session persistence.
- *
- * A refresh must not cost a player their seat: the id issued at create/join is
- * the only thing tying this browser to its score. It is kept per room code, in
- * sessionStorage rather than localStorage.
- *
- * sessionStorage is the right scope here, not a weaker one: it survives a
- * reload (so a phone that sleeps mid-game keeps its seat) but not a new tab —
- * and two tabs on one machine are two *players*, who would otherwise overwrite
- * each other's id. localStorage made the host tab silently adopt the guest's
- * identity during testing, which is exactly the bug this prevents.
+ * The player id issued at create/join is the only thing tying a browser to its
+ * score, so it must survive a reload. Not in localStorage: two tabs are two
+ * players and would overwrite each other's id.
  */
 const SESSION_PREFIX = 'tebak-kata:'
 
@@ -204,11 +189,8 @@ export function leaveRoom(code: string, playerId: string) {
 }
 
 /**
- * Subscribes to the room's server-sent event feed.
- *
- * EventSource reconnects on its own, so an intermittent drop needs no code
- * here. `onClosed` fires only when the service says the room is gone, which is
- * the one case where reconnecting would loop forever.
+ * Subscribes to the room's server-sent event feed. EventSource reconnects by
+ * itself after a dropped connection; `onClosed` fires when the room is gone.
  */
 export function openStream(
   code: string,
@@ -225,6 +207,10 @@ export function openStream(
   source.addEventListener('closed', () => {
     source.close()
     handlers.onClosed()
+  })
+  // An HTTP error (404 after a service restart) ends the retries for good.
+  source.addEventListener('error', () => {
+    if (source.readyState === EventSource.CLOSED) handlers.onClosed()
   })
 
   return () => source.close()

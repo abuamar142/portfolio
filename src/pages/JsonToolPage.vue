@@ -21,8 +21,6 @@
           />
         </div>
 
-        <!-- Controls. Indent is a segmented group; the two actions are
-             independent because minifying and copying are different intents. -->
         <div class="flex flex-wrap items-end justify-between gap-x-8 gap-y-5">
           <div class="flex flex-col gap-2">
             <span id="json-indent-label" class="label">{{ $t('jsonTool.indent') }}</span>
@@ -76,8 +74,6 @@
           }}
         </p>
 
-        <!-- Result. `white-space: pre` in a scroll container: the whole point is
-             that the user sees the exact bytes that would be copied. -->
         <div>
           <div class="flex items-center justify-between gap-4">
             <span class="label">{{ $t('jsonTool.outputLabel') }}</span>
@@ -119,7 +115,6 @@ const indentOptions: { value: IndentUnit; label: string }[] = [
   { value: 'tab', label: 'Tab' },
 ]
 
-/** Format/minify share one path so the error state can never disagree. */
 function run(minify: boolean) {
   const result = formatJson(input.value, { indent: indent.value, minify })
   if (result.ok) {
@@ -128,17 +123,13 @@ function run(minify: boolean) {
     error.value = null
     return
   }
-  // The stale output is dropped: showing the previous valid document next to a
-  // new error reads as if the error belonged to that output.
   output.value = ''
-  stats.value = { inBytes: 0, outBytes: 0, depth: 0 }
   error.value = result.error
 }
 
 const format = () => run(false)
 const minify = () => run(true)
 
-// Re-run on indent change so the visible document already matches the choice.
 watch(indent, () => {
   if (output.value) run(false)
 })
@@ -147,10 +138,8 @@ function clearAll() {
   input.value = ''
   output.value = ''
   error.value = null
-  stats.value = { inBytes: 0, outBytes: 0, depth: 0 }
 }
 
-/** Paste-then-format is the common path; keep it one keystroke. */
 function onKeydown(event: KeyboardEvent) {
   if ((event.metaKey || event.ctrlKey) && event.key === 'Enter') {
     event.preventDefault()
@@ -159,7 +148,6 @@ function onKeydown(event: KeyboardEvent) {
 }
 
 async function copyOutput() {
-  if (!output.value) return
   if (await copyText(output.value)) toast.success(t('jsonTool.copied'))
   else toast.error(t('jsonTool.copyFailed'))
 }
@@ -173,7 +161,6 @@ usePageSeo({
 </script>
 
 <style scoped>
-/* Segmented indent control: sharp, hairline, one active cell. */
 .indent-btn {
   min-width: 3.25rem;
   border: 1px solid var(--color-base-300);
@@ -204,8 +191,6 @@ usePageSeo({
 }
 
 .json-out {
-  /* pre keeps the document's own line breaks; the block scrolls instead of
-     wrapping so indentation stays meaningful. */
   white-space: pre;
   tab-size: 2;
   overflow-wrap: normal;

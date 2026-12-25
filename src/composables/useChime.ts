@@ -1,20 +1,11 @@
 /**
- * The end-of-phase sound.
+ * The end-of-phase sound, synthesised so it needs no request and works offline.
  *
- * Two decisions here are load-bearing:
- *
- * 1. No audio file. An oscillator needs no request, no cache entry, and no
- *    asset licence, and it still works offline on a cold load.
- * 2. The note is scheduled on the Web Audio clock, not with `setTimeout`.
- *    Browsers throttle hidden tabs to roughly one timer callback per minute,
- *    so a 25-minute pomodoro would announce itself up to a minute late — the
- *    exact situation a pomodoro exists for.
- *
- * The context is created on the first click (`primeChime`), because an
- * AudioContext built before a user gesture starts suspended and stays silent.
+ * Notes are scheduled on the Web Audio clock: hidden tabs throttle `setTimeout`
+ * to about one callback a minute, which would announce a pomodoro late.
  */
 
-export type ChimeKind = 'done' | 'phase'
+type ChimeKind = 'done' | 'phase'
 
 interface Note {
   /** Seconds from the start of the pattern. */
@@ -25,13 +16,11 @@ interface Note {
 }
 
 const PATTERNS: Record<ChimeKind, Note[]> = {
-  // Rising major arpeggio: unmistakably "this one is over".
   done: [
     { at: 0, frequency: 880, duration: 0.14 },
     { at: 0.2, frequency: 1174.7, duration: 0.14 },
     { at: 0.4, frequency: 1568, duration: 0.22 },
   ],
-  // Two softer notes for a phase boundary you are about to walk back from.
   phase: [
     { at: 0, frequency: 660, duration: 0.12 },
     { at: 0.16, frequency: 990, duration: 0.16 },
@@ -40,11 +29,9 @@ const PATTERNS: Record<ChimeKind, Note[]> = {
 
 let context: AudioContext | null = null
 let scheduled: OscillatorNode[] = []
-let fallbackTimer: number | null = null
-/** The run we are waiting to announce, so it can be re-armed once audio unlocks. */
-let pending: { atMs: number; kind: ChimeKind } | null = null
-/** True when the pending chime sits on the audio clock rather than a JS timer. */
-let armedOnAudio = false
+let fallbackTimer: number | undefined
+/** The run to announce, kept so it can be re-armed once audio unlocks. */
+let pending: { endsAt: number; kind: ChimeKind } | null = null
 
 /** Safari before 14.1 exposes only the prefixed constructor. */
 interface LegacyAudioWindow extends Window {
@@ -52,13 +39,9 @@ interface LegacyAudioWindow extends Window {
 }
 
 function audioContext(): AudioContext | null {
-  if (typeof window === 'undefined') return null
   if (context) return context
 
-  // `webkitAudioContext` is missing from lib.dom; this is the one place that
-  // knows about it, so the cast stays bounded.
-  const legacyWindow = window as LegacyAudioWindow
-  const Ctor = window.AudioContext ?? legacyWindow.webkitAudioContext
+  const Ctor = window.AudioContext ?? (window as LegacyAudioWindow).webkitAudioContext
   if (!Ctor) return null
 
   try {
@@ -72,24 +55,23 @@ function audioContext(): AudioContext | null {
 /**
  * Call from a gesture so the context is allowed to make sound.
  *
- * A context created before any gesture starts suspended, and its clock does not
- * advance while it is. Anything scheduled on that frozen clock would fire late
- * by however long the page waited — a restored timer is exactly that case — so
- * the pending announcement is rebuilt on the audio clock once it runs.
+ * Until then it is suspended and its clock stands still, so a run restored on
+ * page load waits on a JS timer and moves to the audio clock here.
  */
 export function primeChime(): void {
   const ctx = audioContext()
   if (!ctx || ctx.state === 'running') return
   void ctx.resume().then(() => {
-    if (armedOnAudio || !pending) return
-    clearScheduled()
+    if (scheduled.length > 0 || !pending) return
+    disarm()
     arm()
   })
 }
 
 function play(kind: ChimeKind, delaySeconds = 0): void {
   const ctx = audioContext()
-  if (!ctx) return
+  // Notes on a suspended clock would sound at the next click, however late.
+  if (ctx?.state !== 'running') return
 
   const start = ctx.currentTime + delaySeconds
   for (const note of PATTERNS[kind]) {
@@ -108,67 +90,45 @@ function play(kind: ChimeKind, delaySeconds = 0): void {
     oscillator.connect(gain).connect(ctx.destination)
     oscillator.start(begins)
     oscillator.stop(begins + note.duration + 0.02)
-
     scheduled.push(oscillator)
-    oscillator.onended = () => {
-      scheduled = scheduled.filter((node) => node !== oscillator)
-    }
   }
 }
 
-/** Stop whatever is armed; the pending run is left alone. */
-function clearScheduled(): void {
-  if (fallbackTimer !== null) {
-    window.clearTimeout(fallbackTimer)
-    fallbackTimer = null
-  }
-  for (const oscillator of scheduled) {
-    try {
-      oscillator.stop()
-    } catch {
-      // Already stopped; nothing to undo.
-    }
+/** Stop whatever is armed; `pending` is left alone. */
+function disarm(): void {
+  window.clearTimeout(fallbackTimer)
+  // A pattern that is due plays to its end: the session notices a finished run
+  // up to a tick late, and would cut the sound off after the first note.
+  if (pending && pending.endsAt > Date.now()) {
+    for (const oscillator of scheduled) oscillator.stop()
   }
   scheduled = []
-  armedOnAudio = false
 }
 
-/**
- * Arm the pending announcement on the best clock available.
- *
- * The audio clock is preferred because it keeps time in a hidden tab, where
- * `setTimeout` is throttled to about one callback a minute. A suspended context
- * cannot provide that — its clock is frozen — so in that case (and where Web
- * Audio is missing entirely) the JS timer remains the honest fallback.
- */
 function arm(): void {
-  if (!pending || typeof window === 'undefined') return
+  if (!pending) return
+  const { endsAt, kind } = pending
+  const delayMs = Math.max(0, endsAt - Date.now())
 
-  const ctx = audioContext()
-  const delayMs = Math.max(0, pending.atMs - Date.now())
-
-  if (ctx && ctx.state === 'running') {
-    armedOnAudio = true
-    play(pending.kind, delayMs / 1000)
+  if (audioContext()?.state === 'running') {
+    play(kind, delayMs / 1000)
     return
   }
 
-  const kind = pending.kind
   fallbackTimer = window.setTimeout(() => {
-    fallbackTimer = null
     pending = null
     play(kind)
   }, delayMs)
 }
 
-/** Announce a run that ends `atMs` from now. Replaces any previous one. */
-export function scheduleChime(atMs: number, kind: ChimeKind): void {
-  clearScheduled()
-  pending = { atMs: Date.now() + Math.max(0, atMs), kind }
+/** Announce a run that ends at wall-clock time `endsAt`. Replaces any previous one. */
+export function scheduleChime(endsAt: number, kind: ChimeKind): void {
+  disarm()
+  pending = { endsAt, kind }
   arm()
 }
 
 export function cancelChime(): void {
+  disarm()
   pending = null
-  clearScheduled()
 }

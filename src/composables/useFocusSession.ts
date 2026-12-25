@@ -1,26 +1,18 @@
 /**
- * The single focus session for this tab: one store, one clock, one ticker.
- *
- * It lives at module scope on purpose. Navigating from the pomodoro to the blog
- * and back must not reset a running phase, and the chime has to be able to fire
- * while the visitor is reading something else. A component-scoped store would
- * die with the page.
+ * The focus session of this tab. Module scope on purpose: a running phase and
+ * its chime must survive navigating to another page.
  *
  * `initFocusSession` is called from the page's `onMounted`, never at import
- * time: `vite-ssg` renders these pages in Node, where `window` and
- * `localStorage` do not exist.
+ * time, because the pages are prerendered in Node.
  */
 
 import { reactive, ref } from 'vue'
 import {
-  countdownProgress,
+  createCountdown,
   isCountdownFinished,
   isCountdownRunning,
   nudgeCountdown,
   pauseCountdown,
-  remainingAt,
-  resetCountdown,
-  setCountdownDuration,
   startCountdown,
 } from '@/lib/focus/countdown'
 import {
@@ -35,9 +27,9 @@ import {
   type PomodoroConfig,
 } from '@/lib/focus/pomodoro'
 import {
+  createStopwatch,
   lapStopwatch,
   pauseStopwatch,
-  resetStopwatch,
   startStopwatch,
 } from '@/lib/focus/stopwatch'
 import {
@@ -53,10 +45,10 @@ import {
   type FocusSnapshot,
   emptySnapshot,
   parseSnapshot,
-  serializeSnapshot,
 } from '@/lib/focus/store'
 import { cancelChime, primeChime, scheduleChime } from '@/composables/useChime'
 import { requestNotifyPermission } from '@/lib/focus/notify'
+import { uuidV4 } from '@/lib/uuid'
 
 /** Ticks repaint only; every number is derived from `now` and a deadline. */
 const TICK_MS = 250
@@ -66,81 +58,55 @@ const snapshot = reactive<FocusSnapshot>(emptySnapshot())
 /** Wall-clock reading that drives the display. `0` until the page mounts. */
 const now = ref(0)
 
-/** Set when a phase ended while the tab was away; cleared by the next action. */
+/** Set when a run ends; cleared by the next action, so the same notice can fire again. */
 const noticeKey = ref<string | null>(null)
 
 let started = false
 
-function newId(): string {
-  if (typeof crypto !== 'undefined' && 'randomUUID' in crypto) return crypto.randomUUID()
-  return `t-${Math.random().toString(16).slice(2)}-${Date.now().toString(16)}`
-}
-
 function persist(): void {
-  if (typeof window === 'undefined') return
-  // The in-memory `updatedAt` must advance with the write, otherwise this tab
-  // permanently looks older than the record on disk and loses every
-  // cross-tab adoption race.
+  // Also in memory: a tab that looks older than its own record would adopt it back.
   snapshot.updatedAt = Date.now()
   try {
-    window.localStorage.setItem(FOCUS_STORAGE_KEY, serializeSnapshot(snapshot, snapshot.updatedAt))
+    window.localStorage.setItem(FOCUS_STORAGE_KEY, JSON.stringify(snapshot))
   } catch {
     // Private mode or a full quota: the session still works in memory.
   }
 }
 
-/**
- * Schedule the next transition sound on the audio clock.
- *
- * Both runs can be live at once (a five-minute timer while a pomodoro counts
- * down), so the soonest one is scheduled; the other is picked up when the
- * first completes.
- */
+/** Arm the chime for whichever run ends first; the other follows when that one completes. */
 function syncChime(): void {
-  if (typeof window === 'undefined') return
+  const timerEnd = snapshot.timer.endsAt ?? Infinity
+  const phaseEnd = snapshot.pomodoro.countdown.endsAt ?? Infinity
 
-  const at = Date.now()
-  const candidates: { inMs: number; kind: 'done' | 'phase' }[] = []
-
-  if (isCountdownRunning(snapshot.timer)) {
-    candidates.push({ inMs: remainingAt(snapshot.timer, at), kind: 'done' })
-  }
-  if (isCountdownRunning(snapshot.pomodoro.countdown)) {
-    candidates.push({ inMs: remainingAt(snapshot.pomodoro.countdown, at), kind: 'phase' })
-  }
-
-  if (candidates.length === 0) {
-    cancelChime()
-    return
-  }
-
-  const soonest = candidates.reduce((first, next) => (next.inMs < first.inMs ? next : first))
-  scheduleChime(soonest.inMs, soonest.kind)
+  if (phaseEnd < timerEnd) scheduleChime(phaseEnd, 'phase')
+  else if (timerEnd < Infinity) scheduleChime(timerEnd, 'done')
+  else cancelChime()
 }
 
 function finishTimer(endedAt: number, announce: boolean): void {
   if (!isCountdownFinished(snapshot.timer, endedAt)) return
-  snapshot.timer = { durationMs: snapshot.timer.durationMs, endsAt: null, remainingMs: 0 }
+  snapshot.timer = pauseCountdown(snapshot.timer, endedAt)
   noticeKey.value = 'focus.notice.timerEnded'
   if (announce) syncChime()
   persist()
 }
 
 function finishPomodoroPhase(endedAt: number, announce: boolean): void {
-  const countdown = snapshot.pomodoro.countdown
-  if (!isCountdownFinished(countdown, endedAt)) return
+  if (!isCountdownFinished(snapshot.pomodoro.countdown, endedAt)) return
 
   const wasFocus = snapshot.pomodoro.phase === 'focus'
   const autoStart = snapshot.pomodoro.autoStart
 
   // On restore, never cascade: the visitor may have been away for an hour, and
-  // banking phases they never sat through would be a lie. One transition,
-  // paused, then they decide.
-  const next = announce
-    ? completePhase(snapshot.pomodoro, snapshot.config, endedAt)
-    : { ...completePhase({ ...snapshot.pomodoro, autoStart: false }, snapshot.config, endedAt), autoStart }
-
-  snapshot.pomodoro = next
+  // counting phases they never sat through would be a lie.
+  snapshot.pomodoro = {
+    ...completePhase(
+      { ...snapshot.pomodoro, autoStart: autoStart && announce },
+      snapshot.config,
+      endedAt,
+    ),
+    autoStart,
+  }
   if (wasFocus) snapshot.daily = bumpDaily(snapshot.daily, endedAt)
 
   noticeKey.value = wasFocus ? 'focus.notice.focusEnded' : 'focus.notice.breakEnded'
@@ -148,44 +114,41 @@ function finishPomodoroPhase(endedAt: number, announce: boolean): void {
   persist()
 }
 
+function readSaved(): string | null {
+  try {
+    return window.localStorage.getItem(FOCUS_STORAGE_KEY)
+  } catch {
+    return null
+  }
+}
+
 /** Restore what the last visit left behind, including a run that expired. */
 function restore(): void {
-  if (typeof window === 'undefined') return
-
-  let raw: string | null = null
-  try {
-    raw = window.localStorage.getItem(FOCUS_STORAGE_KEY)
-  } catch {
-    raw = null
-  }
-
-  const saved = parseSnapshot(raw, Date.now())
+  const at = Date.now()
+  const saved = parseSnapshot(readSaved(), at)
   if (saved) Object.assign(snapshot, saved)
 
-  const at = Date.now()
-  // These are silent on purpose: a sound from a session abandoned hours ago is
-  // startling, and the notice already explains what happened.
-  if (isCountdownFinished(snapshot.timer, at)) finishTimer(at, false)
-  if (isCountdownFinished(snapshot.pomodoro.countdown, at)) finishPomodoroPhase(at, false)
+  // Silent: a sound from a session abandoned hours ago is startling, and the
+  // notice already explains what happened.
+  finishTimer(at, false)
+  finishPomodoroPhase(at, false)
 }
 
 function tick(): void {
   now.value = Date.now()
-  if (isCountdownFinished(snapshot.timer, now.value)) finishTimer(now.value, true)
-  if (isCountdownFinished(snapshot.pomodoro.countdown, now.value)) {
-    finishPomodoroPhase(now.value, true)
-  }
+  finishTimer(now.value, true)
+  finishPomodoroPhase(now.value, true)
 }
 
 /** Idempotent; safe to call from every mount of the page. */
 export function initFocusSession(): void {
-  if (started || typeof window === 'undefined') return
+  if (started) return
   started = true
 
   restore()
   now.value = Date.now()
 
-  // Runs for the tab's lifetime; the store is a module singleton.
+  // Runs for the tab's lifetime, like the session itself.
   window.setInterval(tick, TICK_MS)
 
   // A hidden tab is throttled; catch up the instant it is looked at again.
@@ -197,13 +160,14 @@ export function initFocusSession(): void {
   window.addEventListener('storage', (event) => {
     if (event.key !== FOCUS_STORAGE_KEY) return
     const incoming = parseSnapshot(event.newValue, Date.now())
-    if (incoming && incoming.updatedAt > snapshot.updatedAt) Object.assign(snapshot, incoming)
+    if (!incoming || incoming.updatedAt <= snapshot.updatedAt) return
+    Object.assign(snapshot, incoming)
+    // The other tab may have paused the run this one would announce.
+    syncChime()
   })
 
-  // Browsers refuse to run an AudioContext that was created before any user
-  // gesture, and a restored timer hits exactly that: it schedules its chime on
-  // a frozen clock before the visitor has touched anything. Unlocking on the
-  // first interaction rebuilds that schedule while there is still time.
+  // A restored timer is armed before the visitor has touched anything, when
+  // browsers do not allow sound yet.
   const unlock = { once: true, capture: true } as const
   window.addEventListener('pointerdown', primeChime, unlock)
   window.addEventListener('keydown', primeChime, unlock)
@@ -211,7 +175,9 @@ export function initFocusSession(): void {
   syncChime()
 }
 
+/** Save an action that may change when a run ends. */
 function commit(): void {
+  noticeKey.value = null
   persist()
   syncChime()
 }
@@ -230,17 +196,14 @@ export const focusSession = {
     persist()
   },
 
-  // ---- clock ---------------------------------------------------------------
-
   setClockPrefs(patch: Partial<ClockPrefs>): void {
     snapshot.clock = { ...snapshot.clock, ...patch }
     persist()
   },
 
-  // ---- timer ---------------------------------------------------------------
-
+  /** Always restarts: the elapsed part of the old length means nothing in the new one. */
   setTimerDuration(durationMs: number): void {
-    snapshot.timer = setCountdownDuration(snapshot.timer, durationMs, Date.now())
+    snapshot.timer = createCountdown(durationMs)
     commit()
   },
 
@@ -257,7 +220,7 @@ export const focusSession = {
   },
 
   resetTimer(): void {
-    snapshot.timer = resetCountdown(snapshot.timer)
+    snapshot.timer = createCountdown(snapshot.timer.durationMs)
     commit()
   },
 
@@ -265,16 +228,6 @@ export const focusSession = {
     snapshot.timer = nudgeCountdown(snapshot.timer, deltaMs, Date.now())
     commit()
   },
-
-  timerRemaining(): number {
-    return remainingAt(snapshot.timer, now.value)
-  },
-
-  timerProgress(): number {
-    return countdownProgress(snapshot.timer, now.value)
-  },
-
-  // ---- stopwatch -----------------------------------------------------------
 
   startWatch(): void {
     snapshot.stopwatch = startStopwatch(snapshot.stopwatch, Date.now())
@@ -292,11 +245,9 @@ export const focusSession = {
   },
 
   resetWatch(): void {
-    snapshot.stopwatch = resetStopwatch()
+    snapshot.stopwatch = createStopwatch()
     persist()
   },
-
-  // ---- pomodoro ------------------------------------------------------------
 
   startPomodoro(): void {
     requestNotifyPermission()
@@ -306,8 +257,7 @@ export const focusSession = {
 
   pausePomodoro(): void {
     snapshot.pomodoro = pausePomodoro(snapshot.pomodoro, Date.now())
-    cancelChime()
-    persist()
+    commit()
   },
 
   skipPomodoroPhase(): void {
@@ -317,21 +267,18 @@ export const focusSession = {
 
   resetPomodoroRun(): void {
     snapshot.pomodoro = resetPomodoro(snapshot.pomodoro, snapshot.config)
-    cancelChime()
-    persist()
+    commit()
   },
 
   setPomodoroConfig(patch: Partial<PomodoroConfig>): void {
     snapshot.config = clampConfig({ ...snapshot.config, ...patch })
 
-    // A phase that is not running adopts the new length immediately; a live
-    // phase keeps its deadline so the minutes already sat through are not lost.
-    if (!isCountdownRunning(snapshot.pomodoro.countdown)) {
-      const durationMs = phaseDuration(snapshot.config, snapshot.pomodoro.phase)
-      snapshot.pomodoro = {
-        ...snapshot.pomodoro,
-        countdown: { durationMs, endsAt: null, remainingMs: durationMs },
-      }
+    // A new length applies to a phase that is not running; a live one keeps its
+    // deadline, so the minutes already sat through are not lost.
+    const { countdown, phase } = snapshot.pomodoro
+    const durationMs = phaseDuration(snapshot.config, phase)
+    if (!isCountdownRunning(countdown) && countdown.durationMs !== durationMs) {
+      snapshot.pomodoro = { ...snapshot.pomodoro, countdown: createCountdown(durationMs) }
     }
     commit()
   },
@@ -341,10 +288,8 @@ export const focusSession = {
     persist()
   },
 
-  // ---- tasks ---------------------------------------------------------------
-
   addTask(title: string): void {
-    snapshot.tasks = addTask(snapshot.tasks, title, Date.now(), newId())
+    snapshot.tasks = addTask(snapshot.tasks, title, Date.now(), uuidV4())
     persist()
   },
 

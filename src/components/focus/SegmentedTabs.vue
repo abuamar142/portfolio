@@ -15,13 +15,6 @@
 </template>
 
 <script setup lang="ts">
-/**
- * Segmented control in the site's `seg` style.
- *
- * Values stay plain strings: callers own the union and validate it before use,
- * which is the same rule the `?mode=` query follows. A generic parameter here
- * would only move that check into the template layer.
- */
 defineProps<{
   options: { value: string; label: string }[]
   modelValue: string

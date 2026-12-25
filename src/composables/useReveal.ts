@@ -1,14 +1,11 @@
 import type { Directive } from 'vue'
 
 /**
- * v-reveal: motivated scroll entry only (hierarchy + storytelling order).
- * Adds `.rv` (hidden) to elements that start below the viewport, and flips
- * `.is-in` once they enter it. What is already on screen stays put: it was
+ * v-reveal: hides elements that start below the viewport (`.rv`) and shows them
+ * once they enter it (`.is-in`). What is already on screen stays put: it was
  * prerendered, so hiding it now would make it blink.
- * Transform + opacity only, never layout properties.
  * Stagger with an inline `--rv-i` index: `style="{ '--rv-i': i }"`.
- * No `window.addEventListener('scroll')`. Respects `prefers-reduced-motion`
- * through the CSS layer (elements resolve to visible instantly).
+ * The CSS handles `prefers-reduced-motion`.
  */
 export const vReveal: Directive<HTMLElement, void> = {
   mounted(el) {

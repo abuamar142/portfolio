@@ -1,5 +1,5 @@
 import { describe, expect, it, vi, afterEach, beforeEach } from 'vitest'
-import { canNotify, notifyHidden, requestNotifyPermission } from './notify'
+import { notifyHidden, requestNotifyPermission } from './notify'
 
 interface FakeNotification {
   title: string
@@ -90,11 +90,5 @@ describe('requestNotifyPermission', () => {
     const request = vi.spyOn(StubNotification, 'requestPermission')
     requestNotifyPermission()
     expect(request).not.toHaveBeenCalled()
-  })
-
-  it('reports whether a notification can be shown', () => {
-    expect(canNotify()).toBe(false)
-    permission = 'granted'
-    expect(canNotify()).toBe(true)
   })
 })

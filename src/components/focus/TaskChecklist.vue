@@ -58,7 +58,7 @@
       </li>
     </ul>
 
-    <footer v-if="doneCount > 0" class="mt-4 border-t border-base-300 pt-4">
+    <footer v-if="openCount < tasks.length" class="mt-4 border-t border-base-300 pt-4">
       <BaseButton variant="ghost" size="sm" @click="focusSession.clearDoneTasks()">
         {{ t('focus.tasks.clearDone') }}
       </BaseButton>
@@ -81,10 +81,8 @@ const draft = ref('')
 
 const tasks = computed(() => snapshot.tasks)
 const openCount = computed(() => openTaskCount(tasks.value))
-const doneCount = computed(() => tasks.value.filter((task) => task.done).length)
 
 function submit(): void {
-  if (!draft.value.trim()) return
   focusSession.addTask(draft.value)
   draft.value = ''
 }

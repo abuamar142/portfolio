@@ -46,14 +46,13 @@ import type { Skill } from '@/types/portfolio'
 const { portfolio } = usePortfolio()
 const { technologyCount } = useStats()
 
+const CATEGORIES: Skill['category'][] = ['mobile', 'web', 'backend', 'tools']
+
 const skillCategories = computed(() => {
   const all = portfolio.value?.skills || []
-  const groups: { key: Skill['category']; skills: Skill[] }[] = [
-    { key: 'mobile', skills: all.filter((s) => s.category === 'mobile').slice(0, 12) },
-    { key: 'web', skills: all.filter((s) => s.category === 'web').slice(0, 12) },
-    { key: 'backend', skills: all.filter((s) => s.category === 'backend').slice(0, 12) },
-    { key: 'tools', skills: all.filter((s) => s.category === 'tools').slice(0, 12) },
-  ]
-  return groups.filter((group) => group.skills.length > 0)
+  return CATEGORIES.map((key) => ({
+    key,
+    skills: all.filter((skill) => skill.category === key).slice(0, 12),
+  })).filter((group) => group.skills.length > 0)
 })
 </script>

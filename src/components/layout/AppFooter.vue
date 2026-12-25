@@ -5,11 +5,10 @@
       <div
         class="grid gap-6 py-8 md:grid-cols-2 md:gap-8 md:py-10 lg:grid-cols-[1.4fr_1fr_1fr_1fr] lg:gap-y-0 lg:py-12"
       >
-        <!-- Brand -->
         <div class="lg:pr-8">
           <div class="flex items-center gap-3">
             <span
-              class="flex size-8 shrink-0 items-center justify-center border border-neutral-content/25 font-mono text-[11px] font-semibold tracking-wider"
+              class="flex size-8 shrink-0 items-center justify-center border border-neutral-content/25 font-mono text-[11px] font-medium tracking-wider"
               aria-hidden="true"
             >
               {{ initials }}
@@ -21,14 +20,13 @@
           </p>
         </div>
 
-        <!-- Sections: left out on phones, where the menu lists the same links
-             and the footer used to be taller than most tool pages. -->
+        <!-- Left out on phones, where the menu lists the same links. -->
         <div class="max-md:hidden lg:border-l lg:border-neutral-content/15 lg:pl-8">
           <p class="label text-neutral-content/50">{{ $t('footer.labels.sections') }}</p>
           <ul class="mt-4 grid grid-cols-2 gap-x-4 gap-y-1">
-            <li v-for="item in sectionLinks" :key="item.hash">
+            <li v-for="item in sectionNav" :key="item.id">
               <router-link
-                :to="{ path: '/', hash: item.hash }"
+                :to="{ path: '/', hash: '#' + item.id }"
                 class="inline-flex min-h-11 items-center font-sans text-[13px] font-medium text-neutral-content/75 transition-colors hover:text-voltage-light"
               >
                 {{ $t(item.label) }}
@@ -53,7 +51,6 @@
           </ul>
         </div>
 
-        <!-- Elsewhere -->
         <div class="lg:border-l lg:border-neutral-content/15 lg:pl-8">
           <p class="label text-neutral-content/50">{{ $t('footer.labels.elsewhere') }}</p>
           <ul class="mt-1 flex flex-wrap gap-x-6 md:mt-4 md:flex-col md:gap-2.5">
@@ -71,7 +68,6 @@
           </ul>
         </div>
 
-        <!-- Contact -->
         <div class="lg:border-l lg:border-neutral-content/15 lg:pl-8">
           <p class="label text-neutral-content/50">{{ $t('footer.labels.contact') }}</p>
           <ul class="mt-1 flex flex-col md:mt-4 md:gap-2.5">
@@ -125,22 +121,12 @@ import { useI18n } from 'vue-i18n'
 import { ArrowUp, ArrowUpRight } from 'lucide-vue-next'
 import { useIdentity } from '@/composables/useIdentity'
 import { safeHref } from '@/lib/safeHref'
+import { sectionNav } from '@/lib/sectionNav'
 
 const { locale } = useI18n()
 const { identity, initials, phoneHref } = useIdentity()
 
 const year = new Date().getFullYear()
-
-/** Home-route hash targets; router-link so they work from /blogs too. */
-const sectionLinks = [
-  { hash: '#about', label: 'navigation.about' },
-  { hash: '#experiences', label: 'navigation.experience' },
-  { hash: '#projects', label: 'navigation.projects' },
-  { hash: '#skills', label: 'navigation.skills' },
-  { hash: '#education', label: 'navigation.education' },
-  { hash: '#achievements', label: 'navigation.achievements' },
-  { hash: '#contact', label: 'navigation.contact' },
-]
 
 const bio = computed(() =>
   locale.value === 'id' ? (identity.value?.bio_id ?? '') : (identity.value?.bio_en ?? ''),

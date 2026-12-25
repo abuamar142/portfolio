@@ -1,14 +1,12 @@
 import client from '@/services/client'
-import type { Link, LinkListResponse, LinkTagResponse } from '@/types/link'
-
-export type { Link, LinkListResponse, LinkTagResponse }
+import type { LinkListResponse, LinkTagResponse } from '@/types/link'
 
 export async function fetchLinks(params: {
   search?: string
   tag?: string
   page?: number
   limit?: number
-} = {}): Promise<LinkListResponse> {
+}): Promise<LinkListResponse> {
   const { data } = await client.get('/links', { params })
   return data.data
 }
@@ -23,17 +21,15 @@ export async function createLink(req: {
   title: string
   description?: string
   tags?: string[]
-}): Promise<Link> {
-  const { data } = await client.post('/links', req)
-  return data.data
+}): Promise<void> {
+  await client.post('/links', req)
 }
 
 export async function updateLink(
   id: string,
   req: { url: string; title: string; description?: string; tags?: string[] },
-): Promise<Link> {
-  const { data } = await client.put(`/links/${id}`, req)
-  return data.data
+): Promise<void> {
+  await client.put(`/links/${id}`, req)
 }
 
 export async function deleteLink(id: string): Promise<void> {

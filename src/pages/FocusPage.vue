@@ -42,10 +42,10 @@
         </p>
 
         <div class="stage-body">
-          <ClockPanel v-if="mode === 'clock'" class="stage-panel" :now="now" />
-          <TimerPanel v-else-if="mode === 'timer'" class="stage-panel" :now="now" />
-          <StopwatchPanel v-else-if="mode === 'stopwatch'" class="stage-panel" :now="now" />
-          <PomodoroPanel v-else class="stage-panel" :now="now" />
+          <ClockPanel v-if="mode === 'clock'" :now="now" />
+          <TimerPanel v-else-if="mode === 'timer'" :now="now" />
+          <StopwatchPanel v-else-if="mode === 'stopwatch'" :now="now" />
+          <PomodoroPanel v-else :now="now" />
         </div>
       </div>
 
@@ -102,10 +102,7 @@ function select(value: string): void {
   void router.replace({ query: { ...route.query, mode: next } })
 }
 
-/**
- * The tab is in the URL so a mode can be linked (`?mode=pomodoro`) and the
- * back button walks between modes. The stored mode is the fallback.
- */
+// A mode can be linked (`?mode=pomodoro`), also while this page is already open.
 watch(
   () => route.query.mode,
   (value) => {
@@ -120,38 +117,19 @@ onMounted(() => {
   if (fromQuery && fromQuery !== snapshot.mode) focusSession.setMode(fromQuery)
 })
 
-/**
- * The countdown doubles as the tab title while this page is open, so the
- * remaining time is readable from a background tab without a notification
- * permission. The base title comes from i18n rather than the DOM, so leaving
- * the countdown restores it exactly.
- *
- * Written directly instead of through a second `useHead` registration: two
- * title entries would both claim the tag, and `usePageSeo` owns the head for
- * this page already.
- */
+// The tab title shows the time left. Written directly: going through
+// `usePageSeo` would rewrite og:title and the og:image URL every second.
 watchEffect(() => {
   if (typeof document === 'undefined') return
 
-  const base = t('head.focus.title')
-  const at = now.value
-  const running = !at
-    ? null
-    : isCountdownRunning(snapshot.timer)
-      ? remainingAt(snapshot.timer, at)
-      : isCountdownRunning(snapshot.pomodoro.countdown)
-        ? remainingAt(snapshot.pomodoro.countdown, at)
-        : null
-
-  document.title = running === null ? base : `${formatDuration(running)} · ${base}`
+  // Same suffix as the titleTemplate in App.vue.
+  const base = `${t('head.focus.title')} | Abu Amar`
+  const running = [snapshot.timer, snapshot.pomodoro.countdown].find(isCountdownRunning)
+  document.title = running
+    ? `${formatDuration(remainingAt(running, now.value))} · ${base}`
+    : base
 })
 
-/**
- * A run that ends while the tab is in the background gets a system
- * notification; the in-page banner covers every other case, so this stays
- * silent when the page is in front. The text is the same key the banner uses,
- * which keeps the two from drifting apart.
- */
 watch(noticeKey, (key) => {
   if (key) notifyHidden(t('focus.title'), t(key))
 })
@@ -172,56 +150,27 @@ usePageSeo({
   min-height: 0;
 }
 
-/**
- * The panel owns the rest of the stage. `flex: 1` is inert in the normal page
- * flow (the stage is only as tall as its content) and becomes the thing that
- * removes the empty band under the timer once the stage is the viewport.
- */
-.stage-panel {
-  flex: 1;
-  min-height: 0;
-}
-
-/**
- * In-page the body is just a transparent wrapper: each tab keeps its natural
- * height, which is what the page's own rhythm expects.
- */
 .stage-body {
   display: flex;
   flex-direction: column;
   min-height: 0;
 }
 
-/**
- * In fullscreen the body is the one thing with a height, so switching tabs
- * cannot resize the block. Measured before this existed: clock 337px, timer
- * 641px, stopwatch 469px, pomodoro 564px — the whole column jumped on every tab
- * change. Panels now centre inside a fixed box instead.
- *
- * `flex: 1 0 auto` and no `overflow` of its own: when a panel is taller than
- * the screen the body grows to the content and the stage scrolls once. Letting
- * both scroll produced nested scrollbars, and centring inside a scroller that
- * is also clipped is what made the earlier layout drift.
- */
+/* In fullscreen the body fills the screen, so the block does not jump between
+   tabs. It grows with a taller panel and only the stage scrolls. */
 .stage:fullscreen .stage-body,
 .stage.is-fallback .stage-body {
   flex: 1 0 auto;
   justify-content: safe center;
 }
 
-.stage:fullscreen .stage-body > .stage-panel,
-.stage.is-fallback .stage-body > .stage-panel {
-  flex: 0 0 auto;
-}
-
-/* Native fullscreen: the browser already sized the element to the screen. */
 .stage:fullscreen {
   padding: 1.5rem;
   background: var(--color-base-100);
   overflow-y: auto;
 }
 
-/* CSS takeover for browsers without the API: cover the page chrome. */
+/* Browsers without the fullscreen API: cover the page instead. */
 .stage.is-fallback {
   position: fixed;
   inset: 0;
@@ -232,13 +181,6 @@ usePageSeo({
   overflow-y: auto;
 }
 
-/**
- * Both fullscreen paths lay out one centred column.
- *
- * The body below is `flex: 1`, so it absorbs every pixel the header does not
- * use: the column always spans the screen and only `align-items` still has
- * work to do.
- */
 .stage:fullscreen,
 .stage.is-fallback {
   align-items: center;

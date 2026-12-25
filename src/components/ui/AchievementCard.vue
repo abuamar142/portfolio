@@ -12,8 +12,6 @@
         {{ achievement.organizer }}
       </p>
 
-      <!-- A contribution explains what was shipped, so it keeps its links, the
-           author's line breaks, and more room than a certificate line. -->
       <template v-if="contribution">
         <ExpandableText
           v-if="contribution.segments.length"
@@ -96,19 +94,11 @@ import { safeHref } from '@/lib/safeHref'
 import BaseButton from '@/components/ui/BaseButton.vue'
 import ExpandableText from '@/components/ui/ExpandableText.vue'
 
-interface Props {
-  achievement: Achievement
-}
-
-const props = defineProps<Props>()
+const props = defineProps<{ achievement: Achievement }>()
 
 const { locale } = useI18n()
 
-/**
- * Descriptions are plain text, but a contribution is only useful when its PR
- * and release can be opened. Splitting into segments keeps v-html out of the
- * picture; the anchor href still goes through safeHref.
- */
+// Text segments instead of v-html: the description is not trusted markup.
 const contribution = computed(() => {
   if (props.achievement.type !== 'contribution') return null
   const { prose, links } = splitContributionLinks(props.achievement.description ?? '')
@@ -116,15 +106,14 @@ const contribution = computed(() => {
 })
 
 const formatDate = (dateString: string) => {
-  try {
-    const date = new Date(dateString)
-    const dateLocale = locale.value === 'en' ? 'en-US' : 'id-ID'
-    // Dates are stored without a time. In local time the first of a month would
-    // read as the month before it anywhere west of UTC.
-    return date.toLocaleDateString(dateLocale, { year: 'numeric', month: 'long', timeZone: 'UTC' })
-  } catch {
-    return dateString
-  }
+  const dateLocale = locale.value === 'en' ? 'en-US' : 'id-ID'
+  // Dates are stored without a time. In local time the first of a month would
+  // read as the month before it anywhere west of UTC.
+  return new Date(dateString).toLocaleDateString(dateLocale, {
+    year: 'numeric',
+    month: 'long',
+    timeZone: 'UTC',
+  })
 }
 
 const openEvidence = () => {

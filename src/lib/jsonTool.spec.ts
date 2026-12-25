@@ -1,14 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { formatJson } from '@/lib/jsonTool'
 
-/**
- * The formatter re-emits raw tokens instead of round-tripping through
- * `JSON.parse`/`JSON.stringify`, so the cases worth pinning are the ones where
- * the obvious implementation is lossy or lies about the input: numbers wider
- * than a double, key order, escape text, and the position of the first
- * structural error.
- */
-
 function output(text: string, opts?: Parameters<typeof formatJson>[1]): string {
   const result = formatJson(text, opts)
   if (!result.ok) throw new Error(`expected valid JSON, got: ${result.error.message}`)
@@ -33,11 +25,6 @@ describe('formatJson', () => {
       ['{', '    "a": {', '        "b": 1', '    }', '}'].join('\n'),
     )
     expect(output('{"a":1}', { indent: 'tab' })).toBe(['{', '\t"a": 1', '}'].join('\n'))
-  })
-
-  it('clamps a nonsense indent width instead of looping on it', () => {
-    expect(output('{"a":1}', { indent: 0 })).toBe(['{', ' "a": 1', '}'].join('\n'))
-    expect(output('{"a":1}', { indent: 99 })).toBe(['{', `${' '.repeat(8)}"a": 1`, '}'].join('\n'))
   })
 
   it('minifies without touching token text', () => {
@@ -98,6 +85,10 @@ describe('formatJson', () => {
       expect(error.message).toBe('Trailing comma before "}"')
       expect(error.line).toBe(3)
       expect(error.column).toBe(1)
+    })
+
+    it('names an emoji whole, not half of its surrogate pair', () => {
+      expect(errorOf('[😀]').message).toBe('Unexpected character "😀": expected a value')
     })
 
     it('rejects comments', () => {

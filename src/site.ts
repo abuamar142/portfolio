@@ -1,4 +1,3 @@
-// Single source of the production origin — canonical, og:url, JSON-LD and the
-// sitemap hostname (vite.config) must never drift apart.
+/** The production origin, used for canonical URLs, Open Graph tags and JSON-LD. */
 export const SITE_URL = 'https://abuamar.online'
 export const FILES_URL = 'https://files.abuamar.online'

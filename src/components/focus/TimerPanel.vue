@@ -10,10 +10,10 @@
 
       <div class="grid w-full max-w-xs grid-cols-2 gap-3 sm:flex sm:max-w-none sm:justify-center">
         <BaseButton @click="toggle">{{ running ? t('focus.common.pause') : t('focus.common.start') }}</BaseButton>
-        <BaseButton variant="outline" @click="nudge(-60_000)">
+        <BaseButton variant="outline" @click="focusSession.nudgeTimer(-60_000)">
           {{ t('focus.timer.minusMinute') }}
         </BaseButton>
-        <BaseButton variant="outline" @click="nudge(60_000)">
+        <BaseButton variant="outline" @click="focusSession.nudgeTimer(60_000)">
           {{ t('focus.timer.plusMinute') }}
         </BaseButton>
         <BaseButton variant="ghost" @click="focusSession.resetTimer()">
@@ -81,11 +81,9 @@ const custom = ref('')
 const customError = ref('')
 
 const running = computed(() => isCountdownRunning(snapshot.timer))
-const remaining = computed(() => (props.now ? remainingAt(snapshot.timer, props.now) : snapshot.timer.remainingMs))
 const finished = computed(() => !running.value && snapshot.timer.remainingMs === 0)
-const progress = computed(() => (props.now ? countdownProgress(snapshot.timer, props.now) : 0))
-
-const display = computed(() => (props.now ? formatDuration(remaining.value) : formatDuration(snapshot.timer.durationMs)))
+const progress = computed(() => countdownProgress(snapshot.timer, props.now))
+const display = computed(() => formatDuration(remainingAt(snapshot.timer, props.now)))
 
 const activePreset = computed(() => {
   const minutes = snapshot.timer.durationMs / 60_000
@@ -108,10 +106,6 @@ const statusLabel = computed(() => {
 function toggle(): void {
   if (running.value) focusSession.pauseTimer()
   else focusSession.startTimer()
-}
-
-function nudge(deltaMs: number): void {
-  focusSession.nudgeTimer(deltaMs)
 }
 
 function applyCustom(): void {

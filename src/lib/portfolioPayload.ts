@@ -22,10 +22,7 @@ function unwrap(body: unknown, source: string): Record<string, unknown> {
   return body.data as Record<string, unknown>
 }
 
-/**
- * The profile keeps the camelCase keys (personalInfo, githubUrl) of the CMS it
- * replaced. Achievements are not part of it; they have their own endpoint.
- */
+/** Achievements are not part of the profile; they have their own endpoint. */
 export function parseProfile(body: unknown): Omit<Portfolio, 'achievements'> {
   const data = unwrap(body, 'the profile API') as Partial<Portfolio>
 

@@ -1,6 +1,6 @@
 <template>
   <div class="w-full max-w-md">
-    <label :for="inputId" class="sr-only">{{ placeholder || $t('search.placeholder') }}</label>
+    <label :for="inputId" class="sr-only">{{ placeholder }}</label>
 
     <div class="relative">
       <!-- z-1: daisyUI positions .input, so it would paint over the icon. -->
@@ -39,13 +39,11 @@
 import { useId } from 'vue'
 import { Search as SearchIcon, X } from 'lucide-vue-next'
 
-interface Props {
+defineProps<{
   modelValue: string
-  placeholder?: string
+  placeholder: string
   resultsCount?: number
-}
-
-defineProps<Props>()
+}>()
 defineEmits<{ 'update:modelValue': [value: string] }>()
 
 const inputId = `search-${useId()}`

@@ -86,14 +86,13 @@ const unit = ref<TimestampUnit>('auto')
 const error = ref('')
 const parts = ref<DateTimeParts | null>(null)
 
-const units = computed<{ value: TimestampUnit; label: string }[]>(() => [
+const units: { value: TimestampUnit; label: string }[] = [
   { value: 'auto', label: 'timestampTool.unitAuto' },
   { value: 'seconds', label: 'timestampTool.unitSeconds' },
   { value: 'milliseconds', label: 'timestampTool.unitMs' },
-])
+]
 
-// The unit actually used, kept from the parse instead of re-deriving it on
-// every render.
+/** The unit `auto` resolved to. */
 const resolvedUnit = ref<'seconds' | 'milliseconds'>('seconds')
 const unitLabel = computed(() =>
   resolvedUnit.value === 'seconds' ? 'timestampTool.unitSeconds' : 'timestampTool.unitMs',

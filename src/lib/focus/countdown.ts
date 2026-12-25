@@ -1,14 +1,7 @@
 /**
- * A countdown whose truth is a wall-clock deadline, not a tick counter.
- *
- * Decrementing `remaining` on every `setInterval` looks right and is wrong:
- * browsers throttle hidden tabs to roughly one tick per minute, a sleeping
- * laptop stops the interval entirely, and any drift accumulates for the whole
- * run. Storing `endsAt` means every question — how long is left, did it finish
- * while I was away — is answered by subtracting from the current time.
- *
- * The struct is plain data so it survives JSON persistence and can be compared
- * in tests; `now` is always injected for the same reason.
+ * A countdown whose truth is a wall-clock deadline, not a tick counter: hidden
+ * tabs throttle intervals and a sleeping laptop stops them, so counting ticks
+ * would drift.
  */
 
 export interface Countdown {
@@ -40,18 +33,11 @@ export function isCountdownFinished(countdown: Countdown, now: number): boolean 
   return countdown.endsAt !== null && remainingAt(countdown, now) === 0
 }
 
-/**
- * Start, or restart when the previous run already finished — pressing start on
- * `00:00` means "go again", which is what every timer does.
- */
+/** Start, or restart at full length when the previous run already finished. */
 export function startCountdown(countdown: Countdown, now: number): Countdown {
-  const remaining = remainingAt(countdown, now)
-  if (remaining <= 0) {
-    // Restart: a finished run begins again at its full length and is running.
-    const durationMs = countdown.durationMs
-    return { durationMs, endsAt: now + durationMs, remainingMs: durationMs }
-  }
-  return { durationMs: countdown.durationMs, endsAt: now + remaining, remainingMs: remaining }
+  const { durationMs } = countdown
+  const remainingMs = remainingAt(countdown, now) || durationMs
+  return { durationMs, endsAt: now + remainingMs, remainingMs }
 }
 
 export function pauseCountdown(countdown: Countdown, now: number): Countdown {
@@ -63,29 +49,9 @@ export function pauseCountdown(countdown: Countdown, now: number): Countdown {
   }
 }
 
-export function resetCountdown(countdown: Countdown, durationMs = countdown.durationMs): Countdown {
-  return createCountdown(durationMs)
-}
-
 /**
- * Change the length. Always restarts: a half-run five-minute timer resized to
- * twenty-five cannot keep its elapsed portion meaningfully.
- */
-export function setCountdownDuration(
-  countdown: Countdown,
-  durationMs: number,
-  _now: number,
-): Countdown {
-  void _now
-  return createCountdown(durationMs)
-}
-
-/**
- * Add or remove time mid-run (`+1 menit` / `-1 menit`).
- *
- * The duration grows with the new remaining time so the ring stays a truthful
- * fraction: adding a minute to a running timer would otherwise push progress
- * past 1 and draw a full circle for the rest of the run.
+ * Add or remove time mid-run. The duration grows with the remaining time, or
+ * the ring would draw more than a full circle.
  */
 export function nudgeCountdown(countdown: Countdown, deltaMs: number, now: number): Countdown {
   const remaining = remainingAt(countdown, now) + deltaMs
@@ -93,15 +59,14 @@ export function nudgeCountdown(countdown: Countdown, deltaMs: number, now: numbe
     return { durationMs: countdown.durationMs, endsAt: null, remainingMs: 0 }
   }
 
-  const durationMs = Math.max(countdown.durationMs, remaining)
   return {
-    durationMs,
+    durationMs: Math.max(countdown.durationMs, remaining),
     endsAt: countdown.endsAt === null ? null : now + remaining,
     remainingMs: remaining,
   }
 }
 
-/** Elapsed fraction, 0..1 — what the progress ring draws. */
+/** Elapsed fraction, 0..1. */
 export function countdownProgress(countdown: Countdown, now: number): number {
   if (countdown.durationMs <= 0) return 1
   const elapsed = 1 - remainingAt(countdown, now) / countdown.durationMs

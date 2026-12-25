@@ -1,9 +1,7 @@
 import { ref, onMounted } from 'vue'
 import { crossfade } from '@/motion/viewTransition'
 
-const isClient = typeof window !== 'undefined'
-
-export type ThemeMode = 'light' | 'dark' | 'system'
+type ThemeMode = 'light' | 'dark' | 'system'
 
 const STORAGE_KEY = 'portfolio-theme'
 const VALID_MODES: ThemeMode[] = ['light', 'dark', 'system']
@@ -11,21 +9,22 @@ const DARK_ATTR = 'portfolio-dark'
 const LIGHT_BG = '#f3f4ef'
 const DARK_BG = '#14161a'
 
-/** Shared across every component that mounts a toggle (module singleton). */
+/** Shared by every component that shows or follows the theme. */
 const mode = ref<ThemeMode>('system')
+/** The theme on screen, with `system` resolved. */
+const isDark = ref(false)
 let watching = false
 
-function isDark(): boolean {
+function resolveDark(): boolean {
   return (
     mode.value === 'dark' ||
     (mode.value === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches)
   )
 }
 
-/** Paint resolved theme: <html data-theme>, color-scheme, prep bg var, metas. */
 function apply(): void {
-  if (!isClient) return
-  const dark = isDark()
+  const dark = resolveDark()
+  isDark.value = dark
   const root = document.documentElement
   if (dark) root.setAttribute('data-theme', DARK_ATTR)
   else root.removeAttribute('data-theme')
@@ -39,25 +38,22 @@ function apply(): void {
     ?.setAttribute('content', dark ? DARK_BG : LIGHT_BG)
 }
 
-/** Persist and apply one explicit mode. */
 function set(next: ThemeMode): void {
-  const wasDark = isDark()
   mode.value = next
   try {
     localStorage.setItem(STORAGE_KEY, next)
   } catch {}
-  if (isDark() === wasDark) apply()
+  if (resolveDark() === isDark.value) apply()
   else crossfade(apply)
 }
 
-/** Cycle system -> light -> dark -> system, persisting the choice. */
+/** system -> light -> dark -> system */
 function cycle(): void {
   set(mode.value === 'system' ? 'light' : mode.value === 'light' ? 'dark' : 'system')
 }
 
 export function useTheme() {
-  // Storage is read after mount (not at setup) so server-rendered markup
-  // hydrates cleanly — same pattern as LanguageDropdown.
+  // Storage is read after mount, not at setup, so prerendered markup hydrates.
   onMounted(() => {
     if (!watching) {
       try {
@@ -72,5 +68,5 @@ export function useTheme() {
     apply()
   })
 
-  return { mode, cycle, set }
+  return { mode, isDark, cycle, set }
 }

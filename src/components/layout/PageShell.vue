@@ -15,10 +15,5 @@
 <script setup lang="ts">
 import SectionHeader from '@/components/ui/SectionHeader.vue'
 
-/**
- * The standard page frame: page-top section, the shared wrap column, and the
- * page's single h1 header. The default slot is the page body and may include
- * teleported modals — template position has no effect on them once mounted.
- */
 defineProps<{ id?: string; title: string; lead?: string }>()
 </script>

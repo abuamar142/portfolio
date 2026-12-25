@@ -1,7 +1,5 @@
 <template>
   <PageShell id="links" :title="$t('links.title')" :lead="$t('links.dek')">
-
-      <!-- Search + actions -->
       <div class="mb-8 flex flex-wrap items-center gap-x-3 gap-y-4">
         <div class="min-w-0 flex-1 basis-56">
           <SearchInput
@@ -18,33 +16,28 @@
         </div>
       </div>
 
-      <!-- Tags -->
       <div class="mb-8 flex flex-wrap items-center gap-2 border-t border-hairline-light pt-4">
         <TagFilter
           v-model="selectedTag"
           :tags="tags"
           :all-label="$t('links.all')"
-          @update:model-value="onTagChange"
+          @update:model-value="restart"
         />
       </div>
 
-      <!-- Loading -->
       <LoadingBlock v-if="loading" />
 
-      <!-- Error: a failed fetch must not masquerade as "no links yet". -->
       <ErrorState
         v-else-if="error"
         variant="inline"
         class="mt-2"
         :message="$t('links.loadFailed')"
-        @retry="fetchLinksData"
       >
         <BaseButton class="mt-6" variant="outline" size="sm" @click="fetchLinksData">
           {{ $t('errors.retry') }}
         </BaseButton>
       </ErrorState>
 
-      <!-- Empty -->
       <EmptyState
         v-else-if="links.length === 0"
         :icon="Link2"
@@ -57,9 +50,8 @@
         >{{ $t('links.addLink') }}</button>
       </EmptyState>
 
-      <!-- Grid: base grid-cols-1 clamps the track to minmax(0,1fr) — without
-           it the sub-sm implicit auto track takes the card's max-content and
-           overflows the page horizontally on phones. -->
+      <!-- grid-cols-1 clamps the track; the implicit one would take the card's
+           max-content and overflow the page on phones. -->
       <div v-else class="grid gap-4 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3">
         <div
           v-for="(link, index) in links"
@@ -69,7 +61,7 @@
         >
           <div class="flex items-start justify-between gap-3">
             <a
-              :href="link.url"
+              :href="safeHref(link.url)"
               target="_blank"
               rel="noopener noreferrer"
               class="min-w-0 flex-1"
@@ -91,7 +83,7 @@
             <button @click="openEdit(link)" class="btn btn-sm btn-ghost">
               {{ $t('links.edit') }}
             </button>
-            <button @click="confirmDelete(link)" class="btn btn-sm btn-ghost text-error">
+            <button @click="pendingDelete = link" class="btn btn-sm btn-ghost text-error">
               {{ $t('links.delete') }}
             </button>
           </div>
@@ -139,12 +131,9 @@ import { Link2, ExternalLink, Plus } from 'lucide-vue-next'
 import { useAuth } from '@/composables/useAuth'
 import TagFilter from '@/components/TagFilter.vue'
 import { useToast } from '@/composables/useToast'
-import {
-  fetchLinks,
-  fetchLinkTags,
-  deleteLink,
-} from '@/services/link'
-import type { Link, LinkTagResponse } from '@/services/link'
+import { safeHref } from '@/lib/safeHref'
+import { fetchLinks, fetchLinkTags, deleteLink } from '@/services/link'
+import type { Link, LinkTagResponse } from '@/types/link'
 import AuthControls from '@/components/AuthControls.vue'
 import PageShell from '@/components/layout/PageShell.vue'
 import SearchInput from '@/components/ui/SearchInput.vue'
@@ -170,7 +159,6 @@ const toast = useToast()
 
 const tags = ref<LinkTagResponse[]>([])
 
-// Shared list machinery — see useCrudList for the contract every list page uses.
 const {
   items: links,
   loading,
@@ -181,19 +169,14 @@ const {
   page,
   fetchItems: fetchLinksData,
   debouncedFetch,
-  onTagChange,
+  restart,
   prevPage,
   nextPage,
 } = useCrudList<Link>({
   limit: 30,
   fetch: async (params) => {
-    const result = await fetchLinks({
-      search: params.search,
-      tag: params.tag,
-      page: params.page,
-      limit: params.limit,
-    })
-    return { items: result.links || [], total: result.total || 0 }
+    const { links, total } = await fetchLinks(params)
+    return { items: links || [], total }
   },
 })
 
@@ -212,7 +195,8 @@ const editingLink = ref<Link | null>(null)
 
 function displayUrl(url: string) {
   try {
-    return new URL(url).hostname + new URL(url).pathname.replace(/\/$/, '')
+    const { hostname, pathname } = new URL(url)
+    return hostname + pathname.replace(/\/$/, '')
   } catch {
     return url
   }
@@ -240,18 +224,14 @@ function closeModal() {
 }
 
 function onSaved() {
-  fetchLinksData()
-  loadTags()
+  // A new link is first in the list, so show it from page 1.
+  if (editingLink.value) void fetchLinksData()
+  else restart()
+  void loadTags()
 }
 
-
-// Themed confirmation instead of window.confirm().
 const pendingDelete = ref<Link | null>(null)
 const deleting = ref(false)
-
-function confirmDelete(link: Link) {
-  pendingDelete.value = link
-}
 
 async function runDelete() {
   const link = pendingDelete.value
@@ -270,7 +250,5 @@ async function runDelete() {
   }
 }
 
-onMounted(() => {
-  loadTags()
-})
+onMounted(loadTags)
 </script>

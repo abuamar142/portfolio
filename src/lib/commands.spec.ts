@@ -1,12 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { COMMANDS, commandText, isCommandQuery, matchCommands } from '@/lib/commands'
-
-/**
- * Command mode is a mode switch, not a ranking: the only behaviours worth
- * pinning are what turns it on, what it strips, and that matching is by prefix
- * rather than substring (so `>da` finds Dark and does not drag in everything
- * containing "da").
- */
+import { commandText, isCommandQuery, matchCommands } from '@/lib/commands'
 
 describe('isCommandQuery', () => {
   it('activates only on a leading >', () => {
@@ -29,7 +22,13 @@ describe('commandText', () => {
 
 describe('matchCommands', () => {
   it('lists every command for a bare >', () => {
-    expect(matchCommands('')).toHaveLength(COMMANDS.length)
+    expect(matchCommands('').map((c) => c.id)).toEqual([
+      'theme-dark',
+      'theme-light',
+      'theme-system',
+      'lang-id',
+      'lang-en',
+    ])
   })
 
   it('matches by keyword prefix', () => {
@@ -56,14 +55,5 @@ describe('matchCommands', () => {
 
   it('returns nothing for text no command starts with', () => {
     expect(matchCommands('qqq')).toEqual([])
-  })
-
-  it('keeps every id unique and every keyword non-empty', () => {
-    const ids = COMMANDS.map((command) => command.id)
-    expect(new Set(ids).size).toBe(ids.length)
-    for (const command of COMMANDS) {
-      expect(command.keywords.length).toBeGreaterThan(0)
-      for (const keyword of command.keywords) expect(keyword.trim()).not.toBe('')
-    }
   })
 })

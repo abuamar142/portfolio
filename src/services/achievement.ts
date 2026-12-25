@@ -53,6 +53,5 @@ export async function deleteAchievementFile(id: string): Promise<Achievement> {
 }
 
 export function achievementEvidenceUrl(a: Achievement): string | null {
-  if (a.file_key) return `${FILES_URL}/${a.file_key}`
-  return null
+  return a.file_key ? `${FILES_URL}/${a.file_key}` : null
 }

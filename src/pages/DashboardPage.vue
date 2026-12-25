@@ -1,14 +1,11 @@
 <template>
   <PageShell id="dashboard" :title="$t('dashboard.title')" :lead="$t('dashboard.dek')">
-
-      <!-- Gate: belum masuk -->
       <div v-if="!isAuthenticated" class="panel mt-8 p-8 text-center">
         <p class="display-2 mb-2">{{ $t('dashboard.gateLogin') }}</p>
         <p class="text-ink-3 mb-4">{{ $t('dashboard.gateLoginDek') }}</p>
         <button class="btn btn-primary" @click="openAuth()">{{ $t('auth.signIn') }}</button>
       </div>
 
-      <!-- Gate: masuk, tapi bukan akun owner -->
       <div v-else-if="!isOwner" class="panel mt-8 p-8 text-center" role="alert">
         <p class="display-2 mb-2">{{ $t('dashboard.denied') }}</p>
         <p class="text-ink-3">{{ $t('dashboard.deniedDek') }}</p>
@@ -17,13 +14,11 @@
       <template v-else>
         <LoadingBlock v-if="loading" />
 
-        <!-- Error: never show zeroed stats as if they were real. -->
         <ErrorState
           v-else-if="loadError"
           variant="inline"
           class="mt-8"
           :message="$t('dashboard.loadFailed')"
-          @retry="loadAll"
         >
           <BaseButton class="mt-6" variant="outline" size="sm" @click="loadAll">
             {{ $t('errors.retry') }}
@@ -31,7 +26,6 @@
         </ErrorState>
 
         <template v-else>
-          <!-- Stats -->
           <div class="mt-8 grid grid-cols-2 gap-4 sm:grid-cols-4">
             <div class="panel p-6">
               <p class="label">{{ $t('quotes.title') }}</p>
@@ -51,10 +45,9 @@
             </div>
           </div>
 
-          <!-- Quotes -->
           <div class="mt-10 mb-4 flex items-center justify-between">
             <h2 class="display-2">{{ $t('quotes.title') }}</h2>
-            <button class="btn btn-primary btn-sm" @click="addQuote">
+            <button class="btn btn-primary btn-sm" @click="showQuoteCreate = true">
               <Plus :size="16" /> {{ $t('quotes.addQuote') }}
             </button>
           </div>
@@ -78,7 +71,6 @@
             <p v-if="!recentQuotes.length" class="p-4 text-ink-4 text-sm">{{ $t('dashboard.empty') }}</p>
           </div>
 
-          <!-- Links -->
           <div class="mt-10 mb-4 flex items-center justify-between">
             <h2 class="display-2">{{ $t('links.title') }}</h2>
             <button class="btn btn-primary btn-sm" @click="addLink">
@@ -103,7 +95,6 @@
             <p v-if="!recentLinks.length" class="p-4 text-ink-4 text-sm">{{ $t('dashboard.empty') }}</p>
           </div>
 
-          <!-- Snippets -->
           <div class="mt-10 mb-4 flex items-center justify-between">
             <h2 class="display-2">{{ $t('snippets.title') }}</h2>
             <button class="btn btn-primary btn-sm" @click="addSnippet">
@@ -128,7 +119,6 @@
             <p v-if="!recentSnippets.length" class="p-4 text-ink-4 text-sm">{{ $t('dashboard.empty') }}</p>
           </div>
 
-          <!-- Achievements -->
           <div class="mt-10 mb-4 flex items-center justify-between">
             <h2 class="display-2">{{ $t('dashboard.achievements.title') }}</h2>
             <button class="btn btn-primary btn-sm" @click="addAchievement">
@@ -161,7 +151,6 @@
             <p v-if="!recentAchievements.length" class="p-4 text-ink-4 text-sm">{{ $t('dashboard.empty') }}</p>
           </div>
 
-          <!-- Feedback -->
           <div class="mt-10 mb-4 flex items-center justify-between">
             <h2 class="display-2">{{ $t('feedback.title') }}</h2>
           </div>
@@ -218,38 +207,39 @@
               <p v-if="!feedbackItems.length" class="p-4 text-ink-4 text-sm">{{ $t('feedback.empty') }}</p>
             </template>
           </div>
-
-          <!-- Editors -->
-          <EditQuoteModal
-            :show="showQuoteEdit"
-            :quote="editingQuote"
-            @close="showQuoteEdit = false"
-            @updated="loadAll"
-          />
-          <LinkModal
-            :show="showLinkEdit"
-            :link="editingLink"
-            @close="showLinkEdit = false"
-            @saved="loadAll"
-          />
-          <SnippetFormModal
-            :show="showSnippetEdit"
-            :snippet="editingSnippet"
-            @close="showSnippetEdit = false"
-            @saved="loadAll"
-          />
-          <CreateQuoteModal
-            :show="showQuoteCreate"
-            @close="showQuoteCreate = false"
-            @created="loadAll"
-          />
-          <AchievementFormModal
-            :show="showAchievementEdit"
-            :achievement="editingAchievement"
-            @close="showAchievementEdit = false"
-            @saved="loadAll"
-          />
         </template>
+
+        <!-- Outside the loading branches: a save reloads the page data, and an
+             editor that is still open must keep its form. -->
+        <QuoteFormModal
+          :show="showQuoteCreate"
+          @close="showQuoteCreate = false"
+          @saved="loadAll"
+        />
+        <QuoteFormModal
+          :show="showQuoteEdit"
+          :quote="editingQuote"
+          @close="showQuoteEdit = false"
+          @saved="loadAll"
+        />
+        <LinkModal
+          :show="showLinkEdit"
+          :link="editingLink"
+          @close="showLinkEdit = false"
+          @saved="loadAll"
+        />
+        <SnippetFormModal
+          :show="showSnippetEdit"
+          :snippet="editingSnippet"
+          @close="showSnippetEdit = false"
+          @saved="loadAll"
+        />
+        <AchievementFormModal
+          :show="showAchievementEdit"
+          :achievement="editingAchievement"
+          @close="showAchievementEdit = false"
+          @saved="loadAll"
+        />
       </template>
     <ConfirmModal
       :open="!!pendingDelete"
@@ -274,10 +264,9 @@ import { safeHref } from '@/lib/safeHref'
 import ErrorState from '@/components/ui/ErrorState.vue'
 import BaseButton from '@/components/ui/BaseButton.vue'
 import ConfirmModal from '@/components/ui/ConfirmModal.vue'
-import EditQuoteModal from '@/components/EditQuoteModal.vue'
+import QuoteFormModal from '@/components/QuoteFormModal.vue'
 import LinkModal from '@/components/LinkModal.vue'
 import SnippetFormModal from '@/components/SnippetFormModal.vue'
-import CreateQuoteModal from '@/components/CreateQuoteModal.vue'
 import AchievementFormModal from '@/components/AchievementFormModal.vue'
 import { fetchQuotes, deleteQuote } from '@/services/quote'
 import { fetchLinks, deleteLink } from '@/services/link'
@@ -285,14 +274,13 @@ import { fetchSnippets, deleteSnippet } from '@/services/snippet'
 import { fetchFeedback, updateFeedbackStatus, deleteFeedback } from '@/services/feedback'
 import { fetchAchievements, deleteAchievement } from '@/services/achievement'
 import type { Quote } from '@/types/quote'
-import type { Link } from '@/services/link'
+import type { Link } from '@/types/link'
 import type { Snippet } from '@/types/snippet'
 import type { Feedback } from '@/types/feedback'
 import type { Achievement } from '@/types/portfolio'
 import { formatDateShort } from '@/lib/formatDate'
 
-// Owner-only studio. The write APIs already enforce OWNER_USER_ID server-side;
-// this email check only decides what the UI shows.
+// Only decides what the UI shows: the write APIs check the owner themselves.
 const OWNER_EMAIL = 'abuamar.albadawi@gmail.com'
 
 const { t, locale } = useI18n()
@@ -337,18 +325,14 @@ async function loadAll() {
     linkTotal.value = l.total || 0
     snippetTotal.value = s.total || 0
     achievementTotal.value = achs.length
-    // Quotes are served shuffled (ORDER BY random) for the public page;
-    // fetch a wide page and sort here so "recent" is actually newest-first.
+    // The API serves quotes in random order, so sort a wide page here. Links and
+    // snippets already come newest first.
     recentQuotes.value = (q.quotes || [])
-      .slice()
       .sort((a, b) => (a.created_at < b.created_at ? 1 : -1))
       .slice(0, 5)
-    // Links and snippets are already created_at DESC from the API.
     recentLinks.value = l.links || []
     recentSnippets.value = s.snippets || []
-    // Achievements: sort by date descending, then by order_index ascending.
     recentAchievements.value = achs
-      .slice()
       .sort((a, b) => (b.date > a.date ? 1 : b.date < a.date ? -1 : a.order_index - b.order_index))
       .slice(0, 10)
   } catch {
@@ -357,8 +341,7 @@ async function loadAll() {
   } finally {
     loading.value = false
   }
-  // Fetch feedback separately — it's read-only, failures shouldn't block the
-  // rest of the dashboard.
+  // Separate, so a feedback failure does not block the rest of the dashboard.
   try {
     const fb = await fetchFeedback()
     feedbackItems.value = fb.feedback || []
@@ -371,6 +354,7 @@ async function loadAll() {
 
 watch(isOwner, (v) => { if (v) loadAll() }, { immediate: true })
 
+const showQuoteCreate = ref(false)
 const showQuoteEdit = ref(false)
 const editingQuote = ref<Quote | null>(null)
 function editQuote(q: Quote) {
@@ -399,15 +383,7 @@ function editAchievement(a: Achievement) {
   showAchievementEdit.value = true
 }
 
-// ── Create (per-section "Tambah" buttons) ──
-// Link and snippet modals double as their editors: a null target means
-// create mode (their watch resets the form on open).
-const showQuoteCreate = ref(false)
-
-function addQuote() {
-  showQuoteCreate.value = true
-}
-
+// These modals create when they have no item to edit.
 function addLink() {
   editingLink.value = null
   showLinkEdit.value = true
@@ -423,20 +399,17 @@ function addAchievement() {
   showAchievementEdit.value = true
 }
 
-// Themed confirmation instead of window.confirm() (blocks the main thread,
-// unstyled, and cannot show the delete in flight). One dialog serves all five
-// resources: the pending item carries its own action.
+// One dialog confirms every delete: the pending item carries its own action.
 type PendingDelete = {
   title: string
+  deleted: string
+  failed: string
   run: () => Promise<void>
+  refresh?: () => void
 }
 
 const pendingDelete = ref<PendingDelete | null>(null)
 const deleting = ref(false)
-
-function askDelete(title: string, run: () => Promise<void>) {
-  pendingDelete.value = { title, run }
-}
 
 async function runDelete() {
   const pending = pendingDelete.value
@@ -444,58 +417,51 @@ async function runDelete() {
   deleting.value = true
   try {
     await pending.run()
-    pendingDelete.value = null
+    toast.success(pending.deleted)
+    if (pending.refresh) pending.refresh()
+    else await loadAll()
+  } catch {
+    toast.error(pending.failed)
   } finally {
+    pendingDelete.value = null
     deleting.value = false
   }
 }
 
 function removeQuote(q: Quote) {
-  askDelete(t('quotes.deleteConfirm'), async () => {
-    try {
-      await deleteQuote(q.id)
-      toast.success(t('quotes.deletedToast'))
-      await loadAll()
-    } catch {
-      toast.error(t('quotes.deleteFailed'))
-    }
-  })
+  pendingDelete.value = {
+    title: t('quotes.deleteConfirm'),
+    deleted: t('quotes.deletedToast'),
+    failed: t('quotes.deleteFailed'),
+    run: () => deleteQuote(q.id),
+  }
 }
 
 function removeLink(l: Link) {
-  askDelete(t('links.deleteConfirm'), async () => {
-    try {
-      await deleteLink(l.id)
-      toast.success(t('links.deletedToast'))
-      await loadAll()
-    } catch {
-      toast.error(t('links.deleteFailed'))
-    }
-  })
+  pendingDelete.value = {
+    title: t('links.deleteConfirm'),
+    deleted: t('links.deletedToast'),
+    failed: t('links.deleteFailed'),
+    run: () => deleteLink(l.id),
+  }
 }
 
 function removeSnippet(s: Snippet) {
-  askDelete(t('snippets.confirmDelete'), async () => {
-    try {
-      await deleteSnippet(s.id)
-      toast.success(t('snippets.deletedToast'))
-      await loadAll()
-    } catch {
-      toast.error(t('snippets.deleteFailed'))
-    }
-  })
+  pendingDelete.value = {
+    title: t('snippets.confirmDelete'),
+    deleted: t('snippets.deletedToast'),
+    failed: t('snippets.deleteFailed'),
+    run: () => deleteSnippet(s.id),
+  }
 }
 
 function removeAchievement(a: Achievement) {
-  askDelete(t('dashboard.achievements.deleteConfirm'), async () => {
-    try {
-      await deleteAchievement(a.id)
-      toast.success(t('dashboard.achievements.deletedToast'))
-      await loadAll()
-    } catch {
-      toast.error(t('dashboard.achievements.deleteFailed'))
-    }
-  })
+  pendingDelete.value = {
+    title: t('dashboard.achievements.deleteConfirm'),
+    deleted: t('dashboard.achievements.deletedToast'),
+    failed: t('dashboard.achievements.deleteFailed'),
+    run: () => deleteAchievement(a.id),
+  }
 }
 
 async function toggleFeedbackStatus(fb: Feedback) {
@@ -510,15 +476,15 @@ async function toggleFeedbackStatus(fb: Feedback) {
 }
 
 function removeFeedback(fb: Feedback) {
-  askDelete(t('feedback.deleteConfirm'), async () => {
-    try {
-      await deleteFeedback(fb.id)
-      toast.success(t('feedback.deletedToast'))
-      feedbackItems.value = feedbackItems.value.filter(f => f.id !== fb.id)
-    } catch {
-      toast.error(t('feedback.deleteFailed'))
-    }
-  })
+  pendingDelete.value = {
+    title: t('feedback.deleteConfirm'),
+    deleted: t('feedback.deletedToast'),
+    failed: t('feedback.deleteFailed'),
+    run: () => deleteFeedback(fb.id),
+    refresh: () => {
+      feedbackItems.value = feedbackItems.value.filter((f) => f.id !== fb.id)
+    },
+  }
 }
 
 function looksLikeEmail(value: string): boolean {

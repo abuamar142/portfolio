@@ -2,7 +2,6 @@ import client from '@/services/client'
 import type {
   Snippet,
   CreateSnippetRequest,
-  UpdateSnippetRequest,
   SnippetListResponse,
   TagResponse,
   LanguageResponse,
@@ -14,7 +13,7 @@ export async function fetchSnippets(params: {
   language?: string
   page?: number
   limit?: number
-} = {}): Promise<SnippetListResponse> {
+}): Promise<SnippetListResponse> {
   const { data } = await client.get('/snippets', { params })
   return data.data
 }
@@ -24,14 +23,13 @@ export async function fetchSnippetById(id: string): Promise<Snippet> {
   return data.data
 }
 
-export async function createSnippet(req: CreateSnippetRequest): Promise<Snippet> {
-  const { data } = await client.post('/snippets', req)
-  return data.data
+export async function createSnippet(req: CreateSnippetRequest): Promise<void> {
+  await client.post('/snippets', req)
 }
 
 export async function updateSnippet(
   id: string,
-  req: UpdateSnippetRequest,
+  req: CreateSnippetRequest,
 ): Promise<Snippet> {
   const { data } = await client.put(`/snippets/${id}`, req)
   return data.data

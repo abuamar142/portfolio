@@ -1,11 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { MIN_TARGET, resolveTarget } from '@/lib/gameTarget'
+import { resolveTarget } from '@/lib/gameTarget'
 
-/**
- * These cases are the contract the lobby preview shows. They mirror the
- * service's own table (internal/game/room_test.go, TestTargetFor); if one side
- * changes, the other is wrong and this is where it shows.
- */
+/** Mirrors the service's own table: TestTargetFor in internal/game/room_test.go. */
 describe('resolveTarget', () => {
   it('falls back to twice the roster above the floor', () => {
     expect(resolveTarget(0, 3)).toBe(6)
@@ -14,8 +10,8 @@ describe('resolveTarget', () => {
   })
 
   it('keeps the floor of five for small rooms', () => {
-    expect(resolveTarget(0, 1)).toBe(MIN_TARGET)
-    expect(resolveTarget(0, 2)).toBe(MIN_TARGET)
+    expect(resolveTarget(0, 1)).toBe(5)
+    expect(resolveTarget(0, 2)).toBe(5)
   })
 
   it('lets an explicit target win in every case', () => {

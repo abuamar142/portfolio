@@ -5,11 +5,11 @@
     :style="{ transform: `rotate(${rotation}deg)` }"
     @click="$emit('open', quote)"
   >
-    <p class="quote-text text-center text-lg leading-relaxed mb-3" :class="textClass">
+    <p class="text-center text-lg italic leading-relaxed mb-3 text-base-content">
       "{{ truncatedContent }}"
     </p>
     <div class="flex items-center justify-between">
-      <p class="quote-author flex-1 text-center text-sm opacity-70">
+      <p class="flex-1 text-center text-sm opacity-70">
         {{ displayAuthor }}
       </p>
       <div v-if="isOwner" class="flex gap-1 opacity-0 group-hover:opacity-100 focus-within:opacity-100 pointer-coarse:opacity-100 transition-opacity">
@@ -67,27 +67,11 @@ const rotation = computed(() => {
   return ((hash % 7) - 3)
 })
 
-const colorClass = computed(() => {
-  const map: Record<string, string> = {
-    yellow: 'bg-base-200 border border-base-300',
-    pink: 'bg-surface-green border border-hairline-light',
-    blue: 'bg-base-200 border border-base-300',
-    green: 'bg-surface-green border border-hairline-light',
-    white: 'bg-base-200 border border-base-300',
-  }
-  return map[props.quote.color] || map.white
-})
-
-const textClass = computed(() => {
-  const map: Record<string, string> = {
-    yellow: 'text-base-content',
-    pink: 'text-base-content',
-    blue: 'text-base-content',
-    green: 'text-base-content',
-    white: 'text-base-content',
-  }
-  return map[props.quote.color] || map.white
-})
+const colorClass = computed(() =>
+  ['pink', 'green'].includes(props.quote.color)
+    ? 'bg-surface-green border border-hairline-light'
+    : 'bg-base-200 border border-base-300',
+)
 </script>
 
 <style scoped>
@@ -98,9 +82,5 @@ const textClass = computed(() => {
 }
 .quote-card:hover {
   box-shadow: 4px 6px 16px rgba(0, 0, 0, 0.25);
-  z-index: 10;
-}
-.quote-text {
-  font-style: italic;
 }
 </style>

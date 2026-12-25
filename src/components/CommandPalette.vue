@@ -15,7 +15,6 @@
         <SearchIcon class="size-4 shrink-0 text-ink-4" aria-hidden="true" />
         <input
           id="cmdk-input"
-          ref="inputEl"
           v-model="query"
           type="text"
           role="combobox"
@@ -30,12 +29,11 @@
         />
       </div>
 
-      <p v-if="partial" class="border-b border-base-300 px-4 py-2 font-mono text-[11px] text-warning">
+      <p v-if="failed.length" class="border-b border-base-300 px-4 py-2 font-mono text-[11px] text-warning">
         {{ $t('cmdk.partial', { sources: failed.join(', ') }) }}
       </p>
 
       <div id="cmdk-results" role="listbox" class="max-h-[60vh] overflow-y-auto overscroll-contain">
-        <!-- Command mode: `>` turns the palette into an action list. -->
         <template v-if="commandMode">
           <p v-if="commands.length === 0" class="px-4 py-8 text-center text-sm text-ink-4">
             {{ $t('cmdk.noCommand', { query: commandQuery }) }}
@@ -50,7 +48,7 @@
             class="flex w-full items-start gap-3 px-4 py-3 text-left transition-colors"
             :class="index === activeIndex ? 'bg-base-300' : 'hover:bg-base-200'"
             @click="runCommand(command)"
-            @mouseenter="activeIndex = index"
+            @mousemove="activeIndex = index"
           >
             <Terminal
               class="mt-1 size-3.5 shrink-0"
@@ -91,7 +89,7 @@
               class="flex w-full items-start gap-3 px-4 py-3 text-left transition-colors"
               :class="isActive(hit) ? 'bg-base-300' : 'hover:bg-base-200'"
               @click="choose(hit)"
-              @mouseenter="activeIndex = flatIndex(hit)"
+              @mousemove="activeIndex = hits.indexOf(hit)"
             >
               <ArrowRight
                 class="mt-1 size-3.5 shrink-0"
@@ -125,62 +123,43 @@
 </template>
 
 <script setup lang="ts">
-import { computed, nextTick, ref, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { Search as SearchIcon, ArrowRight, Terminal } from 'lucide-vue-next'
 import BaseModal from '@/components/ui/BaseModal.vue'
 import { useGlobalSearch } from '@/composables/useGlobalSearch'
-import { groupByKind, highlightParts, rankItems, type SearchHit, type SearchItem } from '@/lib/search'
-import {
-  commandText,
-  isCommandQuery,
-  matchCommands,
-  type CommandDef,
-  type CommandId,
-} from '@/lib/commands'
+import { groupByKind, highlightParts, rankItems, type SearchHit } from '@/lib/search'
+import { commandText, isCommandQuery, matchCommands, type CommandDef } from '@/lib/commands'
 import { useTheme } from '@/composables/useTheme'
 import { useI18n } from 'vue-i18n'
+import { saveLanguage } from '@/lib/language'
 
-/**
- * Ctrl/Cmd+K palette.
- *
- * Keyboard model: ↑/↓ move, Enter opens, Escape closes (the dialog's own cancel
- * handles that too). The list is a real listbox, so a screen reader hears
- * "option 3 of 12" instead of floating text, and `aria-activedescendant` keeps
- * the focus in the input rather than moving it down the rows.
- */
+// Focus stays in the input; `aria-activedescendant` names the active row. Rows
+// follow the pointer on mousemove, not mouseenter: scrolling the list under a
+// resting pointer must not steal the keyboard selection.
 const props = defineProps<{ open: boolean }>()
 const emit = defineEmits<{ close: [] }>()
 
 const router = useRouter()
-const { loading, failed, search } = useGlobalSearch()
+const { items, loading, failed, search } = useGlobalSearch()
 const { set: setTheme } = useTheme()
 const { locale } = useI18n()
 
 const query = ref('')
-const items = ref<SearchItem[]>([])
-const inputEl = ref<HTMLInputElement | null>(null)
 const activeIndex = ref(0)
 
-// The corpus loads once per session (see useGlobalSearch), so typing never
-// waits on a request: opening the palette starts the load, and the ranking
-// re-runs locally on every keystroke.
 watch(
   () => props.open,
   (open) => {
-    if (!open) {
-      query.value = ''
-      activeIndex.value = 0
-      return
-    }
-    void nextTick(() => inputEl.value?.focus())
-    void load()
+    if (open) void search()
+    else query.value = ''
   },
 )
 
-async function load() {
-  items.value = await search()
-}
+// A new query is a new list: Enter must open its first row.
+watch(query, () => {
+  activeIndex.value = 0
+})
 
 const commandMode = computed(() => isCommandQuery(query.value))
 const commandQuery = computed(() => commandText(query.value))
@@ -188,27 +167,12 @@ const commands = computed<CommandDef[]>(() =>
   commandMode.value ? matchCommands(commandQuery.value) : [],
 )
 
-const hits = computed<SearchHit[]>(() =>
-  commandMode.value ? [] : rankItems(items.value, query.value, 30),
+const groups = computed(() =>
+  commandMode.value ? [] : groupByKind(rankItems(items.value, query.value, 30)),
 )
-const groups = computed(() => groupByKind(hits.value))
-const partial = computed(() => failed.value.length > 0)
+// In display order, so the arrow keys move to the neighbouring row.
+const hits = computed(() => groups.value.flatMap((group) => group.hits))
 
-const flatIndex = (hit: SearchHit): number => hits.value.findIndex((h) => h.id === hit.id)
-
-// The ranked list can shrink or reorder after a new response lands; without
-// this the index points past the end and no row looks selected.
-// Both lists can shrink; the index must never point past the end in either
-// mode, or Enter would fire whatever happens to sit at that index.
-watch([hits, commands], () => {
-  if (activeIndex.value > rowCount.value - 1) activeIndex.value = 0
-})
-
-// Typing or deleting the `>` switches modes, and the old index means nothing
-// in the new list.
-watch(commandMode, () => {
-  activeIndex.value = 0
-})
 const activeId = computed(() => {
   if (commandMode.value) {
     const command = commands.value[activeIndex.value]
@@ -218,38 +182,36 @@ const activeId = computed(() => {
   return hit ? `cmdk-${hit.id}` : undefined
 })
 
-/** `activeId` is the DOM id (prefixed); rows compare by item id. */
 function isActive(hit: SearchHit): boolean {
-  return hits.value[activeIndex.value]?.id === hit.id
+  return hits.value[activeIndex.value] === hit
 }
 
-/** How many rows the current mode shows — the palette has two lists. */
 const rowCount = computed(() => (commandMode.value ? commands.value.length : hits.value.length))
 
-function move(delta: number) {
+/** Selects a row, wrapping past either end, and keeps it in view. */
+function select(index: number) {
   if (rowCount.value === 0) return
-  const next = activeIndex.value + delta
-  // Wrapping keeps a long list navigable with one key.
-  activeIndex.value = (next + rowCount.value) % rowCount.value
+  activeIndex.value = (index + rowCount.value) % rowCount.value
+  document.getElementById(activeId.value ?? '')?.scrollIntoView({ block: 'nearest' })
 }
 
 function onKeydown(event: KeyboardEvent) {
   switch (event.key) {
     case 'ArrowDown':
       event.preventDefault()
-      move(1)
+      select(activeIndex.value + 1)
       return
     case 'ArrowUp':
       event.preventDefault()
-      move(-1)
+      select(activeIndex.value - 1)
       return
     case 'Home':
       event.preventDefault()
-      activeIndex.value = 0
+      select(0)
       return
     case 'End':
       event.preventDefault()
-      activeIndex.value = Math.max(rowCount.value - 1, 0)
+      select(-1)
       return
     case 'Enter': {
       if (commandMode.value) {
@@ -275,9 +237,13 @@ function choose(hit: SearchHit) {
   void router.push(hit.to)
 }
 
-/** Runs a command: theme and language are applied in place, no navigation. */
+function setLanguage(lang: 'id' | 'en') {
+  locale.value = lang
+  saveLanguage(lang)
+}
+
 function runCommand(command: CommandDef) {
-  switch (command.id as CommandId) {
+  switch (command.id) {
     case 'theme-dark':
       setTheme('dark')
       break
@@ -288,16 +254,10 @@ function runCommand(command: CommandDef) {
       setTheme('system')
       break
     case 'lang-id':
-      locale.value = 'id'
-      try {
-        localStorage.setItem('portfolio-language', 'id')
-      } catch {}
+      setLanguage('id')
       break
     case 'lang-en':
-      locale.value = 'en'
-      try {
-        localStorage.setItem('portfolio-language', 'en')
-      } catch {}
+      setLanguage('en')
       break
   }
   emit('close')

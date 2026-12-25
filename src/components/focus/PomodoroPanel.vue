@@ -100,7 +100,7 @@ import {
   remainingAt,
 } from '@/lib/focus/countdown'
 import { formatDuration } from '@/lib/focus/format'
-import { dailyFocusCount, phaseDuration, type PomodoroConfig } from '@/lib/focus/pomodoro'
+import { dailyFocusCount, type PomodoroConfig } from '@/lib/focus/pomodoro'
 import { focusSession } from '@/composables/useFocusSession'
 import BaseButton from '@/components/ui/BaseButton.vue'
 import ProgressRing from '@/components/focus/ProgressRing.vue'
@@ -115,20 +115,8 @@ const pomodoro = computed(() => snapshot.pomodoro)
 const config = computed(() => snapshot.config)
 
 const running = computed(() => isCountdownRunning(pomodoro.value.countdown))
-const remaining = computed(() =>
-  props.now
-    ? remainingAt(pomodoro.value.countdown, props.now)
-    : pomodoro.value.countdown.remainingMs,
-)
-const progress = computed(() =>
-  props.now ? countdownProgress(pomodoro.value.countdown, props.now) : 0,
-)
-
-const display = computed(() =>
-  formatDuration(
-    props.now ? remaining.value : phaseDuration(config.value, pomodoro.value.phase),
-  ),
-)
+const progress = computed(() => countdownProgress(pomodoro.value.countdown, props.now))
+const display = computed(() => formatDuration(remainingAt(pomodoro.value.countdown, props.now)))
 
 const phaseLabel = computed(() => {
   if (pomodoro.value.phase === 'short') return t('focus.pomodoro.phaseShort')
@@ -143,7 +131,7 @@ const cycleInSet = computed(() => {
   return done === 0 && pomodoro.value.cycle > 0 ? every : done
 })
 
-const todayCount = computed(() => dailyFocusCount(snapshot.daily, props.now || Date.now()))
+const todayCount = computed(() => dailyFocusCount(snapshot.daily, props.now))
 
 const durationFields = computed<
   { key: 'focusMs' | 'shortMs' | 'longMs'; label: string; value: number }[]
@@ -173,15 +161,19 @@ function toggle(): void {
 function onDurationChange(key: 'focusMs' | 'shortMs' | 'longMs', event: Event): void {
   const target = event.target as HTMLInputElement
   const minutes = Number(target.value)
-  if (!Number.isFinite(minutes) || minutes <= 0) return
-  focusSession.setPomodoroConfig({ [key]: minutes * 60_000 } as Partial<PomodoroConfig>)
+  if (minutes > 0) {
+    focusSession.setPomodoroConfig({ [key]: minutes * 60_000 } as Partial<PomodoroConfig>)
+  }
+  // Vue leaves the field alone when the stored value did not change, so a
+  // rejected or clamped entry would stay on screen.
+  target.value = String(Math.round(config.value[key] / 60_000))
 }
 
 function onLongEveryChange(event: Event): void {
   const target = event.target as HTMLInputElement
   const every = Number(target.value)
-  if (!Number.isFinite(every) || every < 2) return
-  focusSession.setPomodoroConfig({ longEvery: every })
+  if (every >= 2) focusSession.setPomodoroConfig({ longEvery: every })
+  target.value = String(config.value.longEvery)
 }
 
 function onAutoStartChange(event: Event): void {

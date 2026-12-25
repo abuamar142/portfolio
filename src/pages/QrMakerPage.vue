@@ -2,10 +2,8 @@
   <PageShell id="qr" :title="$t('qr.title')" :lead="$t('qr.dek')">
 
       <div class="panel p-6 md:p-8">
-        <!-- Base grid-cols-1 clamps the sub-md track to minmax(0,1fr): the
-             implicit auto track otherwise sizes to the form's max-content
-             (282px) and overflows the222px panel — horizontal page scroll
-             at320-360px viewports. -->
+        <!-- grid-cols-1 clamps the track to minmax(0,1fr); the implicit auto
+             track overflows the panel on 320-360px viewports. -->
         <div class="grid gap-8 grid-cols-1 md:grid-cols-[minmax(0,1fr)_auto] md:items-start md:gap-10">
           <div class="flex flex-col gap-5">
             <label class="flex flex-col gap-2">
@@ -43,8 +41,7 @@
 
           <div class="flex flex-col items-center gap-4">
             <div class="border border-base-300 p-3">
-              <!-- Size is inline: QRCode.toCanvas writes width/height attrs, and those
-                   presentational hints beat layered size-* utilities. -->
+              <!-- Size is inline because QRCode.toCanvas writes its own inline size. -->
               <canvas
                 ref="canvas"
                 role="img"
@@ -77,14 +74,9 @@ import BaseButton from '@/components/ui/BaseButton.vue'
 
 const { t } = useI18n()
 
-// Deterministic scannable defaults, independent of the active theme:
-// the site's ink on white.
-const DEFAULT_DARK = '#1c2422'
-const DEFAULT_LIGHT = '#ffffff'
-
 const text = ref('https://abuamar.online')
-const dark = ref(DEFAULT_DARK)
-const light = ref(DEFAULT_LIGHT)
+const dark = ref('#1c2422')
+const light = ref('#ffffff')
 const failed = ref(false)
 const canvas = ref<HTMLCanvasElement | null>(null)
 
@@ -110,12 +102,11 @@ const render = async () => {
       errorCorrectionLevel: 'M',
       color: { dark: dark.value, light: light.value },
     })
-    // qrcode's clearCanvas() rewrites inline width/height to `size px` on every
-    // render — restore the 16rem display box (backing store stays 512).
+    // toCanvas sets the inline size to 512px; restore the 16rem display box.
     el.style.width = '16rem'
     el.style.height = '16rem'
   } catch {
-    // Data overflow — drop the stale code so the error line is honest.
+    // Too much data for one code.
     failed.value = true
     clearCanvas(el)
   }
@@ -140,7 +131,6 @@ const downloadPng = () => {
 }
 
 const downloadSvg = async () => {
-  if (!canGenerate.value) return
   try {
     const svg = await QRCode.toString(text.value, {
       type: 'svg',

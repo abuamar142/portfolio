@@ -5,12 +5,6 @@ import AchievementCard from '@/components/ui/AchievementCard.vue'
 import id from '@/locales/id'
 import type { Achievement } from '@/types/portfolio'
 
-/**
- * A contribution card is only worth having if the PR and the release can be
- * opened from it. The description is stored as plain text, so these cases pin
- * that its URLs become real anchors — with the href still filtered — while the
- * prose around them stays text.
- */
 function mountCard(achievement: Partial<Achievement>) {
   const i18n = createI18n({ legacy: false, locale: 'id', messages: { id } })
   return mount(AchievementCard, {
@@ -77,8 +71,6 @@ describe('AchievementCard', () => {
       description: 'Prosa.\n\nhttps://github.com/InlitX/streak/pull/230',
     })
 
-    // Without whitespace-pre-line the newlines collapse and the link runs
-    // into the paragraph.
     expect(wrapper.find('p.whitespace-pre-line').exists()).toBe(true)
   })
 
@@ -87,8 +79,6 @@ describe('AchievementCard', () => {
       description: 'Coba javascript:alert(1) di sini',
     })
 
-    // Not a URL by the pattern's definition, so it stays inert text and no
-    // anchor is created at all.
     expect(wrapper.findAll('a')).toHaveLength(0)
     expect(wrapper.text()).toContain('javascript:alert(1)')
   })

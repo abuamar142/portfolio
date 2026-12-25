@@ -38,7 +38,7 @@
         >
           {{ $t(item.label) }}
         </router-link>
-        <router-link to="/explore" :aria-current="isExploreRoute ? 'page' : undefined">
+        <router-link to="/explore" :class="{ 'is-active': isExploreRoute }">
           {{ $t('navigation.explore') }}
         </router-link>
       </nav>
@@ -105,15 +105,14 @@
 import { computed, nextTick, onBeforeUnmount, ref, useTemplateRef, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { Menu, Search as SearchIcon, X } from 'lucide-vue-next'
-
-// The palette lives in App.vue (it must survive route changes), so the header
-// only asks for it.
-defineEmits<{ search: [] }>()
 import LanguageDropdown from '@/components/LanguageDropdown.vue'
 import MobileMenu from '@/components/layout/MobileMenu.vue'
 import ThemeToggle from '@/components/ThemeToggle.vue'
 import { useIdentity, useResumeHref } from '@/composables/useIdentity'
 import { usePortfolio } from '@/composables/usePortfolio'
+import { sectionNav } from '@/lib/sectionNav'
+
+defineEmits<{ search: [] }>()
 
 const { identity } = useIdentity()
 const resumeHref = useResumeHref()
@@ -123,26 +122,7 @@ const isMenuOpen = ref(false)
 const activeSection = ref('')
 const strip = useTemplateRef<HTMLElement>('strip')
 
-/** In-page sections, in document order. `no` drives spine, strip and section heads. */
-const sectionNav = [
-  { id: 'about', no: '01', label: 'navigation.about' },
-  { id: 'experiences', no: '02', label: 'navigation.experience' },
-  { id: 'projects', no: '03', label: 'navigation.projects' },
-  { id: 'skills', no: '04', label: 'navigation.skills' },
-  { id: 'education', no: '05', label: 'navigation.education' },
-  { id: 'achievements', no: '06', label: 'navigation.achievements' },
-  { id: 'contact', no: '07', label: 'navigation.contact' },
-]
-
-/** Mobile menu: the numbered landing sections, then the explore hub and
- *  feedback. Always route links so they navigate home from /quotes, /blogs
- *  and /explore (a bare #hash would not).
- *
- *  Everything else lives one tap deeper, behind /explore — the menu listed
- *  seven sub-pages on top of seven sections, which on a phone is a wall of
- *  links and a second place to keep in sync with the hub. Feedback stays
- *  because it is the one page a visitor is asked to use; the dashboard does
- *  not, because it is owner-only and reached by typing its URL. */
+/** Mobile menu. The other pages live one tap deeper, behind /explore. */
 const fullNav = [
   ...sectionNav.map((item) => ({
     href: `/#${item.id}`,
@@ -153,38 +133,14 @@ const fullNav = [
   { href: '/feedback', no: '', label: 'feedback.title' },
 ]
 
-// "Jelajahi" stays highlighted across the whole tools/blog area, not just
-// the hub itself — /links, /snippets, /qr and friends all live under it.
-const EXPLORE_PATHS = [
-  '/explore',
-  '/blogs',
-  '/quotes',
-  '/snippets',
-  '/links',
-  '/remove-bg',
-  '/qr',
-  '/json',
-  '/base64',
-  '/hash',
-  '/uuid',
-  '/timestamp',
-  '/jwt',
-  '/tebak-kata',
-  '/waktu',
-  '/feedback',
-]
-const isExploreRoute = computed(() =>
-  EXPLORE_PATHS.some((p) => route.path === p || route.path.startsWith(`${p}/`)),
+/** The tools and the blog all live under "Explore". */
+const isExploreRoute = computed(
+  () => !['home', 'dashboard', 'not-found', undefined].includes(route.name as string | undefined),
 )
 
-/* ── Scrollspy ───────────────────────────────────────────────────────────────
-   Lives and dies with the landing route. The landing page is a lazy chunk, so
-   connecting waits for `loading` to flip and then polls briefly until every
-   section id exists. Rebuilt on every entry to '/' — an observer created once
-   at app mount goes stale after a route round-trip (its elements unmount).
-
-   The hero is watched too, although it has no nav entry: reaching it is what
-   clears the highlight when the visitor scrolls back to the top. */
+/* Scrollspy, rebuilt on every entry to '/': the sections unmount in between.
+   The landing page is a lazy chunk, so connecting polls until they exist.
+   The hero has no nav entry, but reaching it clears the highlight. */
 const SPY_IDS = ['hero', ...sectionNav.map((item) => item.id)]
 let observer: IntersectionObserver | null = null
 let retryTimer: ReturnType<typeof setTimeout> | null = null
@@ -262,19 +218,5 @@ watch(activeSection, async (id) => {
   strip.value.scrollTo({ left, behavior: 'instant' })
 })
 
-const onKeydown = (event: KeyboardEvent) => {
-  if (event.key === 'Escape') isMenuOpen.value = false
-}
-
-// Client-only lifecycle: document access stays out of SSR.
-if (typeof document !== 'undefined') {
-  document.addEventListener('keydown', onKeydown)
-}
-
-onBeforeUnmount(() => {
-  if (typeof document !== 'undefined') {
-    document.removeEventListener('keydown', onKeydown)
-  }
-  stopScrollspy()
-})
+onBeforeUnmount(stopScrollspy)
 </script>

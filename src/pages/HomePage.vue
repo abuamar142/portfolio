@@ -18,11 +18,9 @@
 
 <script setup lang="ts">
 import { useTemplateRef, watch } from 'vue'
-import { useHead } from '@unhead/vue'
 import { usePortfolio } from '@/composables/usePortfolio'
 import { whenIdle } from '@/motion/idle'
 import { warmSections } from '@/motion/sectionHeights'
-import { SITE_URL } from '@/site'
 
 import HomePageSkeleton from '@/components/ui/HomePageSkeleton.vue'
 import ErrorState from '@/components/ui/ErrorState.vue'
@@ -35,30 +33,6 @@ import SkillsSection from '@/components/sections/SkillsSection.vue'
 import EducationSection from '@/components/sections/EducationSection.vue'
 import AchievementsSection from '@/components/sections/AchievementsSection.vue'
 import ContactSection from '@/components/sections/ContactSection.vue'
-
-useHead({
-  meta: [
-    { property: 'og:title', content: 'Abu Amar - Portfolio' },
-    {
-      property: 'og:description',
-      content: 'Software Engineer portfolio - projects, skills, and experience.',
-    },
-    { property: 'og:type', content: 'website' },
-  ],
-  script: [
-    {
-      type: 'application/ld+json',
-      innerHTML: JSON.stringify({
-        '@context': 'https://schema.org',
-        '@type': 'Person',
-        name: 'M. Abu Amar Al Badawi, S.Kom',
-        url: SITE_URL,
-        jobTitle: 'Software Engineer',
-        sameAs: ['https://github.com/abuamar142', 'https://linkedin.com/in/abu-amar'],
-      }),
-    },
-  ],
-})
 
 const { loading, error, refresh } = usePortfolio()
 

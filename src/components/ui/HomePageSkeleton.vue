@@ -1,6 +1,4 @@
 <template>
-  <!-- Hero is static content and renders immediately; the skeleton covers only
-       the API-driven sections underneath it. -->
   <div role="status" aria-busy="true">
     <span class="sr-only">Loading portfolio</span>
 

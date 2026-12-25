@@ -5,7 +5,6 @@ import {
   lapRows,
   lapStopwatch,
   pauseStopwatch,
-  resetStopwatch,
   startStopwatch,
   stopwatchElapsed,
 } from '@/lib/focus/stopwatch'
@@ -57,12 +56,6 @@ describe('stopwatch', () => {
   it('cannot lap while paused', () => {
     const paused = pauseStopwatch(startStopwatch(createStopwatch(), T0), T0 + 1000)
     expect(lapStopwatch(paused, T0 + 5000).laps).toEqual([])
-  })
-
-  it('resets everything, laps included', () => {
-    const running = lapStopwatch(startStopwatch(createStopwatch(), T0), T0 + 1000)
-    expect(resetStopwatch()).toEqual(createStopwatch())
-    expect(running.laps).toHaveLength(1)
   })
 })
 

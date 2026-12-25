@@ -1,17 +1,10 @@
 /**
- * Global search: scoring and result shaping.
- *
- * The sources are heterogeneous — markdown posts, quotes, snippets, links — and
- * only some of them are searchable server-side, so the app fetches a page of
- * each and ranks here. That makes the ranking the only thing standing between
- * the user and noise, hence it is pure, testable, and independent of Vue.
- *
- * Scoring is deliberately simple and explainable:
- *   title match beats body match, a prefix beats a mid-word hit, and every
- *   matched term adds to the score. Ties break on recency, then title.
+ * Ranking for the command palette: a title match beats a body match, a prefix
+ * beats a mid-word hit, and every matched term adds to the score. Ties break on
+ * recency, then title.
  */
 
-export type SearchKind = 'post' | 'snippet' | 'quote' | 'link' | 'achievement' | 'section' | 'page'
+type SearchKind = 'post' | 'snippet' | 'quote' | 'link' | 'achievement' | 'section' | 'page'
 
 export interface SearchItem {
   id: string
@@ -19,19 +12,17 @@ export interface SearchItem {
   title: string
   /** Secondary line: excerpt, author, language, url… */
   subtitle: string
-  /** Where a click goes. */
   to: string
   /** Text the query is matched against, beyond `title`. */
   body: string
   /** ISO date used for recency; may be empty. */
   date?: string
-  /** Tags, matched too — a tag hit is a strong signal. */
   tags?: string[]
 }
 
 export interface SearchHit extends SearchItem {
   score: number
-  /** Title with the matched range marked, for highlighting. */
+  /** Matched ranges in the title. */
   highlights: { start: number; end: number }[]
 }
 
@@ -59,12 +50,8 @@ interface FieldScore {
 }
 
 /**
- * Words that mean the same thing to a reader but not to a substring search.
- *
- * Scope is deliberately narrow: tool and domain vocabulary ("kode"/"code",
- * "checksum"/"hash"), not section names — those already carry aliases on the
- * static entries, and expanding them here would make every experience item
- * match the word "pengalaman".
+ * Tool and content vocabulary only. Section names have aliases in
+ * searchSources; here, "pengalaman" would match every experience item.
  */
 const SYNONYMS: Record<string, string[]> = {
   kode: ['code', 'snippet'],
@@ -79,21 +66,13 @@ const SYNONYMS: Record<string, string[]> = {
   jwt: ['token'],
   checksum: ['hash', 'digest'],
   hash: ['checksum', 'digest'],
-  // No `tanggal`/`date` pair on purpose: "date" is a substring of "update" and
-  // "validate", so the synonym matched every post containing either word. The
-  // Timestamp page still answers "tanggal" through its own alias.
+  // No `tanggal`/`date`: "date" is inside "update" and "validate".
   foto: ['image', 'photo'],
   gambar: ['image'],
   image: ['gambar', 'foto'],
 }
 
-/**
- * Turn terms into variant groups: `['kode']` becomes
- * `[['kode', 'code', 'snippet']]`.
- *
- * The original term stays first, so a literal hit is still preferred — the
- * expansion only adds alternatives, it never replaces what the user typed.
- */
+/** `['kode']` -> `[['kode', 'code', 'snippet']]`, the typed term first. */
 export function expandTerms(terms: string[]): string[][] {
   return terms.map((term) => [term, ...(SYNONYMS[term] ?? [])])
 }
@@ -117,8 +96,7 @@ function scoreField(field: string, groups: string[][], weight: number): FieldSco
         break
       }
     }
-    // Every group must match somewhere for the field to count: searching
-    // "vue router" should not rank a page that only says "vue".
+    // "vue router" must not rank a page that only says "vue".
     if (at === -1) return { score: 0, highlights: [] }
 
     score += weight
@@ -134,7 +112,6 @@ function scoreField(field: string, groups: string[][], weight: number): FieldSco
   return { score, highlights }
 }
 
-/** Rank items against a query. An empty query yields no hits. */
 export function rankItems(items: SearchItem[], query: string, limit = 20): SearchHit[] {
   const terms = tokenize(query)
   if (terms.length === 0) return []
@@ -149,7 +126,6 @@ export function rankItems(items: SearchItem[], query: string, limit = 20): Searc
     const tagScore = scoreField(tagField, groups, TAG_WEIGHT).score
     const body = scoreField(item.body, groups, BODY_WEIGHT)
 
-    // A title or tag hit is enough; otherwise the body must match every term.
     const score = title.score + tagScore + body.score
     if (score === 0) continue
 
@@ -168,16 +144,12 @@ export function rankItems(items: SearchItem[], query: string, limit = 20): Searc
   return hits.slice(0, limit)
 }
 
-export interface HighlightPart {
+interface HighlightPart {
   text: string
   match: boolean
 }
 
-/**
- * Split a title into plain and matched parts for rendering. Ranges come from
- * `rankItems` (already lowercased indices of the *lowercased* title, which has
- * the same length as the original for every case folding this app sees).
- */
+/** Split a title into plain and matched parts, by the ranges `rankItems` found. */
 export function highlightParts(title: string, ranges: { start: number; end: number }[]): HighlightPart[] {
   if (ranges.length === 0) return [{ text: title, match: false }]
 
@@ -198,7 +170,7 @@ export function highlightParts(title: string, ranges: { start: number; end: numb
 /** Group hits by kind, preserving rank order inside each group. */
 export function groupByKind(hits: SearchHit[]): { kind: SearchKind; hits: SearchHit[] }[] {
   // Navigation first: someone typing a tool name wants the tool, not the post
-  // that mentions it. Content follows, longest-form last.
+  // that mentions it.
   const order: SearchKind[] = [
     'page',
     'section',

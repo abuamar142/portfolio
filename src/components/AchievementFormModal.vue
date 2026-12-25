@@ -115,16 +115,13 @@
           id="ach-order"
           v-model.number="form.order_index"
           type="number"
-          min="0"
           class="input input-bordered w-24"
         />
       </div>
 
-      <!-- File card -->
       <div>
         <label class="label"><span class="label-text">{{ $t('dashboard.achievements.fileLabel') }}</span></label>
 
-        <!-- Hidden file input for both pick and replace -->
         <input
           ref="fileInputRef"
           type="file"
@@ -133,39 +130,37 @@
           @change="onFileChange"
         />
 
-        <!-- EMPTY state: clickable pick area -->
-        <div
+        <button
           v-if="!uploading && !attachedFileKey && !selectedFile"
-          class="rounded border border-dashed border-base-300 bg-base-200/50 p-6 text-center cursor-pointer hover:border-primary/40 transition-colors"
+          type="button"
+          class="block w-full rounded border border-dashed border-base-300 bg-base-200/50 p-6 text-center cursor-pointer hover:border-primary/40 transition-colors"
           @click="triggerFilePicker"
         >
-          <component :is="FilePlusIcon" :size="28" class="mx-auto mb-2 text-ink-3" />
-          <p class="text-sm font-medium">{{ $t('dashboard.achievements.filePick') }}</p>
-          <p class="text-ink-4 text-xs mt-1">{{ $t('dashboard.achievements.fileHint') }}</p>
-        </div>
+          <FilePlus :size="28" class="mx-auto mb-2 text-ink-3" />
+          <span class="block text-sm font-medium">{{ $t('dashboard.achievements.filePick') }}</span>
+          <span class="block text-ink-4 text-xs mt-1">{{ $t('dashboard.achievements.fileHint') }}</span>
+        </button>
 
-        <!-- PROGRESS state -->
         <div v-else-if="uploading" class="rounded border border-base-300 p-3">
           <div class="flex items-center gap-2 mb-2">
-            <component :is="FileTextIcon" :size="18" class="text-primary shrink-0" />
-            <span class="text-sm truncate">{{ selectedFile?.name || $t('dashboard.achievements.fileLabel') }}</span>
+            <FileText :size="18" class="text-primary shrink-0" />
+            <span class="text-sm truncate">{{ selectedFile?.name }}</span>
             <span class="badge badge-primary badge-xs ml-auto">{{ uploadProgress }}%</span>
           </div>
           <progress class="progress progress-primary w-full" :value="uploadProgress" max="100" />
           <p class="text-ink-4 text-xs mt-1">{{ $t('dashboard.achievements.fileUploading') }}</p>
         </div>
 
-        <!-- ATTACHED state: file card -->
         <div
-          v-else-if="attachedFileKey"
+          v-else-if="attachedFileKey && !selectedFile"
           class="rounded border border-base-300 p-3"
         >
           <div class="flex items-center gap-3">
-            <component :is="FileTextIcon" :size="18" class="text-primary shrink-0" />
+            <FileText :size="18" class="text-primary shrink-0" />
             <div class="min-w-0 flex-1">
               <p class="text-sm font-medium truncate">{{ attachedFileName || $t('dashboard.achievements.fileDefaultName') }}</p>
-              <p v-if="attachedFileSize || attachedExt" class="text-ink-4 text-xs">
-                <span v-if="attachedExt" class="badge badge-ghost badge-xs uppercase">{{ attachedExt }}</span>
+              <p v-if="attachedFileSize || extension(attachedFileName)" class="text-ink-4 text-xs">
+                <span v-if="extension(attachedFileName)" class="badge badge-ghost badge-xs uppercase">{{ extension(attachedFileName) }}</span>
                 <span v-if="attachedFileSize" class="ml-1">{{ formatBytes(attachedFileSize) }}</span>
               </p>
             </div>
@@ -203,17 +198,16 @@
           </div>
         </div>
 
-        <!-- Selected file preview (before submit) -->
         <div
           v-else-if="selectedFile"
           class="rounded border border-base-300 p-3"
         >
           <div class="flex items-center gap-3">
-            <component :is="FileTextIcon" :size="18" class="text-primary shrink-0" />
+            <FileText :size="18" class="text-primary shrink-0" />
             <div class="min-w-0 flex-1">
               <p class="text-sm font-medium truncate">{{ selectedFile.name }}</p>
               <p class="text-ink-4 text-xs">
-                <span class="badge badge-ghost badge-xs uppercase">{{ fileExtension }}</span>
+                <span class="badge badge-ghost badge-xs uppercase">{{ extension(selectedFile.name) }}</span>
                 <span class="ml-1">{{ formatBytes(selectedFile.size) }}</span>
               </p>
             </div>
@@ -243,9 +237,10 @@
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, computed, watch } from 'vue'
+import { ref, reactive, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { FilePlus as FilePlusIcon, FileText as FileTextIcon } from 'lucide-vue-next'
+import { isAxiosError } from 'axios'
+import { FilePlus, FileText } from 'lucide-vue-next'
 import BaseModal from '@/components/ui/BaseModal.vue'
 import { useToast } from '@/composables/useToast'
 import {
@@ -266,7 +261,7 @@ const submitting = ref(false)
 const error = ref('')
 
 const ALLOWED_TYPES = new Set(['application/pdf', 'image/png', 'image/jpeg', 'image/webp'])
-const MAX_SIZE = 10 * 1024 * 1024 // 10 MB
+const MAX_SIZE = 10 * 1024 * 1024
 
 const fileInputRef = ref<HTMLInputElement | null>(null)
 const selectedFile = ref<File | null>(null)
@@ -275,22 +270,14 @@ const uploading = ref(false)
 const uploadProgress = ref(0)
 const confirmDelete = ref(false)
 
-// Attached file state (from server).
+// The file already stored on the server.
 const attachedFileKey = ref<string | null>(null)
 const attachedFileName = ref<string | null>(null)
 const attachedFileSize = ref<number | null>(null)
 
-const attachedExt = computed(() => {
-  const name = attachedFileName.value || ''
-  const dot = name.lastIndexOf('.')
-  return dot > -1 ? name.slice(dot + 1) : null
-})
-
-const fileExtension = computed(() => {
-  const name = selectedFile.value?.name || ''
-  const dot = name.lastIndexOf('.')
-  return dot > -1 ? name.slice(dot + 1) : ''
-})
+function extension(name: string | null): string {
+  return name?.match(/\.([^.]*)$/)?.[1] ?? ''
+}
 
 function formatBytes(bytes: number): string {
   if (bytes < 1024) return `${bytes} B`
@@ -348,18 +335,6 @@ const form = reactive({
   order_index: 0,
 })
 
-function resetForm() {
-  form.title = ''
-  form.organizer = ''
-  form.date = ''
-  form.type = 'certificate'
-  form.certificate_number = ''
-  form.participant_as = ''
-  form.description = ''
-  form.valid_until = ''
-  form.order_index = 0
-}
-
 watch(
   () => props.show,
   (isOpen) => {
@@ -372,25 +347,19 @@ watch(
     confirmDelete.value = false
     if (fileInputRef.value) fileInputRef.value.value = ''
 
-    if (props.achievement) {
-      form.title = props.achievement.title
-      form.organizer = props.achievement.organizer || ''
-      form.date = props.achievement.date
-      form.type = props.achievement.type
-      form.certificate_number = props.achievement.certificate_number || ''
-      form.participant_as = props.achievement.participant_as || ''
-      form.description = props.achievement.description || ''
-      form.valid_until = props.achievement.valid_until || ''
-      form.order_index = props.achievement.order_index ?? 0
-      attachedFileKey.value = props.achievement.file_key || null
-      attachedFileName.value = props.achievement.file_name || null
-      attachedFileSize.value = props.achievement.file_size ?? null
-    } else {
-      resetForm()
-      attachedFileKey.value = null
-      attachedFileName.value = null
-      attachedFileSize.value = null
-    }
+    const a = props.achievement
+    form.title = a?.title ?? ''
+    form.organizer = a?.organizer ?? ''
+    form.date = a?.date ?? ''
+    form.type = a?.type ?? 'certificate'
+    form.certificate_number = a?.certificate_number ?? ''
+    form.participant_as = a?.participant_as ?? ''
+    form.description = a?.description ?? ''
+    form.valid_until = a?.valid_until ?? ''
+    form.order_index = a?.order_index ?? 0
+    attachedFileKey.value = a?.file_key ?? null
+    attachedFileName.value = a?.file_name ?? null
+    attachedFileSize.value = a?.file_size ?? null
   },
 )
 
@@ -422,10 +391,11 @@ async function handleSubmit() {
     participant_as: form.participant_as.trim() || undefined,
     description: form.description.trim() || undefined,
     valid_until: form.valid_until || undefined,
-    order_index: form.order_index,
+    // A cleared number field yields ''.
+    order_index: form.order_index || 0,
   }
 
-  let savedAchievement: Achievement | null = null
+  let savedAchievement: Achievement
 
   try {
     if (props.achievement) {
@@ -439,26 +409,23 @@ async function handleSubmit() {
     const fallback = props.achievement
       ? t('dashboard.achievements.updateFailed')
       : t('dashboard.achievements.createFailed')
-    const msg = e instanceof Error ? e.message : fallback
-    error.value = msg
-    toast.error(msg)
+    const data = isAxiosError(e) ? e.response?.data : undefined
+    error.value = data?.error?.details || data?.message || fallback
+    toast.error(error.value)
     submitting.value = false
     return
   }
 
-  // File upload — metadata already saved; file failure is non-fatal.
-  if (savedAchievement && selectedFile.value) {
+  // The achievement is saved by now, so a failed upload only shows a toast.
+  if (selectedFile.value) {
     uploading.value = true
     uploadProgress.value = 0
     try {
-      const updated = await uploadAchievementFile(
+      await uploadAchievementFile(
         savedAchievement.id,
         selectedFile.value,
         (p) => { uploadProgress.value = p },
       )
-      attachedFileKey.value = updated.file_key || null
-      attachedFileName.value = updated.file_name || null
-      attachedFileSize.value = updated.file_size ?? null
       toast.success(t('dashboard.achievements.fileUploaded'))
     } catch {
       toast.error(t('dashboard.achievements.fileUploadFailed'))

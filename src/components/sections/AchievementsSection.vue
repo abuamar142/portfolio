@@ -69,7 +69,7 @@
         class="mt-8 flex justify-center"
         :class="{ 'md:hidden': matchingAchievements.length <= MAX_ITEMS }"
       >
-        <BaseButton variant="ghost" size="sm" class="min-h-11" @click="toggleShowAll">
+        <BaseButton variant="ghost" size="sm" class="min-h-11" @click="showAll = !showAll">
           {{ showAll ? $t('achievements.buttons.seeLess') : $t('achievements.buttons.seeMore') }}
         </BaseButton>
       </div>
@@ -105,9 +105,9 @@ import BaseButton from '@/components/ui/BaseButton.vue'
 const { portfolio } = usePortfolio()
 
 const achievements = computed(() => portfolio.value?.achievements || [])
-const activeFilter = ref<string>('all')
-const searchQuery = ref<string>('')
-const showAll = ref<boolean>(false)
+const activeFilter = ref('all')
+const searchQuery = ref('')
+const showAll = ref(false)
 
 /** Cards before "see more". Phones stack them in one column, so they get fewer;
  *  CSS hides the difference, which keeps the breakpoint out of the script. */
@@ -154,8 +154,4 @@ const matchingAchievements = computed(() => {
 const visibleAchievements = computed(() =>
   showAll.value ? matchingAchievements.value : matchingAchievements.value.slice(0, MAX_ITEMS),
 )
-
-const toggleShowAll = () => {
-  showAll.value = !showAll.value
-}
 </script>

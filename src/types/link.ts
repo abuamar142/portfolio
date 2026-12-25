@@ -1,8 +1,3 @@
-/**
- * Link-archive shapes. These used to live inline in services/link.ts, which
- * was the only CRUD service keeping its types in the service file — quotes and
- * snippets both have a types/ module.
- */
 export interface Link {
   id: string
   user_id: string

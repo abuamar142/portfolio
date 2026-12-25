@@ -13,7 +13,6 @@
           <span v-if="player.id === hostId" class="badge badge-xs">{{ $t('game.host') }}</span>
         </span>
         <span class="flex shrink-0 items-center gap-1">
-          <!-- Host-only correction: the on-screen answer to a disputed round. -->
           <button
             v-if="isHost"
             type="button"
@@ -47,11 +46,6 @@
 import { computed } from 'vue'
 import type { GamePlayer } from '@/services/gameApi'
 
-/**
- * Live scoreboard. Ordering is by score then name so it does not jump around
- * between equal scores — a board that reorders on every point is unreadable
- * while several people are watching it.
- */
 const props = defineProps<{
   players: GamePlayer[]
   hostId: string
@@ -62,6 +56,7 @@ const props = defineProps<{
 
 defineEmits<{ adjust: [playerId: string, delta: number] }>()
 
+// Name breaks ties so equal scores keep a stable order.
 const sorted = computed(() =>
   [...props.players].sort((a, b) => b.score - a.score || a.name.localeCompare(b.name)),
 )
@@ -72,16 +67,16 @@ const sorted = computed(() =>
   width: 1.5rem;
   height: 1.5rem;
   border-radius: 0.25rem;
-  border: 1px solid var(--color-base-300, #d4d4d8);
-  font-family: var(--font-mono, monospace);
+  border: 1px solid var(--color-base-300);
+  font-family: var(--font-mono);
   line-height: 1;
-  color: var(--color-ink-4, #71717a);
+  color: var(--color-ink-4);
   background: transparent;
   cursor: pointer;
 }
 .score-btn:hover:not(:disabled) {
-  border-color: var(--color-primary, #2563eb);
-  color: var(--color-primary, #2563eb);
+  border-color: var(--color-primary);
+  color: var(--color-primary);
 }
 .score-btn:disabled {
   cursor: not-allowed;

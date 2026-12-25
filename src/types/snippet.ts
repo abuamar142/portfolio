@@ -18,8 +18,6 @@ export interface CreateSnippetRequest {
   tags?: string[]
 }
 
-export type UpdateSnippetRequest = CreateSnippetRequest
-
 export interface SnippetListResponse {
   snippets: Snippet[]
   total: number

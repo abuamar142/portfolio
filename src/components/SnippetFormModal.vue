@@ -84,7 +84,7 @@
         full-width
         :loading="loading"
         :loading-label="snippet ? $t('snippets.saving') : $t('snippets.posting')"
-        :disabled="loading || !form.title.trim() || !form.language.trim() || !form.code.trim()"
+        :disabled="!form.title.trim() || !form.language.trim() || !form.code.trim()"
       >
         {{ snippet ? $t('snippets.save') : $t('snippets.submit') }}
       </BaseButton>
@@ -95,6 +95,7 @@
 <script setup lang="ts">
 import { ref, reactive, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { isAxiosError } from 'axios'
 import BaseModal from '@/components/ui/BaseModal.vue'
 import BaseButton from '@/components/ui/BaseButton.vue'
 import { useToast } from '@/composables/useToast'
@@ -118,28 +119,16 @@ const form = reactive({
   tags: [] as string[],
 })
 
-function resetForm() {
-  form.title = ''
-  form.language = ''
-  form.description = ''
-  form.code = ''
-  form.tags = []
-}
-
 watch(
   () => props.show,
   (isOpen) => {
     if (!isOpen) return
     error.value = ''
-    if (props.snippet) {
-      form.title = props.snippet.title
-      form.language = props.snippet.language
-      form.description = props.snippet.description || ''
-      form.code = props.snippet.code
-      form.tags = [...(props.snippet.tags || [])]
-    } else {
-      resetForm()
-    }
+    form.title = props.snippet?.title ?? ''
+    form.language = props.snippet?.language ?? ''
+    form.description = props.snippet?.description ?? ''
+    form.code = props.snippet?.code ?? ''
+    form.tags = props.snippet?.tags ?? []
   },
 )
 
@@ -161,18 +150,15 @@ async function handleSubmit() {
       toast.success(t('snippets.updatedToast'))
     } else {
       await createSnippet(payload)
-      resetForm()
       toast.success(t('snippets.postedToast'))
     }
     emit('saved')
     emit('close')
   } catch (e: unknown) {
-    type AxiosLike = { response?: { data?: { error?: { details?: string }; message?: string } } }
-    const err = (e && typeof e === 'object' && 'response' in e) ? (e as AxiosLike) : null
+    const data = isAxiosError(e) ? e.response?.data : undefined
     const fallback = props.snippet ? t('snippets.updateFailed') : t('snippets.createFailed')
-    const msg = err?.response?.data?.error?.details || err?.response?.data?.message || fallback
-    error.value = msg
-    toast.error(msg)
+    error.value = data?.error?.details || data?.message || fallback
+    toast.error(error.value)
   } finally {
     loading.value = false
   }

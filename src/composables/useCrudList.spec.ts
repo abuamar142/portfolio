@@ -4,18 +4,14 @@ import { createRouter, createWebHashHistory } from 'vue-router'
 import { mount } from '@vue/test-utils'
 import { useCrudList } from '@/composables/useCrudList'
 
-/**
- * useCrudList replaced ~40 duplicated lines in three list pages, so these
- * tests are the fence around that refactor: the behaviours that used to drift
- * (error clearing, debounce reset, page reset on filter change, unmount
- * cleanup) each get an explicit case.
- *
- * The composable reads/writes route query state, so every test mounts it
- * inside a real router rather than mocking useRoute.
- */
-async function mountList<T>(options: Parameters<typeof useCrudList<T>>[0]) {
-  const router = createRouter({ history: createWebHashHistory(), routes: [{ path: '/', component: { template: '<div/>' } }] })
-  await router.push('/')
+/** Mounted inside a real router, because the state lives in the route query. */
+async function mountList<T>(options: Parameters<typeof useCrudList<T>>[0], path = '/') {
+  const page = { template: '<div/>' }
+  const router = createRouter({
+    history: createWebHashHistory(),
+    routes: [{ path: '/', component: page }, { path: '/other', component: page }],
+  })
+  await router.push(path)
   await router.isReady()
 
   let api!: ReturnType<typeof useCrudList<T>>
@@ -29,7 +25,7 @@ async function mountList<T>(options: Parameters<typeof useCrudList<T>>[0]) {
     { global: { plugins: [router] } },
   )
   await nextTick()
-  return { api, wrapper }
+  return { api, wrapper, router }
 }
 
 const pageOf = <T>(items: T[], total = items.length) => ({ items, total })
@@ -75,14 +71,13 @@ describe('useCrudList', () => {
   it('computes totalPages from total and limit', async () => {
     const fetch = vi.fn(async () => pageOf<string>([], 45))
     const { api } = await mountList<string>({ fetch, limit: 20 })
-    await vi.waitFor(() => expect(api.total.value).toBe(45))
-    expect(api.totalPages.value).toBe(3)
+    await vi.waitFor(() => expect(api.totalPages.value).toBe(3))
   })
 
   it('debounces search and restarts from page 1', async () => {
     vi.useFakeTimers()
     const fetch = vi.fn(async () => pageOf<string>([], 0))
-    const { api } = await mountList<string>({ fetch, limit: 10, debounceMs: 300 })
+    const { api } = await mountList<string>({ fetch, limit: 10 })
     await vi.waitFor(() => expect(fetch).toHaveBeenCalledTimes(1))
 
     api.page.value = 4
@@ -95,12 +90,12 @@ describe('useCrudList', () => {
     expect(api.page.value).toBe(1)
   })
 
-  it('restarts from page 1 when the tag filter changes', async () => {
+  it('restarts from page 1 when the query changes', async () => {
     const fetch = vi.fn(async () => pageOf<string>([], 0))
     const { api } = await mountList<string>({ fetch, limit: 10 })
     await vi.waitFor(() => expect(fetch).toHaveBeenCalledTimes(1))
     api.page.value = 3
-    api.onTagChange()
+    api.restart()
     expect(api.page.value).toBe(1)
   })
 
@@ -126,32 +121,56 @@ describe('useCrudList', () => {
     expect(api.page.value).toBe(1)
   })
 
-  it('resets to page 1 after a create', async () => {
-    const fetch = vi.fn(async () => pageOf<string>([], 100))
+  it('ignores a slow answer to an older query', async () => {
+    const answers: ((result: { items: string[]; total: number }) => void)[] = []
+    const fetch = vi.fn(
+      () => new Promise<{ items: string[]; total: number }>((resolve) => answers.push(resolve)),
+    )
     const { api } = await mountList<string>({ fetch, limit: 10 })
-    await vi.waitFor(() => expect(fetch).toHaveBeenCalledTimes(1))
-    api.page.value = 5
-    api.afterCreate()
-    expect(api.page.value).toBe(1)
+    api.search.value = 'baru'
+    api.restart()
+    answers[1]!(pageOf(['baru']))
+    answers[0]!(pageOf(['lama']))
+    await vi.waitFor(() => expect(api.loading.value).toBe(false))
+    await nextTick()
+    expect(api.items.value).toEqual(['baru'])
   })
 
-  it('forwards extra resource-specific params (snippet language)', async () => {
-    const fetch = vi.fn(async () => pageOf<string>([], 0))
-    const language = 'go'
-    const { api } = await mountList<string>({
-      fetch,
-      limit: 10,
-      extraParams: () => ({ language }),
-    })
-    await vi.waitFor(() => expect(fetch).toHaveBeenCalledTimes(1))
-    expect(fetch).toHaveBeenCalledWith(expect.objectContaining({ language }))
-    void api
+  it('goes to the last page when the requested one is past the end', async () => {
+    const fetch = vi.fn(async ({ page }: { page: number }) =>
+      pageOf(page <= 2 ? [`halaman ${page}`] : [], 11),
+    )
+    const { api } = await mountList<string>({ fetch, limit: 10 }, '/?page=99')
+    await vi.waitFor(() => expect(api.items.value).toEqual(['halaman 2']))
+    expect(api.page.value).toBe(2)
+    expect(api.loading.value).toBe(false)
+  })
+
+  it('refetches when a link opens the same page with another query', async () => {
+    const fetch = vi.fn(async () => pageOf(['a'], 1))
+    const { api, router } = await mountList<string>({ fetch, limit: 10 }, '/?tag=ai')
+    await router.push('/')
+    await vi.waitFor(() => expect(fetch).toHaveBeenCalledTimes(2))
+    expect(api.selectedTag.value).toBe('')
+    expect(fetch).toHaveBeenLastCalledWith({ search: undefined, tag: undefined, page: 1, limit: 10 })
+  })
+
+  it('does not bring back a filter from an earlier visit', async () => {
+    const fetch = vi.fn(async () => pageOf(['a'], 100))
+    const { api, router } = await mountList<string>({ fetch, limit: 10 })
+    api.selectedTag.value = 'ai'
+    await vi.waitFor(() => expect(router.currentRoute.value.query).toEqual({ tag: 'ai' }))
+
+    await router.push('/other')
+    await router.push('/')
+    api.page.value = 2
+    await vi.waitFor(() => expect(router.currentRoute.value.query).toEqual({ page: '2' }))
   })
 
   it('cancels a pending debounce when the page unmounts', async () => {
     vi.useFakeTimers()
     const fetch = vi.fn(async () => pageOf<string>([], 0))
-    const { api, wrapper } = await mountList<string>({ fetch, limit: 10, debounceMs: 300 })
+    const { api, wrapper } = await mountList<string>({ fetch, limit: 10 })
     await vi.waitFor(() => expect(fetch).toHaveBeenCalledTimes(1))
     api.debouncedFetch()
     wrapper.unmount()

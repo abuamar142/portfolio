@@ -15,16 +15,16 @@
             autocomplete="off"
             class="textarea textarea-bordered mt-2 w-full resize-y font-mono text-sm leading-relaxed"
             :placeholder="$t('hashTool.placeholder')"
-            @input="run"
+            @input="onInput"
           />
         </div>
 
         <div class="flex flex-wrap items-center gap-3 border-t border-base-300 pt-6">
           <span class="label">{{ $t('hashTool.fileLabel') }}</span>
           <BaseButton variant="outline" size="sm" @click="pickFile">{{ $t('hashTool.chooseFile') }}</BaseButton>
-          <span v-if="fileName" class="data text-sm text-ink-3">{{ fileName }}</span>
+          <span v-if="file" class="data text-sm text-ink-3">{{ file.name }}</span>
           <button
-            v-if="fileName"
+            v-if="file"
             type="button"
             class="link text-sm text-ink-3 hover:text-base-content"
             @click="clearFile"
@@ -45,7 +45,7 @@
               class="seg"
               :class="{ 'is-active': algorithm === algo }"
               :aria-pressed="algorithm === algo"
-              @click="selectAlgorithm(algo)"
+              @click="algorithm = algo"
             >
               {{ algo }}
             </button>
@@ -55,14 +55,12 @@
         <p v-if="!supported" class="data text-error" role="alert">{{ $t('hashTool.insecure') }}</p>
         <p v-else-if="error" class="data text-error" role="alert">{{ error }}</p>
 
-        <!-- Results: one row per algorithm, so a checksum can be compared
-             without re-running the tool. -->
         <div v-if="results.length" class="flex flex-col gap-3">
           <div class="flex items-baseline justify-between gap-4">
             <span class="label">{{ $t('hashTool.outputLabel') }}</span>
             <span class="data text-xs text-ink-4">
-              {{ fileBytes !== null
-                ? $t('hashTool.fileSizes', { bytes: fileBytes })
+              {{ file
+                ? $t('hashTool.fileSizes', { bytes: file.size })
                 : $t('hashTool.textSizes', { bytes: bytes, chars: input.length }) }}
             </span>
           </div>
@@ -94,7 +92,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, ref, shallowRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { usePageSeo } from '@/composables/usePageSeo'
 import { useToast } from '@/composables/useToast'
@@ -110,9 +108,7 @@ const input = ref('')
 const results = ref<{ algorithm: HashAlgorithm; hex: string }[]>([])
 const algorithm = ref<HashAlgorithm>('SHA-256')
 const error = ref('')
-const fileName = ref('')
-const fileBytes = ref<number | null>(null)
-const file = ref<File | null>(null)
+const file = shallowRef<File | null>(null)
 const fileEl = ref<HTMLInputElement | null>(null)
 const supported = ref(true)
 
@@ -122,56 +118,47 @@ onMounted(() => {
   supported.value = hasWebCrypto()
 })
 
-/** Recompute every algorithm at once when hashing text; one when hashing a file. */
+let latest = 0
+
 async function run() {
+  const id = ++latest
   error.value = ''
-  if (file.value) return
-  fileBytes.value = null
-  if (!input.value) {
-    results.value = []
-    return
-  }
   try {
-    results.value = await Promise.all(
-      HASH_ALGORITHMS.map(async (algo) => ({ algorithm: algo, hex: (await hashText(input.value, algo)).hex })),
-    )
+    let next: typeof results.value = []
+    // One algorithm at a time for files: four passes would stall on a large one.
+    if (file.value) next = [await hashFile(file.value, algorithm.value)]
+    else if (input.value) {
+      next = await Promise.all(HASH_ALGORITHMS.map((algo) => hashText(input.value, algo)))
+    }
+    // A slow digest must not overwrite the result of a newer input.
+    if (id === latest) results.value = next
   } catch {
+    if (id !== latest) return
     error.value = t('hashTool.failed')
     results.value = []
   }
 }
 
-async function selectAlgorithm(algo: HashAlgorithm) {
-  algorithm.value = algo
-  if (!file.value) return
-  // A file hash is per-algorithm: hashing four times on every click would stall
-  // the page on a large file.
-  try {
-    const result = await hashFile(file.value, algo)
-    results.value = [{ algorithm: algo, hex: result.hex }]
-    fileBytes.value = result.bytes
-  } catch {
-    error.value = t('hashTool.failed')
-  }
+watch(algorithm, run)
+
+function onInput() {
+  if (!file.value) void run()
 }
 
 function pickFile() {
   fileEl.value?.click()
 }
 
-async function onFile(event: Event) {
+function onFile(event: Event) {
   const picked = (event.target as HTMLInputElement).files?.[0]
   if (!picked) return
   file.value = picked
-  fileName.value = picked.name
-  error.value = ''
-  await selectAlgorithm(algorithm.value)
+  results.value = []
+  void run()
 }
 
 function clearFile() {
   file.value = null
-  fileName.value = ''
-  fileBytes.value = null
   results.value = []
   if (fileEl.value) fileEl.value.value = ''
   void run()
@@ -206,7 +193,6 @@ usePageSeo({
   border-left: 0;
 }
 
-/* Four names in one row on a phone. */
 @media (max-width: 639px) {
   .seg {
     flex: 1;

@@ -20,13 +20,6 @@
           :key="`${experience.company}-${experience.position}`"
           :experience="experience"
         />
-
-        <p
-          v-if="!portfolio?.experiences?.length"
-          class="border-b border-base-300 py-12 text-center data"
-        >
-          No experience data yet.
-        </p>
       </div>
     </div>
   </section>

@@ -72,14 +72,8 @@ const emit = defineEmits<{
 }>()
 
 /**
- * Keyboard containment for the open menu. It is not a modal dialog, but while
- * it covers the page, Tab used to walk straight out of it into the content
- * behind (WCAG 2.4.3): the user could not tell where focus had gone and had to
- * Tab through the whole page to get back.
- *
- * The background is marked `inert` (out of the tab order and off the a11y
- * tree) and Tab wraps between the first and last control of the menu, the same
- * contract BaseModal gives every dialog.
+ * While the menu covers the page, focus stays inside it (WCAG 2.4.3): the rest
+ * is `inert` and Tab wraps between the first and last control.
  */
 const menuRef = ref<HTMLElement | null>(null)
 let previouslyFocused: HTMLElement | null = null
@@ -98,9 +92,7 @@ function setBackgroundInert(inert: boolean) {
   if (typeof document === 'undefined') return
   const app = document.getElementById('app')
   if (!app || !menuRef.value) return
-  // Walk from the menu up to #app, marking every sibling subtree inert. The
-  // header containing the menu is never inerted (that would inert the menu
-  // itself), but its other children are.
+  // Every sibling on the way up, never an ancestor: that would inert the menu.
   let node: HTMLElement | null = menuRef.value
   while (node && node !== app) {
     const parent: HTMLElement | null = node.parentElement

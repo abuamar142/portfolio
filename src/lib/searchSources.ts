@@ -1,20 +1,5 @@
 import type { SearchItem } from './search'
 
-/**
- * Searchable surfaces that need no network: the landing-page sections and every
- * page the router serves.
- *
- * These are the answers to "where is the thing I am looking for" rather than
- * "what content matches this word", so they are built from the same route
- * table and section list the navigation uses. Typing "base64" should find the
- * tool, not only a blog post that mentions it.
- *
- * Titles are English on purpose: route names and tool names are not localized
- * in this app (`/json`, `/jwt`, `/qr` are the same words in both locales), and
- * a search index that translated them would stop matching what the user typed.
- * The localized aliases below cover the Indonesian spellings.
- */
-
 interface StaticSurface {
   to: string
   title: string
@@ -23,7 +8,6 @@ interface StaticSurface {
   aliases: string[]
 }
 
-/** Landing sections, in the order the spine lists them. */
 const SECTIONS: StaticSurface[] = [
   { to: '/#about', title: 'About', subtitle: 'Tentang', aliases: ['tentang', 'bio', 'profil', 'profile'] },
   {
@@ -64,7 +48,6 @@ const SECTIONS: StaticSurface[] = [
   },
 ]
 
-/** Every page the router serves, tools included. */
 const PAGES: StaticSurface[] = [
   { to: '/explore', title: 'Explore', subtitle: 'Jelajahi', aliases: ['jelajahi', 'katalog', 'index', 'daftar'] },
   { to: '/blogs', title: 'Blog', subtitle: 'Catatan', aliases: ['catatan', 'tulisan', 'artikel', 'posts'] },
@@ -165,14 +148,12 @@ function toItem(surface: StaticSurface, index: number, kind: SearchItem['kind'])
     title: surface.title,
     subtitle: surface.subtitle,
     to: surface.to,
-    // Aliases live in the body so a typed synonym ranks without the title
-    // having to contain it.
     body: surface.aliases.join(' '),
     tags: surface.aliases,
   }
 }
 
-/** Sections first, then pages — the order the palette groups them in. */
+/** The landing sections and pages, so a tool is found by name and not only in a post. */
 export function staticItems(): SearchItem[] {
   return [
     ...SECTIONS.map((surface, i) => toItem(surface, i, 'section')),

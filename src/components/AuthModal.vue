@@ -38,7 +38,6 @@
             full-width
             :loading="loading"
             :loading-label="$t('auth.loading')"
-            :disabled="loading"
           >
             {{ mode === 'login' ? $t('auth.signIn') : $t('auth.createAccount') }}
           </BaseButton>
@@ -46,9 +45,6 @@
 
         <p class="mt-3 text-center text-sm">
           {{ mode === 'login' ? $t('auth.noAccount') : $t('auth.haveAccount') }}
-          <!-- Inline toggle inside a sentence: it keeps the inline flow, but
-               the hit area grows to 40px on touch pointers so switching
-               login/register is not a 19px-tall gamble. -->
           <button @click="toggleMode" class="link link-primary auth-toggle">
             {{ mode === 'login' ? $t('auth.signUp') : $t('auth.signIn') }}
           </button>
@@ -59,9 +55,10 @@
 <script setup lang="ts">
 import { ref, reactive } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { isAxiosError } from 'axios'
 import BaseModal from '@/components/ui/BaseModal.vue'
 import BaseButton from '@/components/ui/BaseButton.vue'
-import { useAuth } from '@/composables/useAuth'
+import { setTokens, useAuth } from '@/composables/useAuth'
 import { authClient } from '@/services/client'
 import { useToast } from '@/composables/useToast'
 
@@ -69,7 +66,7 @@ defineProps<{ show: boolean }>()
 const emit = defineEmits<{ close: []; authenticated: [] }>()
 
 const { t } = useI18n()
-const { setTokens, storeUser } = useAuth()
+const { storeUser } = useAuth()
 const toast = useToast()
 const mode = ref<'login' | 'register'>('login')
 const loading = ref(false)
@@ -87,8 +84,11 @@ function toggleMode() {
   error.value = ''
 }
 
-async function handleLogin(identifier: string, password: string) {
-  const { data } = await authClient.post('/auth/login', { identifier, password })
+async function login() {
+  const { data } = await authClient.post('/auth/login', {
+    identifier: form.identifier,
+    password: form.password,
+  })
   if (data.data?.access_token) {
     setTokens(data.data.access_token, data.data.refresh_token || '')
     // Login doesn't return user — fetch it from /me
@@ -98,6 +98,9 @@ async function handleLogin(identifier: string, password: string) {
     if (meData.data) {
       storeUser(meData.data)
     }
+    // The dialog stays mounted: without this the password is still filled in
+    // for whoever opens it after a logout.
+    form.password = ''
     toast.success(mode.value === 'register' ? t('auth.createdToast') : t('auth.welcomeToast'))
     emit('authenticated')
     emit('close')
@@ -116,20 +119,16 @@ async function handleSubmit() {
         password: form.password,
         display_name: form.display_name,
       })
-      // Auto-login after register (register doesn't return token)
-      await handleLogin(form.identifier, form.password)
-    } else {
-      await handleLogin(form.identifier, form.password)
     }
+    // Register returns no token, so both modes end in a login.
+    await login()
   } catch (e: unknown) {
-    type AxiosLike = { response?: { data?: { error?: { details?: string }; message?: string } } }
-    const err = (e && typeof e === 'object' && 'response' in e) ? (e as AxiosLike) : null
-    const raw = err?.response?.data?.error?.details || err?.response?.data?.message || ''
-    const msg = /invalid email\/username or password/i.test(raw)
+    const data = isAxiosError(e) ? e.response?.data : undefined
+    const raw = data?.error?.details || data?.message || ''
+    error.value = /invalid email\/username or password/i.test(raw)
       ? t('auth.errorCredentials')
       : raw || t('auth.somethingWrong')
-    error.value = msg
-    toast.error(msg)
+    toast.error(error.value)
   } finally {
     loading.value = false
   }
@@ -138,8 +137,7 @@ async function handleSubmit() {
 
 <style scoped>
 /* The toggle sits mid-sentence, so it cannot gain height without pushing the
-   paragraph apart. A pseudo-element grows the hit area instead (WCAG 2.5.8);
-   touch pointers only, matching the .action / .chip treatment. */
+   paragraph apart. A pseudo-element grows the touch hit area instead (WCAG 2.5.8). */
 @media (pointer: coarse) {
   .auth-toggle {
     position: relative;

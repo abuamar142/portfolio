@@ -1,10 +1,7 @@
 import { computed } from 'vue'
 import { usePortfolio } from './usePortfolio'
 
-/**
- * Derived counts for hero/about strips. Everything here comes from portfolio
- * data — no invented metrics.
- */
+/** Counts for the landing page, derived from the portfolio data. */
 export function useStats() {
   const { portfolio } = usePortfolio()
 

@@ -8,14 +8,6 @@ import {
   type SearchItem,
 } from '@/lib/search'
 
-/**
- * The ranking is the whole product here: results are fetched per source and
- * merged, so a bad scorer shows up as "the thing I typed is not the first
- * result". These cases pin the ordering rules and the two easy mistakes —
- * matching any term instead of all of them, and letting a body hit outrank a
- * title hit.
- */
-
 function item(overrides: Partial<SearchItem> & { id: string }): SearchItem {
   return {
     kind: 'post',

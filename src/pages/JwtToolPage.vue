@@ -19,7 +19,6 @@
           />
         </div>
 
-        <!-- The limit is the point of the page, so it sits above the output. -->
         <p class="data text-sm text-warning" role="note">{{ $t('jwtTool.notVerification') }}</p>
 
         <p v-if="error" class="data text-sm text-error" role="alert">{{ error }}</p>
@@ -29,12 +28,12 @@
             <span class="label">{{ $t('jwtTool.status') }}</span>
             <span
               class="badge badge-lg rounded-none font-mono text-xs"
-              :class="statusClass"
-            >{{ $t(statusLabel) }}</span>
+              :class="STATUS[decoded.expiry.state].class"
+            >{{ $t(STATUS[decoded.expiry.state].label) }}</span>
             <span class="data text-xs text-ink-4">{{ decoded.expiry.detail }}</span>
           </div>
 
-          <div v-if="decoded.unsigned" class="data text-sm text-warning" role="alert">
+          <div v-if="!decoded.signature" class="data text-sm text-warning" role="alert">
             {{ $t('jwtTool.unsigned') }}
           </div>
           <div v-else-if="algNone" class="data text-sm text-error" role="alert">
@@ -63,8 +62,6 @@
             </div>
           </div>
 
-          <!-- Registered claims pulled out, because reading exp/iat as epoch
-               integers is exactly the work this tool exists to save. -->
           <div v-if="claimRows.length">
             <span class="label">{{ $t('jwtTool.claims') }}</span>
             <ul class="mt-2 flex flex-col divide-y divide-base-300 border-y border-base-300">
@@ -82,7 +79,7 @@
           <div>
             <span class="label">{{ $t('jwtTool.signature') }}</span>
             <p class="data mt-1 break-all text-xs text-ink-4">
-              {{ decoded.segments.signature || $t('jwtTool.noSignature') }}
+              {{ decoded.signature || $t('jwtTool.noSignature') }}
             </p>
           </div>
         </template>
@@ -96,7 +93,7 @@ import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { usePageSeo } from '@/composables/usePageSeo'
 import { useToast } from '@/composables/useToast'
-import { decodeJwt, prettyJson, type DecodedJwt } from '@/lib/jwt'
+import { decodeJwt, isoFromSeconds, prettyJson, type DecodedJwt } from '@/lib/jwt'
 import PageShell from '@/components/layout/PageShell.vue'
 import { copyText } from '@/lib/clipboard'
 
@@ -109,47 +106,22 @@ const decoded = ref<DecodedJwt | null>(null)
 
 const algNone = computed(() => decoded.value?.header.alg === 'none')
 
-const statusLabel = computed(() => {
-  switch (decoded.value?.expiry.state) {
-    case 'expired':
-      return 'jwtTool.stateExpired'
-    case 'not-yet-valid':
-      return 'jwtTool.stateNotYet'
-    case 'valid':
-      return 'jwtTool.stateValid'
-    default:
-      return 'jwtTool.stateNoExp'
-  }
-})
+const STATUS: Record<DecodedJwt['expiry']['state'], { label: string; class: string }> = {
+  expired: { label: 'jwtTool.stateExpired', class: 'badge-error' },
+  'not-yet-valid': { label: 'jwtTool.stateNotYet', class: 'badge-warning' },
+  valid: { label: 'jwtTool.stateValid', class: 'badge-success' },
+  none: { label: 'jwtTool.stateNoExp', class: 'badge-ghost' },
+}
 
-const statusClass = computed(() => {
-  switch (decoded.value?.expiry.state) {
-    case 'expired':
-      return 'badge-error'
-    case 'not-yet-valid':
-      return 'badge-warning'
-    case 'valid':
-      return 'badge-success'
-    default:
-      return 'badge-ghost'
-  }
-})
-
-/** Registered claims, with the numeric dates rendered as readable ISO. */
-const claimRows = computed(() => {
-  const claims = decoded.value?.claims
-  if (!claims) return []
-  const rows: { name: string; value: string }[] = []
-  for (const [name, value] of Object.entries(claims)) {
-    if (value === undefined) continue
-    if ((name === 'exp' || name === 'nbf' || name === 'iat') && typeof value === 'number') {
-      rows.push({ name, value: `${value} → ${new Date(value * 1000).toISOString()}` })
-      continue
-    }
-    rows.push({ name, value: typeof value === 'string' ? value : JSON.stringify(value) })
-  }
-  return rows
-})
+/** Every claim, with the numeric dates rendered as readable ISO. */
+const claimRows = computed(() =>
+  Object.entries(decoded.value?.claims ?? {}).map(([name, value]) => {
+    const text = typeof value === 'string' ? value : JSON.stringify(value)
+    const isDate = name === 'exp' || name === 'nbf' || name === 'iat'
+    const iso = isDate && typeof value === 'number' ? isoFromSeconds(value) : null
+    return { name, value: iso ? `${text} → ${iso}` : text }
+  }),
+)
 
 function decode() {
   error.value = ''

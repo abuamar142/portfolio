@@ -44,13 +44,8 @@
             />
           </div>
 
-          <!-- Honeypot — visually hidden; bots auto-fill it -->
-          <div
-            class="hidden"
-            aria-hidden="true"
-            tabindex="-1"
-            autocomplete="off"
-          >
+          <!-- Honeypot: hidden from people, filled in by bots. -->
+          <div class="hidden" aria-hidden="true">
             <label for="hp-website">Website</label>
             <input id="hp-website" v-model="website" name="website" type="text" tabindex="-1" autocomplete="off" />
           </div>
@@ -82,7 +77,7 @@ const toast = useToast()
 
 const message = ref('')
 const contact = ref('')
-const website = ref('') // honeypot
+const website = ref('')
 const submitting = ref(false)
 const submitted = ref(false)
 const errorMsg = ref('')
@@ -105,7 +100,7 @@ async function handleSubmit() {
     await submitFeedback({
       message: message.value.trim(),
       contact: contact.value.trim() || undefined,
-      page_url: !import.meta.env.SSR ? window.location.href : undefined,
+      page_url: window.location.href,
       website: website.value || undefined,
     })
     submitted.value = true

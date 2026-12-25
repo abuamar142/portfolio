@@ -1,14 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { addHeadingAnchors, slugifyHeading } from '@/lib/toc'
 
-/**
- * The table of contents and the heading anchors have to come from one pass:
- * the list links to ids that only exist because the same function added them.
- * These cases pin the parts that are easy to get wrong — ids that collide,
- * headings that already carry an id from the CMS, and headings whose text is
- * not plain ASCII.
- */
-
 describe('slugifyHeading', () => {
   it('lowercases and hyphenates', () => {
     expect(slugifyHeading('Kenapa Ini Bekerja?')).toBe('kenapa-ini-bekerja')
@@ -65,7 +57,7 @@ describe('addHeadingAnchors', () => {
     expect(html).toContain('id="tips-2"')
   })
 
-  it('keeps a CMS-authored id, but still deduplicates it', () => {
+  it('keeps an id written in the post, but still deduplicates it', () => {
     const { html, toc } = addHeadingAnchors(
       '<h2 id="custom">Satu</h2><h2 id="custom">Dua</h2>',
     )
@@ -77,6 +69,11 @@ describe('addHeadingAnchors', () => {
   it('reads the heading text through inline markup', () => {
     const { toc } = addHeadingAnchors('<h2>Pakai <code>design system</code> &amp; selesai</h2>')
     expect(toc[0]!.text).toBe('Pakai design system & selesai')
+  })
+
+  it('decodes an escaped entity only once', () => {
+    const { toc } = addHeadingAnchors('<h2>Apa itu <code>&amp;lt;</code></h2>')
+    expect(toc[0]!.text).toBe('Apa itu &lt;')
   })
 
   it('skips headings with no text rather than emitting a blank row', () => {

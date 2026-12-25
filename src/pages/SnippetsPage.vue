@@ -1,7 +1,5 @@
 <template>
   <PageShell id="snippets" :title="$t('snippets.title')" :lead="$t('snippets.dek')">
-
-      <!-- Search -->
       <div class="mb-8 flex flex-wrap items-center gap-x-3 gap-y-4">
         <div class="min-w-0 flex-1 basis-56">
           <SearchInput
@@ -18,20 +16,19 @@
         </div>
       </div>
 
-      <!-- Tags + language filter -->
       <div class="mb-8 flex flex-wrap items-center justify-between gap-3 border-t border-hairline-light pt-4">
         <TagFilter
           v-model="selectedTag"
           :tags="tags"
           :all-label="$t('snippets.allTags')"
-          @update:model-value="onTagChange"
+          @update:model-value="restart"
         />
         <div v-if="languages.length" class="chip-rail flex items-center gap-2 md:ml-auto md:flex-wrap">
           <button
             type="button"
             :class="['chip', { 'chip-accent': !selectedLanguage }]"
             :aria-pressed="!selectedLanguage"
-            @click="selectedLanguage = ''; onLanguageChange()"
+            @click="selectedLanguage = ''"
           >{{ $t('snippets.allLanguages') }}</button>
           <button
             v-for="lang in languages"
@@ -39,37 +36,32 @@
             type="button"
             :class="['chip', { 'chip-accent': selectedLanguage === lang.language }]"
             :aria-pressed="selectedLanguage === lang.language"
-            @click="selectedLanguage = lang.language; onLanguageChange()"
+            @click="selectedLanguage = lang.language"
           >
             {{ lang.language }} <span class="text-ink-4">({{ lang.count }})</span>
           </button>
         </div>
       </div>
 
-      <!-- Loading -->
       <LoadingBlock v-if="loading" />
 
-      <!-- Error -->
       <ErrorState
         v-else-if="error"
         variant="inline"
         class="mt-2"
         :message="$t('snippets.loadFailed')"
-        @retry="fetchSnippetsData"
       >
         <BaseButton class="mt-6" variant="outline" size="sm" @click="fetchSnippetsData">
           {{ $t('errors.retry') }}
         </BaseButton>
       </ErrorState>
 
-      <!-- Empty -->
       <EmptyState
         v-else-if="snippets.length === 0"
         :icon="FileCode"
         :title="$t('snippets.empty')"
       />
 
-      <!-- Snippet cards -->
       <div v-else class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
         <router-link
           v-for="snippet in snippets"
@@ -91,7 +83,6 @@
         </router-link>
       </div>
 
-      <!-- Pagination -->
       <div v-if="totalPages > 1" class="flex justify-center gap-2 mt-8">
         <button @click="prevPage" :disabled="page <= 1" class="btn btn-sm btn-ghost">{{ t("common.prev") }}</button>
         <span class="btn btn-sm btn-ghost no-animation">{{ page }} / {{ totalPages }}</span>
@@ -103,7 +94,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, onMounted, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { usePageSeo } from '@/composables/usePageSeo'
 import TagChip from '@/components/ui/TagChip.vue'
@@ -130,8 +121,6 @@ import { useCrudList } from '@/composables/useCrudList'
 const { t } = useI18n()
 const { isAuthenticated } = useAuth()
 
-// Reuses the visible SectionHeader lead as the meta description — the page
-// previously fell through to the site-wide generic description.
 usePageSeo({
   title: computed(() => t('snippets.title')),
   description: computed(() => t('snippets.dek')),
@@ -144,8 +133,6 @@ const languages = ref<LanguageResponse[]>([])
 const selectedLanguage = useQueryStringRef<string>('language', '')
 const showCreate = ref(false)
 
-// Shared list machinery (search debounce, tag/page state, prev/next, loading
-// and error flags) — see useCrudList for the contract all three list pages use.
 const {
   items: snippets,
   loading,
@@ -156,37 +143,28 @@ const {
   page,
   fetchItems: fetchSnippetsData,
   debouncedFetch,
-  onTagChange,
+  restart,
   prevPage,
   nextPage,
-  afterCreate,
 } = useCrudList<Snippet>({
   limit: 18,
   fetch: async (params) => {
-    const result = await fetchSnippets({
-      search: params.search,
-      tag: params.tag,
-      language: params.language as string | undefined,
-      page: params.page,
-      limit: params.limit,
+    const { snippets, total } = await fetchSnippets({
+      ...params,
+      language: selectedLanguage.value || undefined,
     })
-    return { items: result.snippets || [], total: result.total || 0 }
+    return { items: snippets || [], total }
   },
-  // Snippet lists also filter by language.
-  extraParams: () => ({ language: selectedLanguage.value || undefined }),
 })
 
-// Language filter: same contract as tag/search — restart from page 1.
-function onLanguageChange() {
-  page.value = 1
-  void fetchSnippetsData()
-}
+// Also covers a link to plain /snippets while the page is filtered.
+watch(selectedLanguage, restart)
 
-// After creating: back to page 1 (new snippet sorts first) and refresh the tag
-// filter in case the snippet introduced a new tag.
+// The new snippet may bring a new tag or language, so refresh the filters too.
 function handleCreated() {
-  afterCreate()
+  restart()
   loadTags()
+  loadLanguages()
 }
 
 async function loadTags() {
@@ -201,8 +179,6 @@ async function loadLanguages() {
   } catch { /* ignore */ }
 }
 
-/** Relative time via locale keys — the previous hand-rolled version was
- *  hardcoded English ('2h ago') on an Indonesian-first site. */
 function relativeDate(dateStr: string): string {
   const diffSec = Math.floor((Date.now() - new Date(dateStr).getTime()) / 1000)
   if (diffSec < 60) return t('snippets.justNow')

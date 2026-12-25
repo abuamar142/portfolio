@@ -1,12 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { isUuidV4, uuidBatch, uuidV4 } from '@/lib/uuid'
-
-/**
- * The fallback path is the reason this file exists: `crypto.randomUUID` is
- * unavailable outside a secure context, so a UUID tool opened over http must
- * still produce real version-4 UUIDs rather than something that merely looks
- * like one.
- */
+import { uuidBatch, uuidV4 } from '@/lib/uuid'
 
 const CANONICAL = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
 
@@ -43,16 +36,13 @@ describe('uuidV4', () => {
     })
     for (let i = 0; i < 50; i++) expect(uuidV4()).toMatch(CANONICAL)
   })
-
-})
-
-describe('uuidBatch (real RNG)', () => {
-  it('does not repeat itself', () => {
-    expect(new Set(uuidBatch(200)).size).toBe(200)
-  })
 })
 
 describe('uuidBatch', () => {
+  it('does not repeat itself', () => {
+    expect(new Set(uuidBatch(200)).size).toBe(200)
+  })
+
   it('returns the requested count', () => {
     expect(uuidBatch(5)).toHaveLength(5)
     expect(uuidBatch(1)).toHaveLength(1)
@@ -63,19 +53,5 @@ describe('uuidBatch', () => {
     expect(uuidBatch(-4)).toHaveLength(1)
     expect(uuidBatch(999_999)).toHaveLength(1000)
     expect(uuidBatch(Number.NaN)).toHaveLength(1)
-  })
-})
-
-describe('isUuidV4', () => {
-  it('accepts canonical v4 uuids in any case', () => {
-    expect(isUuidV4('00010203-0405-4607-8809-0a0b0c0d0e0f')).toBe(true)
-    expect(isUuidV4('  0F8E3C1A-2B4D-4E6F-8A9B-0C1D2E3F4A5B  ')).toBe(true)
-  })
-
-  it('rejects other versions and malformed values', () => {
-    // v1
-    expect(isUuidV4('c232ab00-9414-11ec-b3c8-9f6bdec6ff2c')).toBe(false)
-    expect(isUuidV4('not-a-uuid')).toBe(false)
-    expect(isUuidV4('')).toBe(false)
   })
 })

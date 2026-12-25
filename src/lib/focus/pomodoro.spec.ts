@@ -6,8 +6,6 @@ import {
   completePhase,
   createPomodoro,
   dailyFocusCount,
-  dayKey,
-  nextPhaseOf,
   pausePomodoro,
   phaseDuration,
   resetPomodoro,
@@ -105,21 +103,6 @@ describe('pomodoro phases', () => {
   })
 })
 
-describe('nextPhaseOf', () => {
-  it('chooses by the completed cycle, not by the previous phase', () => {
-    expect(nextPhaseOf('focus', 1, config)).toBe('short')
-    expect(nextPhaseOf('focus', 3, config)).toBe('short')
-    expect(nextPhaseOf('focus', 4, config)).toBe('long')
-    expect(nextPhaseOf('focus', 8, config)).toBe('long')
-    expect(nextPhaseOf('short', 4, config)).toBe('focus')
-    expect(nextPhaseOf('long', 4, config)).toBe('focus')
-  })
-
-  it('treats a zero cycle as an ordinary break', () => {
-    expect(nextPhaseOf('focus', 0, config)).toBe('short')
-  })
-})
-
 describe('config clamping', () => {
   it('keeps durations inside a range the UI can render', () => {
     const clamped = clampConfig({ focusMs: 0, shortMs: 999 * 60_000, longMs: -5, longEvery: 99 })
@@ -157,7 +140,7 @@ describe('daily focus count', () => {
 
   it('keys the day in local time, matching what the user sees on the clock', () => {
     const localNoon = new Date(2026, 8, 25, 12, 0, 0).getTime()
-    expect(dayKey(localNoon)).toBe('2026-09-25')
-    expect(dayKey(new Date(2026, 0, 1, 0, 0, 1).getTime())).toBe('2026-01-01')
+    expect(bumpDaily(null, localNoon).day).toBe('2026-09-25')
+    expect(bumpDaily(null, new Date(2026, 0, 1, 0, 0, 1).getTime()).day).toBe('2026-01-01')
   })
 })

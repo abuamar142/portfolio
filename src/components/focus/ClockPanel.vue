@@ -35,7 +35,7 @@
           :model-value="clock.hour12 ? '12' : '24'"
           :options="formatOptions"
           :legend="t('focus.clock.format')"
-          @update:model-value="setHour12($event === '12')"
+          @update:model-value="setClockPrefs({ hour12: $event === '12' })"
         />
       </div>
     </div>
@@ -57,9 +57,7 @@ const { snapshot, setClockPrefs } = focusSession
 const clock = computed(() => snapshot.clock)
 
 const parts = computed(() => {
-  // `0` is the server render: showing the build-time clock in the prerendered
-  // HTML would be wrong twice over, so the face holds a placeholder and fills
-  // in on mount.
+  // `0` is the prerender: a placeholder instead of the build-time clock.
   if (!props.now) return null
   return clockParts(props.now, {
     locale: locale.value,
@@ -80,14 +78,10 @@ const zones = computed(() =>
   CLOCK_ZONES.map((zone) => ({ value: zone, label: zoneLabels.value[zone] })),
 )
 
-const formatOptions = computed(() => [
+const formatOptions = [
   { value: '24', label: '24h' },
   { value: '12', label: '12h' },
-])
-
-function setHour12(hour12: boolean): void {
-  setClockPrefs({ hour12 })
-}
+]
 
 function onZoneChange(event: Event): void {
   const target = event.target as HTMLSelectElement

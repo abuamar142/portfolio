@@ -2,8 +2,6 @@
   <PageShell id="base64" :title="$t('base64Tool.title')" :lead="$t('base64Tool.dek')">
     <div class="panel p-6 md:p-8">
       <div class="flex flex-col gap-8">
-        <!-- Mode + variant. Both are segmented controls: one choice each, and
-             the active cell is visible without opening anything. -->
         <div class="flex flex-wrap items-end gap-x-8 gap-y-5">
           <div class="flex flex-col gap-2">
             <span id="b64-mode" class="label">{{ $t('base64Tool.mode') }}</span>
@@ -55,18 +53,19 @@
             autocomplete="off"
             class="textarea textarea-bordered mt-2 w-full resize-y font-mono text-sm leading-relaxed"
             :placeholder="mode === 'encode' ? $t('base64Tool.plainPlaceholder') : $t('base64Tool.encodedPlaceholder')"
-            @input="convert"
+            @input="convertText"
           />
         </div>
 
-        <!-- File mode: encode a file without leaving the page. -->
         <div v-if="mode === 'encode'" class="flex flex-col gap-3 border-t border-base-300 pt-6">
           <span class="label">{{ $t('base64Tool.fileLabel') }}</span>
           <div class="flex flex-wrap items-center gap-3">
             <BaseButton variant="outline" size="sm" @click="pickFile">
               {{ $t('base64Tool.chooseFile') }}
             </BaseButton>
-            <span v-if="fileName" class="data text-sm text-ink-3">{{ fileName }}</span>
+            <span v-if="file" class="data text-sm text-ink-3">
+              {{ file.name }} · {{ (file.size / 1024).toFixed(1) }} KB
+            </span>
           </div>
           <input ref="fileEl" type="file" class="sr-only" @change="onFile" />
         </div>
@@ -100,7 +99,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, shallowRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { usePageSeo } from '@/composables/usePageSeo'
 import { useToast } from '@/composables/useToast'
@@ -125,31 +124,37 @@ const output = ref('')
 const error = ref('')
 const mode = ref<Mode>('encode')
 const variant = ref<Base64Variant>('standard')
-const fileName = ref('')
+const file = shallowRef<File | null>(null)
 const fileEl = ref<HTMLInputElement | null>(null)
 
-const modes = computed<{ value: Mode; label: string }[]>(() => [
+const modes: { value: Mode; label: string }[] = [
   { value: 'encode', label: 'base64Tool.encode' },
   { value: 'decode', label: 'base64Tool.decode' },
-])
+]
 
 const variants: { value: Base64Variant; label: string }[] = [
   { value: 'standard', label: 'Standard' },
   { value: 'url', label: 'URL-safe' },
 ]
 
-const inBytes = computed(() =>
-  mode.value === 'encode'
+const inBytes = computed(() => {
+  if (file.value) return file.value.size
+  return mode.value === 'encode'
     ? new TextEncoder().encode(input.value).length
-    : base64ByteLength(input.value),
-)
+    : base64ByteLength(input.value)
+})
 const outBytes = computed(() => new TextEncoder().encode(output.value).length)
 
-/** One path for typing, mode switches and file loads, so state cannot drift. */
-function convert() {
+let latest = 0
+
+async function convert() {
+  const id = ++latest
   error.value = ''
-  if (!input.value) {
-    output.value = ''
+  output.value = ''
+  if (file.value) {
+    const encoded = await fileToBase64(file.value, variant.value)
+    // Text or another file may have replaced this one while it was being read.
+    if (id === latest) output.value = encoded
     return
   }
   if (mode.value === 'encode') {
@@ -158,38 +163,40 @@ function convert() {
   }
   const result = decodeBase64(input.value)
   if (result.ok) output.value = result.value
-  else {
-    output.value = ''
-    error.value = result.error
-  }
+  else error.value = result.error
 }
+
+function convertText() {
+  file.value = null
+  return convert()
+}
+
+watch(mode, convertText)
+watch(variant, convert)
 
 function pickFile() {
   fileEl.value?.click()
 }
 
-async function onFile(event: Event) {
-  const file = (event.target as HTMLInputElement).files?.[0]
-  if (!file) return
-  fileName.value = `${file.name} · ${(file.size / 1024).toFixed(1)} KB`
-  error.value = ''
-  output.value = await fileToBase64(file)
-  // The textarea holds text; the file's base64 lives in the output only.
+function onFile(event: Event) {
+  const target = event.target as HTMLInputElement
+  const picked = target.files?.[0]
+  if (!picked) return
+  file.value = picked
   input.value = ''
+  // Picking the same file again would otherwise not fire `change`.
+  target.value = ''
+  return convert()
 }
 
 async function copyOutput() {
-  if (!output.value) return
   if (await copyText(output.value)) toast.success(t('base64Tool.copied'))
   else toast.error(t('base64Tool.copyFailed'))
 }
 
 function clearAll() {
   input.value = ''
-  output.value = ''
-  error.value = ''
-  fileName.value = ''
-  if (fileEl.value) fileEl.value.value = ''
+  return convertText()
 }
 
 usePageSeo({

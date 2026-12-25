@@ -1,23 +1,11 @@
 import { marked } from 'marked'
 
 /**
- * Blog posts are Markdown files in `content/blog/`.
+ * Blog posts are Markdown files in `content/blog/`, inlined at build time so the
+ * list page can search titles and bodies without a request.
  *
- * This replaced the Payload CMS: posts used to arrive as Lexical JSON over an
- * HTTP call, which meant an editor UI, a database, a container and a vhost —
- * all to serve three files. Markdown in the repo keeps the writing portable
- * (plain text, diffable, no vendor format), and the prerender reads from the
- * bundle instead of the network, so a CMS outage can no longer fail a build.
- *
- * `import.meta.glob` is what makes this work in both environments: Vite
- * resolves it at build time into a static map, so the same module runs during
- * SSG (Node) and in the browser bundle — no `node:fs`, which would not exist
- * on the client. Posts are inlined as strings, which for a blog is the point:
- * the list page searches titles and bodies without a request.
- *
- * Frontmatter is parsed by hand rather than with a YAML dependency: the shape
- * is five known keys, and a parser would be more surface than the problem
- * deserves. Values are `key: value`; lists are `[a, b]`; strings may be quoted.
+ * Frontmatter is five known keys, parsed by hand: `key: value`, lists as
+ * `[a, b]`, strings may be quoted.
  */
 
 export interface BlogPost {
@@ -33,7 +21,7 @@ export interface BlogPost {
   readingTime: number
 }
 
-export interface BlogFrontmatter {
+interface BlogFrontmatter {
   slug: string
   title: string
   date: string
@@ -44,8 +32,6 @@ export interface BlogFrontmatter {
 /** Words per minute used for the reading-time estimate shown in the UI. */
 const WPM = 200
 
-// eager: true — the bodies are needed on first render (SSG writes them into
-// HTML), so lazy loading would only add a round trip.
 const FILES = import.meta.glob('../../content/blog/*.md', {
   query: '?raw',
   import: 'default',
@@ -106,7 +92,6 @@ function toPost(raw: string, file: string): BlogPost {
   return {
     ...meta,
     markdown: body.trim(),
-    // `async: false` keeps marked synchronous — both callers render immediately.
     contentHtml: marked.parse(body, { async: false, gfm: true, breaks: false }) as string,
     readingTime: Math.max(1, Math.ceil(countWords(body) / WPM)),
   }
@@ -132,8 +117,4 @@ export function loadPosts(): BlogPost[] {
 
 export function loadPost(slug: string): BlogPost | null {
   return loadPosts().find((p) => p.slug === slug) ?? null
-}
-
-export function loadPostSlugs(): string[] {
-  return loadPosts().map((p) => p.slug)
 }

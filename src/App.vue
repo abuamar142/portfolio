@@ -16,12 +16,11 @@
 
         <!-- Both teleport to <body>, which hydration cannot match up. -->
         <ClientOnly>
-          <AuthModal :show="showAuth" @close="closeAuth" @authenticated="handleAuthenticated" />
-          <CommandPalette :open="searchOpen" @close="closeSearch" />
+          <AuthModal :show="showAuth" @close="closeAuth" @authenticated="runAuthIntent" />
+          <CommandPalette :open="searchOpen" @close="searchOpen = false" />
         </ClientOnly>
 
-        <!-- Live region: screen readers announce toasts. Errors are assertive
-             (interrupts), success/info polite (waits for a pause). -->
+        <!-- Errors interrupt a screen reader; the rest waits for a pause. -->
         <div
           class="toast toast-end toast-bottom z-[200]"
           role="status"
@@ -31,7 +30,7 @@
           <div
             v-for="t in toasts"
             :key="t.id"
-            :class="['alert shadow-lg', alertClass(t.type)]"
+            :class="['alert shadow-lg', ALERT_CLASS[t.type]]"
             :role="t.type === 'error' ? 'alert' : undefined"
             :aria-live="t.type === 'error' ? 'assertive' : undefined"
           >
@@ -68,82 +67,45 @@ import { useToast, type ToastType } from '@/composables/useToast'
 import { usePortfolio } from '@/composables/usePortfolio'
 import { SITE_URL } from '@/site'
 
-const { toasts, dismiss } = useToast()
+const { toasts, dismiss, info } = useToast()
 const { showAuth, closeAuth, logout, openAuth } = useAuth()
-const toast = useToast()
-
-// The user signed in while a gated action was queued (e.g. clicked "New quote"
-// while logged out) — run it now so they don't have to repeat the click.
-function handleAuthenticated() {
-  runAuthIntent()
-}
-
-// When a token refresh fails (refresh past its 7d TTL or revoked), client.ts
-// emits this: end the stale session and surface a clear prompt rather than
-// letting a tool write fail with no explanation.
-let offAuthFailed: (() => void) | null = null
-
-// Identity powers the masthead and the whole colophon footer on EVERY route, so
-// the refresh runs in the app shell, not in HomePage. Pages start from the data
-// of the last build; this picks up anything edited since.
 const { refresh } = usePortfolio()
-onMounted(() => {
-  void refresh()
-  void startSmoothScroll()
-})
-
-function alertClass(type: ToastType) {
-  const map: Record<ToastType, string> = {
-    success: 'alert-success',
-    error: 'alert-error',
-    info: 'alert-info',
-  }
-  return map[type]
-}
-
 const route = useRoute()
 const { locale, t } = useI18n()
 
-/* ── Command palette (Ctrl/Cmd+K) ────────────────────────────────────────────
-   Registered on the document so the shortcut works from any route, including
-   while an input has focus — the one exception is a textarea, where Ctrl+K is
-   more likely to mean something local. The dialog only exists once a shortcut
-   opens it, so the SSG pass has nothing to prerender. */
-const searchOpen = ref(false)
-
-function isTypingTarget(target: EventTarget | null): boolean {
-  const el = target as HTMLElement | null
-  if (!el) return false
-  const tag = el.tagName
-  return tag === 'TEXTAREA' || el.isContentEditable
+const ALERT_CLASS: Record<ToastType, string> = {
+  success: 'alert-success',
+  error: 'alert-error',
+  info: 'alert-info',
 }
 
+const searchOpen = ref(false)
+
 function onGlobalKeydown(event: KeyboardEvent) {
-  const isCmdK = event.key.toLowerCase() === 'k' && (event.metaKey || event.ctrlKey)
-  if (isCmdK && !isTypingTarget(event.target)) {
+  const el = event.target as HTMLElement
+  // Ctrl+K may mean something local in a textarea; one-line fields still open search.
+  if (el.tagName === 'TEXTAREA' || el.isContentEditable) return
+  const modifier = event.metaKey || event.ctrlKey
+  // Autofill dispatches keydown without a key.
+  if (event.key?.toLowerCase() === 'k' && modifier) {
     event.preventDefault()
     searchOpen.value = !searchOpen.value
-    return
-  }
-  // "/" opens too, unless the user is typing somewhere.
-  if (event.key === '/' && !isTypingTarget(event.target) && !event.metaKey && !event.ctrlKey) {
-    const el = event.target as HTMLElement | null
-    if (el && (el.tagName === 'INPUT' || el.tagName === 'SELECT')) return
+  } else if (event.key === '/' && !modifier && !['INPUT', 'SELECT'].includes(el.tagName)) {
     event.preventDefault()
     searchOpen.value = true
   }
 }
 
-function closeSearch() {
-  searchOpen.value = false
-}
-
+let offAuthFailed: (() => void) | null = null
 
 onMounted(() => {
+  // Every route shows the identity; the page starts from the data of the last build.
+  void refresh()
+  void startSmoothScroll()
   window.addEventListener('keydown', onGlobalKeydown)
   offAuthFailed = onAuthFailed(() => {
     logout()
-    toast.info(t('auth.sessionExpired'))
+    info(t('auth.sessionExpired'))
     openAuth()
   })
 })
@@ -156,26 +118,22 @@ onUnmounted(() => {
 // trailing slash to match the sitemap's `https://abuamar.online/` entry.
 const canonicalUrl = computed(() => new URL(route.path, SITE_URL).href)
 
-// Localized so English visitors get an English description (and og preview).
-const SITE_DESCRIPTION = computed(() => t('head.siteDescription'))
+const siteDescription = computed(() => t('head.siteDescription'))
 useHead({
-  htmlAttrs: { lang: computed(() => locale.value) },
+  htmlAttrs: { lang: locale },
   titleTemplate: (title) => (title ? `${title} | Abu Amar` : 'Abu Amar - Portfolio'),
   meta: [
-    { name: 'description', content: SITE_DESCRIPTION },
+    { name: 'description', content: siteDescription },
     { property: 'og:site_name', content: 'Abu Amar' },
-    { property: 'og:url', content: computed(() => canonicalUrl.value) },
+    { property: 'og:url', content: canonicalUrl },
     { property: 'og:type', content: 'website' },
     { property: 'og:title', content: 'Abu Amar - Portfolio' },
-    { property: 'og:description', content: SITE_DESCRIPTION },
+    { property: 'og:description', content: siteDescription },
     { property: 'og:image', content: `${SITE_URL}/og-default.png` },
     { name: 'twitter:card', content: 'summary_large_image' },
     { name: 'twitter:image', content: `${SITE_URL}/og-default.png` },
   ],
-  link: [{ rel: 'canonical', href: computed(() => canonicalUrl.value) }],
-  // Sitewide identity for search engines: the site itself plus the Person
-  // behind it. Per-page markup (BlogPosting, the homepage Person block)
-  // stays on the pages themselves.
+  link: [{ rel: 'canonical', href: canonicalUrl }],
   script: [
     {
       type: 'application/ld+json',
@@ -195,8 +153,8 @@ useHead({
             '@id': `${SITE_URL}/#person`,
             name: 'M. Abu Amar Al Badawi',
             url: `${SITE_URL}/`,
-            jobTitle: 'Mobile & Full Stack Developer',
-            sameAs: ['https://github.com/abuamar142'],
+            jobTitle: 'Software Engineer',
+            sameAs: ['https://github.com/abuamar142', 'https://linkedin.com/in/abu-amar'],
           },
         ],
       }),

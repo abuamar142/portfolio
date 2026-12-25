@@ -2,14 +2,6 @@ import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { usePortfolio } from './usePortfolio'
 
-/**
- * Site identity, derived ONLY from the CMS `personalInfo` document.
- *
- * Opsi A (identity-sync 2026-09-16): no hardcoded fallback. When the backend is
- * unreachable the page keeps the data of its last build (see usePortfolio),
- * which came from the same document. Site-owned constants (resume paths,
- * timezone label) live here because they are UI configuration, not identity data.
- */
 export const SITE_TIME_ZONE_LABEL = 'WIB (UTC+7)'
 
 /** The CV in the language the visitor reads (written by scripts/cv). */
@@ -18,6 +10,7 @@ export function useResumeHref() {
   return computed(() => (locale.value === 'id' ? '/cv-id.pdf' : '/cv.pdf'))
 }
 
+/** Who the site is about, from the portfolio data only: no hardcoded fallback. */
 export function useIdentity() {
   const { portfolio } = usePortfolio()
 
@@ -35,7 +28,7 @@ export function useIdentity() {
     const whatsApp = identity.value?.whatsApp
     if (whatsApp) return whatsApp
     const phone = identity.value?.phone ?? ''
-    return `https://wa.me/${phone.replace(/[^+\d]/g, '').replace('+', '')}`
+    return `https://wa.me/${phone.replace(/\D/g, '')}`
   })
 
   return { identity, initials, phoneHref }

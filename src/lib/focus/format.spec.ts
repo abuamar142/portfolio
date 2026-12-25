@@ -3,19 +3,9 @@ import {
   clockParts,
   formatDuration,
   formatStopwatch,
-  pad2,
   parseDurationInput,
   zoneOffsetLabel,
 } from '@/lib/focus/format'
-
-describe('pad2', () => {
-  it('pads to two digits and never emits a sign', () => {
-    expect(pad2(0)).toBe('00')
-    expect(pad2(7)).toBe('07')
-    expect(pad2(42)).toBe('42')
-    expect(pad2(123)).toBe('123')
-  })
-})
 
 describe('formatDuration', () => {
   it('truncates instead of rounding, so the last second never lies', () => {
@@ -55,10 +45,17 @@ describe('parseDurationInput', () => {
     expect(parseDurationInput('1:02:03')).toBe(3_723_000)
   })
 
+  it('lets minutes pass 59 only when there is no hours part', () => {
+    expect(parseDurationInput('90')).toBe(5_400_000)
+    expect(parseDurationInput('90:30')).toBe(5_430_000)
+    expect(parseDurationInput('1:90:00')).toBeNull()
+  })
+
   it('rejects impossible or empty values', () => {
     expect(parseDurationInput('')).toBeNull()
     expect(parseDurationInput('0')).toBeNull()
     expect(parseDurationInput('5:99')).toBeNull()
+    expect(parseDurationInput('5:')).toBeNull()
     expect(parseDurationInput('abc')).toBeNull()
     expect(parseDurationInput('1:2:3:4')).toBeNull()
   })
@@ -85,14 +82,10 @@ describe('clockParts', () => {
     expect(parts.time).toBe('21:05')
   })
 
-  it('falls back to the local zone instead of throwing on an unknown zone', () => {
-    const parts = clockParts(instant, {
-      locale: 'id',
-      hour12: false,
-      timeZone: 'Mars/Olympus',
-    })
-    expect(parts.time).toMatch(/^\d{2}:\d{2}$/)
-    expect(parts.date.length).toBeGreaterThan(0)
+  it('starts the day at 00, not 24', () => {
+    const midnight = Date.UTC(2026, 8, 25, 0, 5, 9)
+    const parts = clockParts(midnight, { locale: 'en', hour12: false, timeZone: 'UTC' })
+    expect(parts.time).toBe('00:05')
   })
 })
 

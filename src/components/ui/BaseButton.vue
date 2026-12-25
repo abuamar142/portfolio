@@ -7,7 +7,6 @@
     :disabled="tag === 'button' ? isInert : undefined"
     :aria-busy="loading || undefined"
     :aria-disabled="tag !== 'button' && isInert ? 'true' : undefined"
-    :aria-label="label"
     @click="handleClick"
   >
     <span v-if="loading" class="loading loading-spinner loading-xs" aria-hidden="true" />
@@ -22,15 +21,12 @@
 import { computed, type Component } from 'vue'
 
 interface Props {
-  variant?: 'primary' | 'secondary' | 'outline' | 'ghost' | 'danger'
+  variant?: 'primary' | 'outline' | 'ghost' | 'danger'
   size?: 'sm' | 'md' | 'lg'
   href?: string
   to?: string
   disabled?: boolean
-  /**
-   * Busy state for form submits: shows a spinner, disables the control and
-   * blocks clicks so a double submit can't be queued.
-   */
+  /** Shows a spinner and blocks clicks, so a double submit can't be queued. */
   loading?: boolean
   loadingLabel?: string
   iconLeft?: Component
@@ -41,9 +37,6 @@ interface Props {
 const props = withDefaults(defineProps<Props>(), {
   variant: 'primary',
   size: 'md',
-  disabled: false,
-  loading: false,
-  fullWidth: false,
 })
 
 const emit = defineEmits<{
@@ -56,17 +49,12 @@ const tag = computed(() => {
   return 'button'
 })
 
-/** Screen readers should hear the outcome, not just "busy". */
 const isInert = computed(() => props.disabled || props.loading)
-const label = computed(() => (props.loading ? props.loadingLabel : undefined))
 
 const variantClass: Record<NonNullable<Props['variant']>, string> = {
   primary: 'btn-primary',
-  secondary: 'btn-outline',
   outline: 'btn-outline btn-primary',
   ghost: 'btn-ghost',
-  // Destructive confirmations — matches the text-error treatment used by
-  // inline delete controls.
   danger: 'btn-error',
 }
 

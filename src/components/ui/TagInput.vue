@@ -29,17 +29,14 @@ import { ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useToast } from '@/composables/useToast'
 
-const props = withDefaults(
-  defineProps<{
-    modelValue: string[]
-    id?: string
-    max?: number
-    lowercase?: boolean
-    placeholder?: string
-    inputClass?: string
-  }>(),
-  { max: 5, lowercase: false, placeholder: '', inputClass: '' },
-)
+const props = defineProps<{
+  modelValue: string[]
+  id: string
+  max: number
+  lowercase?: boolean
+  placeholder: string
+  inputClass?: string
+}>()
 
 const emit = defineEmits<{ 'update:modelValue': [value: string[]] }>()
 

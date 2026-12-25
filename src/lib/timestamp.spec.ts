@@ -4,17 +4,7 @@ import {
   formatInOffset,
   formatOffset,
   parseTimestamp,
-  toIso,
-  toUnixMilliseconds,
-  toUnixSeconds,
 } from '@/lib/timestamp'
-
-/**
- * A timestamp tool is wrong in two classic ways: it confuses seconds with
- * milliseconds, and it silently applies the browser's timezone. Both are
- * pinned here. Every date is constructed from an explicit epoch value so the
- * machine running the suite cannot change the result.
- */
 
 const EPOCH_MS = 1_700_000_000_000 // 2023-11-14T22:13:20Z
 
@@ -25,7 +15,6 @@ describe('parseTimestamp', () => {
     if (!result.ok) return
     expect(result.unit).toBe('seconds')
     expect(result.date.getTime()).toBe(EPOCH_MS)
-    expect(result.source).toBe('unix')
   })
 
   it('reads 13-digit values as milliseconds without being told', () => {
@@ -55,7 +44,6 @@ describe('parseTimestamp', () => {
   it('parses date strings', () => {
     const result = parseTimestamp('2023-11-14T22:13:20Z')
     expect(result.ok && result.date.getTime()).toBe(EPOCH_MS)
-    expect(result.ok && result.source).toBe('date')
   })
 
   it('rejects empty and unparseable input', () => {
@@ -95,34 +83,26 @@ describe('formatOffset', () => {
   })
 })
 
-describe('epoch conversions', () => {
-  it('converts both directions', () => {
-    const date = new Date(EPOCH_MS)
-    expect(toUnixSeconds(date)).toBe(1_700_000_000)
-    expect(toUnixMilliseconds(date)).toBe(EPOCH_MS)
-    expect(toIso(date)).toBe('2023-11-14T22:13:20.000Z')
-  })
-
-  it('floors sub-second values rather than rounding', () => {
-    expect(toUnixSeconds(new Date(EPOCH_MS + 999))).toBe(1_700_000_000)
-  })
-})
-
 describe('describeDate', () => {
   it('derives every row from one instant', () => {
-    const parts = describeDate(new Date(EPOCH_MS), new Date(EPOCH_MS + 3 * 86_400_000))
+    const parts = describeDate(new Date(EPOCH_MS), new Date(EPOCH_MS + 3 * 86_400_000), 'en')
     expect(parts.iso).toBe('2023-11-14T22:13:20.000Z')
     expect(parts.utc).toBe('2023-11-14 22:13:20')
     expect(parts.unixSeconds).toBe(1_700_000_000)
     expect(parts.unixMilliseconds).toBe(EPOCH_MS)
-    expect(parts.relativeDays).toBe(-3)
     expect(parts.relative).toBe('3 days ago')
+  })
+
+  it('floors sub-second values rather than rounding', () => {
+    const date = new Date(EPOCH_MS + 999)
+    expect(describeDate(date, date, 'en').unixSeconds).toBe(1_700_000_000)
   })
 
   it('labels sub-minute, minute, hour, month and year distances', () => {
     const base = EPOCH_MS
     // Negative delta puts `now` before the date (the date is in the future).
-    const at = (delta: number) => describeDate(new Date(base), new Date(base + delta)).relative
+    const at = (delta: number) =>
+      describeDate(new Date(base), new Date(base + delta), 'en').relative
     expect(at(0)).toBe('now')
     expect(at(-120_000)).toBe('in 2 minutes')
     expect(at(3 * 3_600_000)).toBe('3 hours ago')

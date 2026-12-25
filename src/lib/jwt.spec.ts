@@ -1,12 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { decodeJwt, judgeExpiry, looksLikeJwt, prettyJson } from '@/lib/jwt'
+import { decodeJwt, judgeExpiry, prettyJson } from '@/lib/jwt'
 
-/**
- * These vectors are built by hand (base64url of literal JSON) instead of being
- * produced by an encoder, so a change in the encoder cannot make a broken
- * decoder look correct.
- */
-
+// Literal vectors, so a broken encoder cannot make a broken decoder look right.
 const HEADER = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9' // {"alg":"HS256","typ":"JWT"}
 const PAYLOAD = 'eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkFidSIsImlhdCI6MTcwMDAwMDAwMCwiZXhwIjoxNzAwMDAzNjAwfQ'
 const TOKEN = `${HEADER}.${PAYLOAD}.sig`
@@ -15,16 +10,14 @@ const TOKEN = `${HEADER}.${PAYLOAD}.sig`
 const NOW = new Date(1_700_000_000_000)
 
 describe('decodeJwt', () => {
-  it('decodes header, claims and the raw segments', () => {
+  it('decodes header, claims and the raw signature', () => {
     const result = decodeJwt(TOKEN, NOW)
     expect(result.ok).toBe(true)
     if (!result.ok) return
     expect(result.header).toEqual({ alg: 'HS256', typ: 'JWT' })
     expect(result.claims.sub).toBe('1234567890')
     expect(result.claims.name).toBe('Abu')
-    expect(result.segments.header).toBe(HEADER)
-    expect(result.segments.signature).toBe('sig')
-    expect(result.unsigned).toBe(false)
+    expect(result.signature).toBe('sig')
   })
 
   it('strips a Bearer prefix and surrounding whitespace', () => {
@@ -62,12 +55,12 @@ describe('decodeJwt', () => {
     expect(decodeJwt('', NOW)).toMatchObject({ ok: false, error: 'Paste a JWT first' })
   })
 
-  it('marks an empty signature segment as unsigned', () => {
+  it('has no signature when that segment is empty', () => {
     // {"alg":"none"} . {"sub":"x"} .
     const result = decodeJwt('eyJhbGciOiJub25lIn0.eyJzdWIiOiJ4In0.', NOW)
     expect(result.ok).toBe(true)
     if (!result.ok) return
-    expect(result.unsigned).toBe(true)
+    expect(result.signature).toBeNull()
     expect(result.header.alg).toBe('none')
   })
 
@@ -81,10 +74,15 @@ describe('judgeExpiry', () => {
   const now = new Date(1_700_000_000_000) // 1700000000
 
   it('reports a valid window with seconds remaining', () => {
-    expect(judgeExpiry({ exp: 1_700_003_600 }, now)).toMatchObject({
+    expect(judgeExpiry({ exp: 1_700_003_600 }, now)).toEqual({
       state: 'valid',
-      remainingSeconds: 3600,
+      detail: 'Valid until 2023-11-14T23:13:20.000Z (3600s left)',
     })
+  })
+
+  it('survives a number no Date can hold', () => {
+    expect(judgeExpiry({ exp: 1e16 }, now).detail).toContain('Valid until 10000000000000000 ')
+    expect(judgeExpiry({ nbf: 1e16 }, now).state).toBe('not-yet-valid')
   })
 
   it('reports expiry, including exactly at the boundary', () => {
@@ -94,9 +92,9 @@ describe('judgeExpiry', () => {
   })
 
   it('reports a token that is not valid yet', () => {
-    expect(judgeExpiry({ nbf: 1_900_000_000 }, now)).toMatchObject({
+    expect(judgeExpiry({ nbf: 1_900_000_000 }, now)).toEqual({
       state: 'not-yet-valid',
-      remainingSeconds: 200_000_000,
+      detail: 'Not valid before 2030-03-17T17:46:40.000Z (200000000s from now)',
     })
   })
 
@@ -106,15 +104,7 @@ describe('judgeExpiry', () => {
   })
 
   it('ignores non-numeric exp values rather than coercing them', () => {
-    expect(judgeExpiry({ exp: '1700003600' as unknown as number }, now).state).toBe('none')
-  })
-})
-
-describe('looksLikeJwt', () => {
-  it('is a cheap shape check', () => {
-    expect(looksLikeJwt(TOKEN)).toBe(true)
-    expect(looksLikeJwt('a.b')).toBe(false)
-    expect(looksLikeJwt('a.b.c.d')).toBe(false)
+    expect(judgeExpiry({ exp: '1700003600' }, now).state).toBe('none')
   })
 })
 

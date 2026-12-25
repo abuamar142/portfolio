@@ -35,7 +35,6 @@ import BaseButton from '@/components/ui/BaseButton.vue'
 const { locale } = useI18n()
 const { identity } = useIdentity()
 
-/** About body from CMS, in the active locale. */
 const aboutBody = computed(() =>
   locale.value === 'id' ? (identity.value?.about_id ?? '') : (identity.value?.about_en ?? ''),
 )

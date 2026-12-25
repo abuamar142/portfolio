@@ -1,12 +1,11 @@
 /**
  * Pomodoro phases: focus, short break, and a long break every Nth focus.
  *
- * The cadence is driven by `cycle`, the number of *completed* focus phases, so
- * skipping a break never shifts the next long break, and skipping a focus
- * phase deliberately does not count as work done.
+ * The cadence follows `cycle`, the number of *completed* focus phases, so
+ * skipping a break never shifts the next long break.
  */
 
-import { createCountdown, startCountdown, type Countdown } from './countdown'
+import { createCountdown, pauseCountdown, startCountdown, type Countdown } from './countdown'
 
 export type PomodoroPhase = 'focus' | 'short' | 'long'
 
@@ -40,10 +39,10 @@ export interface DailyFocus {
   focus: number
 }
 
-export const MIN_DURATION_MS = 60_000
-export const MAX_DURATION_MS = 120 * 60_000
+const MIN_DURATION_MS = 60_000
+const MAX_DURATION_MS = 120 * 60_000
 
-/** Keep host-provided settings inside a range the UI can actually render. */
+/** Keep typed or stored settings inside a range the UI can render. */
 export function clampConfig(config: PomodoroConfig): PomodoroConfig {
   const clamp = (value: number, min: number, max: number): number =>
     Math.min(max, Math.max(min, Math.round(value)))
@@ -61,7 +60,7 @@ export function phaseDuration(config: PomodoroConfig, phase: PomodoroPhase): num
   return config.focusMs
 }
 
-export function createPomodoro(config: PomodoroConfig = DEFAULT_POMODORO_CONFIG): Pomodoro {
+export function createPomodoro(config: PomodoroConfig): Pomodoro {
   return {
     phase: 'focus',
     cycle: 0,
@@ -71,7 +70,7 @@ export function createPomodoro(config: PomodoroConfig = DEFAULT_POMODORO_CONFIG)
 }
 
 /** Which phase follows the current one once `cycle` focus phases are done. */
-export function nextPhaseOf(
+function nextPhaseOf(
   phase: PomodoroPhase,
   cycle: number,
   config: PomodoroConfig,
@@ -92,9 +91,7 @@ function enterPhase(
     phase,
     cycle,
     autoStart: pomodoro.autoStart,
-    countdown: pomodoro.autoStart
-      ? { ...countdown, endsAt: now + countdown.remainingMs }
-      : countdown,
+    countdown: pomodoro.autoStart ? startCountdown(countdown, now) : countdown,
   }
 }
 
@@ -119,32 +116,16 @@ export function startPomodoro(pomodoro: Pomodoro, now: number): Pomodoro {
 }
 
 export function pausePomodoro(pomodoro: Pomodoro, now: number): Pomodoro {
-  if (pomodoro.countdown.endsAt === null) return pomodoro
-  return {
-    ...pomodoro,
-    countdown: {
-      durationMs: pomodoro.countdown.durationMs,
-      endsAt: null,
-      remainingMs: Math.max(0, pomodoro.countdown.endsAt - now),
-    },
-  }
+  return { ...pomodoro, countdown: pauseCountdown(pomodoro.countdown, now) }
 }
 
 /** Back to the first focus phase, cycle cleared. Settings are kept. */
-export function resetPomodoro(
-  pomodoro: Pomodoro,
-  config: PomodoroConfig,
-): Pomodoro {
-  return {
-    phase: 'focus',
-    cycle: 0,
-    countdown: createCountdown(config.focusMs),
-    autoStart: pomodoro.autoStart,
-  }
+export function resetPomodoro(pomodoro: Pomodoro, config: PomodoroConfig): Pomodoro {
+  return { ...createPomodoro(config), autoStart: pomodoro.autoStart }
 }
 
 /** `YYYY-MM-DD` in the viewer's own calendar, not UTC. */
-export function dayKey(at: number): string {
+function dayKey(at: number): string {
   const date = new Date(at)
   const month = String(date.getMonth() + 1).padStart(2, '0')
   const day = String(date.getDate()).padStart(2, '0')

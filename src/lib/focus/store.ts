@@ -1,18 +1,11 @@
 /**
- * Persistence for the time tools — one versioned snapshot in localStorage.
- *
- * The shape is validated on read rather than trusted. A half-written record, a
- * schema from an older build, or a hand-edited value must degrade to "start
- * clean", never to a page that throws on mount and leaves the visitor staring
- * at an empty screen.
- *
- * Parsing takes `now` so a saved deadline far in the past or far in the future
- * can be bounded; otherwise a corrupted `endsAt` renders a countdown of
- * several years.
+ * Persistence for the time tools: one versioned snapshot in localStorage.
+ * Validated on read, so a broken or older record starts clean instead of
+ * throwing on mount.
  */
 
-import { type Countdown } from './countdown'
-import { type Stopwatch } from './stopwatch'
+import { createCountdown, type Countdown } from './countdown'
+import { createStopwatch, type Stopwatch } from './stopwatch'
 import {
   DEFAULT_POMODORO_CONFIG,
   clampConfig,
@@ -26,14 +19,13 @@ import {
 import { TASK_MAX_COUNT, normalizeTaskTitle, type FocusTask } from './tasks'
 
 export const FOCUS_STORAGE_KEY = 'portfolio-focus:v1'
-export const FOCUS_VERSION = 1
+const FOCUS_VERSION = 1
 
 /** A timer longer than this is a corrupt record, not a real session. */
 const MAX_COUNTDOWN_MS = 24 * 60 * 60_000
 
-export type FocusMode = 'clock' | 'timer' | 'stopwatch' | 'pomodoro'
-
 export const FOCUS_MODES = ['clock', 'timer', 'stopwatch', 'pomodoro'] as const
+export type FocusMode = (typeof FOCUS_MODES)[number]
 
 export const CLOCK_ZONES = ['local', 'UTC', 'Asia/Jakarta', 'Asia/Makassar', 'Asia/Jayapura'] as const
 export type ClockZone = (typeof CLOCK_ZONES)[number]
@@ -57,30 +49,21 @@ export interface FocusSnapshot {
   daily: DailyFocus | null
 }
 
-export const DEFAULT_TIMER_MS = 5 * 60_000
+const DEFAULT_TIMER_MS = 5 * 60_000
 
-export function emptySnapshot(config: PomodoroConfig = DEFAULT_POMODORO_CONFIG): FocusSnapshot {
+export function emptySnapshot(): FocusSnapshot {
   return {
     version: FOCUS_VERSION,
     updatedAt: 0,
     mode: 'clock',
     clock: { hour12: false, zone: 'local' },
-    timer: { durationMs: DEFAULT_TIMER_MS, endsAt: null, remainingMs: DEFAULT_TIMER_MS },
-    stopwatch: { startedAt: null, accumulatedMs: 0, laps: [] },
-    pomodoro: createPomodoro(config),
-    config,
+    timer: createCountdown(DEFAULT_TIMER_MS),
+    stopwatch: createStopwatch(),
+    pomodoro: createPomodoro(DEFAULT_POMODORO_CONFIG),
+    config: DEFAULT_POMODORO_CONFIG,
     tasks: [],
     daily: null,
   }
-}
-
-/**
- * `updatedAt` is passed in rather than read here so the caller can store the
- * same instant it keeps in memory — otherwise the in-memory copy would stay
- * permanently older than the record on disk and lose every cross-tab race.
- */
-export function serializeSnapshot(snapshot: FocusSnapshot, updatedAt = Date.now()): string {
-  return JSON.stringify({ ...snapshot, updatedAt })
 }
 
 type Json = Record<string, unknown>

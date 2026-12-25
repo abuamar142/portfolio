@@ -1,31 +1,11 @@
 import { ref } from 'vue'
-import { usePosts } from '@/composables/usePosts'
+import { loadPosts } from '../../scripts/blog/content'
 import { fetchQuotes } from '@/services/quote'
 import { fetchSnippets } from '@/services/snippet'
 import { fetchLinks } from '@/services/link'
-import { fetchAchievements } from '@/services/achievement'
 import { usePortfolio } from '@/composables/usePortfolio'
 import { staticItems } from '@/lib/searchSources'
 import type { SearchItem } from '@/lib/search'
-
-/**
- * One place that knows how to build the searchable corpus.
- *
- * Everything is loaded **once**, in full, and ranked on the client:
- *
- * - The API sources are small enough to hold (32 links, 8 quotes, 9 snippets,
- *   24 achievements ≈ 43 KB in total), so the previous per-keystroke
- *   server-search was solving a problem this site does not have — and it had a
- *   real cost. The server only matches title/tag for links and
- *   title/description for snippets, so a word that appears in a link's
- *   description or inside a snippet's code was unfindable, and a page size cap
- *   silently dropped results past the limit.
- * - Posts are markdown files, already local, and are searched in full.
- * - Sections, tools and pages are static: they need no network at all.
- *
- * Loading happens on first open, not per keystroke, so typing never waits on a
- * request and the ranking always sees the whole corpus.
- */
 
 /** Generous upper bound; the live corpus is far below it. */
 const FETCH_LIMIT = 100
@@ -34,26 +14,23 @@ function stripHtml(html: string): string {
   return html
     .replace(/<[^>]*>/g, ' ')
     .replace(/&nbsp;/g, ' ')
-    .replace(/&amp;/g, '&')
     .replace(/&lt;/g, '<')
     .replace(/&gt;/g, '>')
+    .replace(/&amp;/g, '&') // Last, or "&amp;lt;" is decoded twice.
     .replace(/\s+/g, ' ')
     .trim()
 }
 
-async function postItems(): Promise<SearchItem[]> {
-  const { listPublished } = usePosts()
-  // No `search`: take every post, and let the local ranking do the filtering.
-  const { posts } = await listPublished({ limit: 100 })
-  return posts.map((post) => ({
+function postItems(): SearchItem[] {
+  return loadPosts().map((post) => ({
     id: `post-${post.slug}`,
-    kind: 'post' as const,
+    kind: 'post',
     title: post.title,
-    subtitle: post.excerpt ?? '',
+    subtitle: post.excerpt,
     to: `/blogs/${post.slug}`,
-    body: stripHtml(post.contentHtml ?? ''),
-    date: post.publishedAt,
-    tags: (post.tags ?? []).map((tag) => tag.tag ?? '').filter(Boolean),
+    body: stripHtml(post.contentHtml),
+    date: post.date,
+    tags: post.tags,
   }))
 }
 
@@ -61,7 +38,7 @@ async function quoteItems(): Promise<SearchItem[]> {
   const { quotes } = await fetchQuotes({ limit: FETCH_LIMIT })
   return quotes.map((quote) => ({
     id: `quote-${quote.id}`,
-    kind: 'quote' as const,
+    kind: 'quote',
     title: quote.content.slice(0, 90),
     subtitle: quote.author_name ? `(${quote.author_name})` : '',
     to: `/quotes/${quote.id}`,
@@ -75,12 +52,10 @@ async function snippetItems(): Promise<SearchItem[]> {
   const { snippets } = await fetchSnippets({ limit: FETCH_LIMIT })
   return snippets.map((snippet) => ({
     id: `snippet-${snippet.id}`,
-    kind: 'snippet' as const,
+    kind: 'snippet',
     title: snippet.title,
     subtitle: snippet.language,
     to: `/snippets/${snippet.id}`,
-    // The code is part of the body: searching for a function name is exactly
-    // what a snippet vault is for, and the server never indexed it.
     body: `${snippet.description} ${snippet.code}`,
     date: snippet.created_at,
     tags: snippet.tags,
@@ -91,11 +66,10 @@ async function linkItems(): Promise<SearchItem[]> {
   const { links } = await fetchLinks({ limit: FETCH_LIMIT })
   return links.map((link) => ({
     id: `link-${link.id}`,
-    kind: 'link' as const,
+    kind: 'link',
     title: link.title,
     subtitle: link.url,
-    // The archive page is a single surface with anchors; every entry lands
-    // there rather than on a detail route that does not exist.
+    // Links have no detail page.
     to: '/links',
     body: `${link.description} ${link.url}`,
     date: link.created_at,
@@ -103,32 +77,12 @@ async function linkItems(): Promise<SearchItem[]> {
   }))
 }
 
-async function achievementItems(): Promise<SearchItem[]> {
-  const achievements = await fetchAchievements()
-  return achievements.map((achievement) => ({
-    id: `achievement-${achievement.id}`,
-    kind: 'achievement' as const,
-    title: achievement.title,
-    subtitle: [achievement.organizer, achievement.type].filter(Boolean).join(' · '),
-    to: '/#achievements',
-    body: [achievement.description, achievement.participant_as, achievement.certificate_number]
-      .filter(Boolean)
-      .join(' '),
-    date: achievement.date,
-  }))
-}
-
-/**
- * Landing-page copy that is worth finding: the section headings and the
- * identity block. Read from the portfolio store when it has loaded, so the
- * search reflects what the page actually says.
- */
+/** What the landing page says, from the data it is showing. */
 function portfolioItems(): SearchItem[] {
-  const { portfolio } = usePortfolio()
-  const data = portfolio.value
+  const data = usePortfolio().portfolio.value
   if (!data) return []
 
-  const items: SearchItem[] = [
+  return [
     {
       id: 'portfolio-about',
       kind: 'section',
@@ -137,99 +91,96 @@ function portfolioItems(): SearchItem[] {
       to: '/#about',
       body: data.about,
     },
+    ...data.projects.map(
+      (project): SearchItem => ({
+        id: `project-${project.title}`,
+        kind: 'section',
+        title: project.title,
+        subtitle: project.technologies.join(' · '),
+        to: '/#projects',
+        body: project.description,
+        tags: project.technologies,
+      }),
+    ),
+    ...data.experiences.map(
+      (experience): SearchItem => ({
+        id: `experience-${experience.company}-${experience.position}`,
+        kind: 'section',
+        title: `${experience.position}, ${experience.company}`,
+        subtitle: experience.duration,
+        to: '/#experiences',
+        body: experience.description.join(' '),
+        tags: experience.technologies,
+      }),
+    ),
+    ...data.skills.map(
+      (skill): SearchItem => ({
+        id: `skill-${skill.name}`,
+        kind: 'section',
+        title: skill.name,
+        subtitle: skill.category,
+        to: '/#skills',
+        body: `${skill.category} ${skill.level}`,
+      }),
+    ),
+    ...data.achievements.map(
+      (achievement): SearchItem => ({
+        id: `achievement-${achievement.id}`,
+        kind: 'achievement',
+        title: achievement.title,
+        subtitle: [achievement.organizer, achievement.type].filter(Boolean).join(' · '),
+        to: '/#achievements',
+        body: [achievement.description, achievement.participant_as, achievement.certificate_number]
+          .filter(Boolean)
+          .join(' '),
+        date: achievement.date,
+      }),
+    ),
   ]
-
-  for (const project of data.projects) {
-    items.push({
-      id: `project-${project.title}`,
-      kind: 'section',
-      title: project.title,
-      subtitle: project.technologies.join(' · '),
-      to: '/#projects',
-      body: project.description,
-      tags: project.technologies,
-    })
-  }
-
-  for (const experience of data.experiences) {
-    items.push({
-      id: `experience-${experience.company}-${experience.position}`,
-      kind: 'section',
-      title: `${experience.position}, ${experience.company}`,
-      subtitle: experience.duration,
-      to: '/#experiences',
-      body: experience.description.join(' '),
-      tags: experience.technologies ?? [],
-    })
-  }
-
-  for (const skill of data.skills) {
-    items.push({
-      id: `skill-${skill.name}`,
-      kind: 'section',
-      title: skill.name,
-      subtitle: skill.category,
-      to: '/#skills',
-      body: `${skill.category} ${skill.level}`,
-    })
-  }
-
-  return items
 }
 
+/**
+ * The searchable corpus. It is small, so it is loaded once, in full, on the
+ * first `search()` and ranked in the browser: the API matches only titles and
+ * tags, and would miss a word inside a snippet's code or a link's description.
+ */
 export function useGlobalSearch() {
   const items = ref<SearchItem[]>([])
   const loading = ref(false)
+  /** Names of the sources that could not be loaded. */
   const failed = ref<string[]>([])
-  /** The corpus is loaded once per session; `null` means "not yet". */
-  let corpus: Promise<SearchItem[]> | null = null
+  let corpus: Promise<void> | null = null
 
-  async function loadCorpus(): Promise<SearchItem[]> {
+  async function loadCorpus(): Promise<void> {
     loading.value = true
     const failures: string[] = []
 
-    const settle = async <T>(name: string, run: () => Promise<T[]>): Promise<T[]> => {
+    const settle = async (name: string, source: Promise<SearchItem[]>): Promise<SearchItem[]> => {
       try {
-        return await run()
+        return await source
       } catch {
         failures.push(name)
         return []
       }
     }
 
-    const [posts, quotes, snippets, links, achievements] = await Promise.all([
-      settle('blog', postItems),
-      settle('quotes', quoteItems),
-      settle('snippets', snippetItems),
-      settle('links', linkItems),
-      settle('achievements', achievementItems),
+    const remote = await Promise.all([
+      settle('quotes', quoteItems()),
+      settle('snippets', snippetItems()),
+      settle('links', linkItems()),
     ])
 
-    loading.value = false
+    items.value = [...staticItems(), ...portfolioItems(), ...postItems(), ...remote.flat()]
     failed.value = failures
-    items.value = [
-      ...staticItems(),
-      ...portfolioItems(),
-      ...posts,
-      ...quotes,
-      ...snippets,
-      ...links,
-      ...achievements,
-    ]
-    return items.value
+    loading.value = false
+    // Try again the next time the palette opens.
+    if (failures.length > 0) corpus = null
   }
 
-  /** The whole corpus, loading it on first use. Never fetches per keystroke. */
-  async function search(): Promise<SearchItem[]> {
+  function search(): Promise<void> {
     corpus ??= loadCorpus()
     return corpus
   }
 
-  /** Drop the cache (e.g. after a create/update elsewhere in the app). */
-  function invalidate() {
-    corpus = null
-    items.value = []
-  }
-
-  return { items, loading, failed, search, invalidate }
+  return { items, loading, failed, search }
 }

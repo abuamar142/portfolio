@@ -1,6 +1,5 @@
 <template>
   <PageShell id="tebak-kata" :title="$t('game.title')" :lead="$t('game.dek')">
-    <!-- Entry: either open a room or join one by code. -->
     <div v-if="!state" class="panel p-6 md:p-8">
       <div class="grid gap-8 md:grid-cols-2">
         <form class="flex flex-col gap-4" @submit.prevent="onCreate">
@@ -42,7 +41,6 @@
       </div>
     </div>
 
-    <!-- Everything below runs inside a room. -->
     <div v-else class="flex flex-col gap-6">
       <div class="panel flex flex-wrap items-center justify-between gap-4 p-5">
         <div class="flex items-center gap-3">
@@ -57,8 +55,6 @@
           </button>
         </div>
         <div class="flex items-center gap-3">
-          <!-- Leaving must be possible in every phase, not only at the end:
-               a player who has to go should not be stuck until the game ends. -->
           <button
             type="button"
             class="text-xs text-ink-4 underline decoration-dotted hover:text-error"
@@ -84,7 +80,6 @@
         </div>
       </div>
 
-      <!-- LOBBY -->
       <div v-if="state.phase === 'lobby'" class="grid gap-6 md:grid-cols-[2fr_1fr]">
         <div class="panel p-6">
           <div class="mb-4 flex items-baseline justify-between">
@@ -124,7 +119,6 @@
         </div>
       </div>
 
-      <!-- ROUND / REVEAL -->
       <div v-else-if="state.phase === 'round' || state.phase === 'reveal'" class="grid gap-6 md:grid-cols-[2fr_1fr]">
         <div class="panel flex flex-col items-center gap-5 p-6 md:p-10">
           <div class="flex w-full items-center justify-between font-mono text-xs text-ink-4">
@@ -132,7 +126,6 @@
             <span>{{ $t('game.progress', { solved: state.solved, target: state.target }) }}</span>
           </div>
 
-          <!-- Progress meter: the win condition is the only number worth a bar. -->
           <div class="h-1 w-full overflow-hidden rounded bg-base-300">
             <div class="h-full bg-primary transition-[width] duration-500" :style="{ width: `${progress}%` }" />
           </div>
@@ -143,9 +136,9 @@
             </p>
             <p
               class="text-center font-mono text-4xl font-bold tracking-[0.35em] text-base-content md:text-6xl"
-              :aria-label="scrambleLabel"
+              :aria-label="scrambled"
             >
-              {{ spaced(state.puzzle.scrambled) }}
+              {{ scrambled }}
             </p>
             <p class="font-mono text-xs text-ink-4">
               {{ $t('game.letterCount', { n: state.puzzle.length }) }} ·
@@ -194,12 +187,11 @@
         />
       </div>
 
-      <!-- FINISHED -->
       <div v-else-if="state.phase === 'finished'" class="grid gap-6 md:grid-cols-[2fr_1fr]">
         <div class="panel flex flex-col items-center gap-4 p-6 md:p-10">
           <p class="label">{{ $t('game.finished') }}</p>
           <p class="font-sans text-3xl font-bold text-primary md:text-4xl">
-            {{ winnerNames || $t('game.draw') }}
+            {{ winnerName || $t('game.draw') }}
           </p>
           <p class="font-mono text-xs text-ink-4">
             {{ $t('game.finalSummary', { solved: state.solved, rounds: state.round }) }}
@@ -237,7 +229,7 @@ import { resolveTarget } from '@/lib/gameTarget'
 import { copyText } from '@/lib/clipboard'
 import { useI18n } from 'vue-i18n'
 import {
-  adjustScore as adjustScoreApi,
+  adjustScore,
   clearSession,
   createRoom,
   GameError,
@@ -256,14 +248,8 @@ import {
   type GameState,
 } from '@/services/gameApi'
 
-/**
- * Anagram party game.
- *
- * This page owns no game rules. The service picks the word, decides who was
- * fastest and computes the score; everything here renders `state` and posts
- * intents. Keeping it that way is what makes the game fair across players on
- * different machines — see the comment on the SSE endpoint in the service.
- */
+// The service owns the rules and the score; this page renders `state` and posts
+// intents. That keeps the game fair across players on different machines.
 const { t } = useI18n()
 const route = useRoute()
 const router = useRouter()
@@ -290,7 +276,10 @@ const secondsLeft = ref(0)
 const guessInput = ref<HTMLInputElement | null>(null)
 
 let closeStream: (() => void) | null = null
-let countdown: ReturnType<typeof setInterval> | null = null
+let countdown: ReturnType<typeof setInterval> | undefined
+let shakeTimer: ReturnType<typeof setTimeout> | undefined
+let copiedTimer: ReturnType<typeof setTimeout> | undefined
+let unmounted = false
 
 const rules = reactive<GameSettings>({
   language: 'id',
@@ -312,8 +301,7 @@ const ruleFields = [
 
 const isHost = computed(() => state.value?.hostId === playerId.value)
 const canJoin = computed(() => joinCode.value.trim().length === 4 && name.value.trim().length > 0)
-// Preview only — the service decides, and `state.target` is the answer once the
-// game starts. The rule itself lives in lib so it can be tested.
+// Preview only: the service decides when the game starts.
 const targetPreview = computed(() => resolveTarget(rules.target, state.value?.players.length ?? 0))
 
 const progress = computed(() =>
@@ -323,29 +311,21 @@ const wrongLeft = computed(() =>
   state.value ? Math.max(0, state.value.settings.maxWrong - (me.value?.wrong ?? 0)) : 0,
 )
 const me = computed(() => state.value?.players.find((p) => p.id === playerId.value) ?? null)
-const roundWinnerName = computed(() => {
-  const id = state.value?.roundWinner
-  return id ? (state.value?.players.find((p) => p.id === id)?.name ?? '') : ''
-})
-const winnerNames = computed(() => {
-  if (!state.value?.winner) return ''
-  return state.value.players.find((p) => p.id === state.value?.winner)?.name ?? ''
-})
-const scrambleLabel = computed(() => state.value?.puzzle?.scrambled.split('').join(' ') ?? '')
+const roundWinnerName = computed(() => playerName(state.value?.roundWinner))
+const winnerName = computed(() => playerName(state.value?.winner))
+const scrambled = computed(() => state.value?.puzzle?.scrambled.split('').join(' ') ?? '')
 
-/** Letter spacing is a visual cue only; the aria-label spells the letters out. */
-function spaced(word: string): string {
-  return word.split('').join(' ')
+function playerName(id?: string) {
+  return state.value?.players.find((p) => p.id === id)?.name
 }
 
-// The server sends the remaining seconds once per state change; the ticker
-// between frames keeps the number honest without polling the endpoint.
+// The server sends the remaining seconds only with a state change; tick between.
 watch(
   () => state.value?.puzzle?.secondsLeft,
   (value) => {
     secondsLeft.value = value ?? 0
-    if (countdown) clearInterval(countdown)
-    if ((value ?? 0) > 0) {
+    clearInterval(countdown)
+    if (secondsLeft.value > 0) {
       countdown = setInterval(() => {
         if (secondsLeft.value > 0) secondsLeft.value -= 1
       }, 1000)
@@ -354,7 +334,6 @@ watch(
   { immediate: true },
 )
 
-// A new round clears the previous answer and its transient messages.
 watch(
   () => state.value?.round,
   () => {
@@ -365,8 +344,6 @@ watch(
   },
 )
 
-// Focus the answer field as soon as a round opens: the first keystroke should
-// not be spent clicking.
 watch(
   () => state.value?.phase,
   async (phase) => {
@@ -388,7 +365,6 @@ function handleError(err: unknown) {
       error.value = t('game.errors.network')
       return
     }
-    // Codes with dedicated copy, otherwise the server's own message.
     const known = ['name_taken', 'room_full', 'locked_out', 'invalid_name', 'not_host']
     error.value = known.includes(err.code) ? t(`game.errors.${camel(err.code)}`) : err.message
     return
@@ -403,17 +379,18 @@ function camel(code: string): string {
 function teardown() {
   closeStream?.()
   closeStream = null
-  if (countdown) clearInterval(countdown)
-  countdown = null
+  clearInterval(countdown)
 }
 
 function attach(code: string) {
   teardown()
   closeStream = openStream(code, {
     onState: (next) => {
+      // Only when the server's settings changed: the host's unsaved edits must
+      // survive other updates, such as a player joining.
+      const changed = JSON.stringify(next.settings) !== JSON.stringify(state.value?.settings)
       state.value = next
-      // Keep the host's rule inputs in sync with what the server accepted.
-      Object.assign(rules, next.settings)
+      if (changed) Object.assign(rules, next.settings)
     },
     onClosed: () => {
       error.value = t('game.errors.roomClosed')
@@ -431,6 +408,7 @@ async function onCreate() {
     const created = await createRoom(name.value.trim(), { language: 'id' })
     playerId.value = created.playerId
     saveSession(created.code, created.playerId)
+    if (unmounted) return
     state.value = created.state
     Object.assign(rules, created.state.settings)
     attach(created.code)
@@ -451,6 +429,7 @@ async function onJoin() {
     const joined = await joinRoom(code, name.value.trim())
     playerId.value = joined.playerId
     saveSession(code, joined.playerId)
+    if (unmounted) return
     state.value = joined.state
     Object.assign(rules, joined.state.settings)
     attach(code)
@@ -467,9 +446,7 @@ async function onStart() {
   busy.value = 'start'
   error.value = ''
   try {
-    // The rule inputs are local drafts until now. Start would otherwise run
-    // with whatever the room was created with, silently discarding every edit
-    // the host just made.
+    // The rule inputs are local drafts until now.
     await updateSettings(state.value.code, playerId.value, { ...rules })
     await startGame(state.value.code, playerId.value)
   } catch (err) {
@@ -505,19 +482,18 @@ async function onGuess() {
   const answer = guess.value.trim()
   if (!answer) return
 
-  // The field is disabled while the request is in flight: a second submission
-  // would be judged against the next round if this one ended the game.
+  // Disables the field: a second guess in flight could be judged against the
+  // next round.
   submitted.value = true
   error.value = ''
   try {
     const result = await submitGuess(state.value.code, playerId.value, answer)
-    if (result.correct) {
-      guess.value = ''
-    } else {
+    guess.value = ''
+    if (!result.correct) {
       locked.value = result.locked
       wrongShake.value = true
-      setTimeout(() => (wrongShake.value = false), 900)
-      guess.value = ''
+      clearTimeout(shakeTimer)
+      shakeTimer = setTimeout(() => (wrongShake.value = false), 900)
     }
   } catch (err) {
     if (err instanceof GameError && err.code === 'locked_out') locked.value = true
@@ -525,13 +501,16 @@ async function onGuess() {
   } finally {
     submitted.value = false
   }
+  // Disabling the field dropped its focus.
+  await nextTick()
+  guessInput.value?.focus()
 }
 
 async function onAdjust(targetId: string, delta: number) {
   if (!state.value || busy.value) return
   busy.value = 'score'
   try {
-    await adjustScoreApi(state.value.code, playerId.value, targetId, delta)
+    await adjustScore(state.value.code, playerId.value, targetId, delta)
   } catch (err) {
     handleError(err)
   } finally {
@@ -556,7 +535,8 @@ async function copyInvite() {
     return
   }
   copied.value = true
-  setTimeout(() => (copied.value = false), 2000)
+  clearTimeout(copiedTimer)
+  copiedTimer = setTimeout(() => (copied.value = false), 2000)
 }
 
 async function onLeave() {
@@ -571,25 +551,23 @@ async function onLeave() {
   teardown()
   state.value = null
   playerId.value = ''
-  void router.replace({ query: {} })
+  if (!unmounted) void router.replace({ query: {} })
 }
 
-onBeforeUnmount(teardown)
+onBeforeUnmount(() => {
+  // Requests still in flight must not open a stream or touch the next page's URL.
+  unmounted = true
+  teardown()
+  clearTimeout(shakeTimer)
+  clearTimeout(copiedTimer)
+})
 
-// A shared link carries ?room=CODE: prefill the join form so a guest only types
-// a name.
+// A shared link carries ?room=CODE, so a guest only types a name.
 const invited = typeof route.query.room === 'string' ? route.query.room.toUpperCase() : ''
 if (invited.length === 4) joinCode.value = invited
 
-/**
- * Reclaim a seat saved by a previous visit.
- *
- * The saved id is only useful if the server still knows it — a service restart
- * or an idle sweep drops the room, and a stale id would otherwise look like a
- * working session that never updates. So the room is fetched first, and a
- * missing room or a missing player clears the session instead of showing a
- * dead screen.
- */
+// Reclaim the seat of a previous visit. The room is fetched first because the
+// server may have dropped it, and a stale id would show a room that never updates.
 onMounted(async () => {
   if (invited.length !== 4) return
   const savedId = loadSession(invited)
@@ -597,6 +575,8 @@ onMounted(async () => {
 
   try {
     const snapshot = await getRoom(invited)
+    // Left the page, or joined through the form in the meantime.
+    if (unmounted || state.value) return
     if (!snapshot.players.some((player) => player.id === savedId)) {
       clearSession(invited)
       error.value = t('game.errors.seatGone')
@@ -617,11 +597,11 @@ onMounted(async () => {
 
 <style scoped>
 .seg {
-  border: 1px solid var(--color-base-300, #d4d4d8);
+  border: 1px solid var(--color-base-300);
   padding: 0.25rem 0.75rem;
-  font-family: var(--font-mono, monospace);
+  font-family: var(--font-mono);
   font-size: 0.75rem;
-  color: var(--color-ink-4, #71717a);
+  color: var(--color-ink-4);
   background: transparent;
   cursor: pointer;
 }
@@ -633,8 +613,8 @@ onMounted(async () => {
   border-left: 0;
 }
 .seg.is-active {
-  background: var(--color-primary, #2563eb);
-  border-color: var(--color-primary, #2563eb);
+  background: var(--color-primary);
+  border-color: var(--color-primary);
   color: #fff;
 }
 .seg:disabled {

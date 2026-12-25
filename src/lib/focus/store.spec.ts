@@ -1,23 +1,20 @@
 import { describe, expect, it } from 'vitest'
 import {
-  DEFAULT_TIMER_MS,
   FOCUS_STORAGE_KEY,
-  FOCUS_VERSION,
   emptySnapshot,
   parseSnapshot,
-  serializeSnapshot,
 } from '@/lib/focus/store'
 import { DEFAULT_POMODORO_CONFIG } from '@/lib/focus/pomodoro'
 
 const T0 = 1_700_000_000_000
+const FOCUS_VERSION = emptySnapshot().version
 
 describe('emptySnapshot', () => {
   it('gives every mode a valid, paused starting point', () => {
     const snapshot = emptySnapshot()
 
-    expect(snapshot.version).toBe(FOCUS_VERSION)
     expect(snapshot.mode).toBe('clock')
-    expect(snapshot.timer.remainingMs).toBe(DEFAULT_TIMER_MS)
+    expect(snapshot.timer.remainingMs).toBe(5 * 60_000)
     expect(snapshot.timer.endsAt).toBeNull()
     expect(snapshot.stopwatch.startedAt).toBeNull()
     expect(snapshot.pomodoro.phase).toBe('focus')
@@ -31,7 +28,7 @@ describe('emptySnapshot', () => {
   })
 })
 
-describe('serialize + parse round trip', () => {
+describe('saved and parsed again', () => {
   it('keeps a running timer running across a reload', () => {
     const snapshot = {
       ...emptySnapshot(),
@@ -39,7 +36,7 @@ describe('serialize + parse round trip', () => {
       timer: { durationMs: 300_000, endsAt: T0 + 120_000, remainingMs: 300_000 },
     }
 
-    const restored = parseSnapshot(serializeSnapshot(snapshot), T0 + 30_000)
+    const restored = parseSnapshot(JSON.stringify(snapshot), T0 + 30_000)
     expect(restored?.mode).toBe('timer')
     expect(restored?.timer.endsAt).toBe(T0 + 120_000)
     expect(restored?.timer.durationMs).toBe(300_000)
@@ -54,13 +51,7 @@ describe('serialize + parse round trip', () => {
       ],
     }
 
-    expect(parseSnapshot(serializeSnapshot(snapshot), T0)?.tasks).toEqual(snapshot.tasks)
-  })
-
-  it('stamps a fresh updatedAt so the newest tab can win', () => {
-    const snapshot = { ...emptySnapshot(), updatedAt: 1 }
-    const parsed = parseSnapshot(serializeSnapshot(snapshot), T0)
-    expect(parsed!.updatedAt).toBeGreaterThan(1)
+    expect(parseSnapshot(JSON.stringify(snapshot), T0)?.tasks).toEqual(snapshot.tasks)
   })
 })
 

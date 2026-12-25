@@ -1,17 +1,8 @@
 import { onBeforeUnmount, onMounted, ref, type Ref } from 'vue'
 
 /**
- * Fullscreen for the focus stage.
- *
- * Fullscreening the stage element rather than `document.documentElement` is
- * what removes the page title, the lead, the storage note and the site footer:
- * the browser paints only the fullscreened subtree, so the rest of the
- * document is gone without us hiding anything by hand.
- *
- * Browsers without the API (or that refuse it) get a CSS takeover: the same
- * element is pinned to the viewport with an opaque background, which covers the
- * page chrome identically. Both paths end in one `expanded` boolean, so the
- * page never has to reason about which one is running.
+ * Fullscreen for the focus stage. Where the browser lacks the API or refuses it
+ * (iPhone), `fallback` pins the same element over the page with CSS.
  */
 export function useFocusFullscreen(stage: Ref<HTMLElement | null>) {
   const native = ref(false)
@@ -66,10 +57,6 @@ export function useFocusFullscreen(stage: Ref<HTMLElement | null>) {
   onBeforeUnmount(() => {
     document.removeEventListener('fullscreenchange', sync)
     document.removeEventListener('keydown', onKeydown)
-    // The browser drops fullscreen when the element unmounts, but these flags
-    // (and the scroll lock) would otherwise follow us to the next route.
-    fallback.value = false
-    native.value = false
     if (document.fullscreenElement !== null) void document.exitFullscreen().catch(() => {})
   })
 

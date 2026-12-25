@@ -20,12 +20,6 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId, useTemplateRef } from 'vue'
 import { animateHeight } from '@/motion/features'
 
-/**
- * Prose clamped on phones, where one long description can fill the screen.
- * From `md` up the full text shows, unless `always` keeps the clamp. The toggle
- * appears only when the clamp really hides something, which depends on width and
- * font, so it is measured rather than guessed from the character count.
- */
 const CLAMP = {
   3: { phone: 'max-md:line-clamp-3', always: 'line-clamp-3' },
   4: { phone: 'max-md:line-clamp-4', always: 'line-clamp-4' },
@@ -48,6 +42,7 @@ let animating = false
 
 let observer: ResizeObserver | null = null
 
+// Whether the clamp hides anything depends on width and font, so measure it.
 function measure() {
   if (!text.value || expanded.value || animating) return
   overflowing.value = text.value.scrollHeight > text.value.clientHeight + 1

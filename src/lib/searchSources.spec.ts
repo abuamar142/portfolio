@@ -2,12 +2,6 @@ import { describe, expect, it } from 'vitest'
 import { staticItems } from '@/lib/searchSources'
 import { rankItems } from '@/lib/search'
 
-/**
- * These entries are navigation, not content: the point is that a tool or a
- * section can be found by the word a person would actually type. The cases
- * below are the searches that were impossible before this source existed.
- */
-
 const items = staticItems()
 
 describe('staticItems', () => {
@@ -101,8 +95,6 @@ describe('finding surfaces by what people type', () => {
   })
 
   it('opens the requested time tab straight from the palette', () => {
-    // Each mode is its own result, so "stopwatch" no longer just lands on the
-    // clock tab and leaves the visitor to find the right one.
     expect(topTo('stopwatch')).toBe('/waktu?mode=stopwatch')
     expect(topTo('pomodoro')).toBe('/waktu?mode=pomodoro')
     expect(topTo('jam')).toBe('/waktu?mode=clock')

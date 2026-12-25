@@ -63,11 +63,8 @@ function close(restoreFocus = false) {
   if (restoreFocus) rootEl.value?.querySelector('button')?.focus()
 }
 
-// Close on outside click and on Escape, so the menu can be dismissed without
-// activating an item. The Escape listener runs in the CAPTURE phase at
-// document: BaseModal also listens for Escape on document (added first, when
-// the dialog opened), so only a capture-phase handler that stops propagation
-// can keep the menu dismissible without closing the dialog behind it.
+// Capture phase: a dialog underneath (BaseModal) also listens for Escape on
+// document, and closing the menu must not close it too.
 function onDocumentKeydown(event: KeyboardEvent) {
   if (event.key === 'Escape' && open.value) {
     event.stopPropagation()
@@ -76,8 +73,7 @@ function onDocumentKeydown(event: KeyboardEvent) {
 }
 
 function onDocumentPointerDown(event: PointerEvent) {
-  if (!open.value) return
-  if (rootEl.value && !rootEl.value.contains(event.target as Node)) close()
+  if (open.value && !rootEl.value?.contains(event.target as Node)) close()
 }
 
 onMounted(() => {
@@ -86,9 +82,9 @@ onMounted(() => {
 })
 
 onUnmounted(() => {
-  document.removeEventListener('keydown', onDocumentKeydown)
+  document.removeEventListener('keydown', onDocumentKeydown, true)
   document.removeEventListener('pointerdown', onDocumentPointerDown)
-  if (copiedTimer) clearTimeout(copiedTimer)
+  clearTimeout(copiedTimer)
 })
 
 function getShareUrl() {
@@ -103,7 +99,7 @@ function getShareText() {
 async function copyLink() {
   if (!(await copyText(getShareUrl()))) return
   copied.value = true
-  if (copiedTimer) clearTimeout(copiedTimer)
+  clearTimeout(copiedTimer)
   copiedTimer = setTimeout(() => { copied.value = false }, 2000)
 }
 

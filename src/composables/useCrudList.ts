@@ -1,61 +1,22 @@
-import { computed, onBeforeUnmount, onMounted, ref, type Ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch, type Ref } from 'vue'
 import { useQueryNumberRef, useQueryStringRef } from '@/composables/useQueryRef'
 
+const DEBOUNCE_MS = 300
+
 /**
- * The list-page contract shared by quotes, links and snippets.
- *
- * Those three pages each carried their own copy of the same ~40 lines: a
- * debounced search, tag + page query state, prev/next helpers, loading and
- * error flags, and a reload that resets to page 1. Fixes had to be applied
- * three times and drifted (one page cleared its error flag, another did not).
- *
- * The caller supplies the resource specifics — the fetch function, the page
- * size, and optionally the initial extra query keys — and gets the state back.
- *
- * URL sync comes from useQueryRef, so search/filter/page stay shareable and
- * the back button keeps working exactly as before.
+ * Search, tag, page and loading state shared by the quotes, links and snippets
+ * lists. The query lives in the URL, so a filtered list can be linked.
  */
-export interface CrudListFetchParams {
-  search?: string
-  tag?: string
-  page: number
+export function useCrudList<T>(options: {
+  fetch: (params: {
+    search?: string
+    tag?: string
+    page: number
+    limit: number
+  }) => Promise<{ items: T[]; total: number }>
+  /** Page size. */
   limit: number
-  /** Resource-specific filters (e.g. snippet language). */
-  [key: string]: string | number | undefined
-}
-
-export interface CrudListResult<T> {
-  items: T[]
-  total: number
-}
-
-/** Everything a list page needs back from the shared state machine. */
-export interface CrudList<T> {
-  items: Ref<T[]>
-  loading: Ref<boolean>
-  error: Ref<boolean>
-  total: Ref<number>
-  totalPages: Ref<number>
-  search: Ref<string>
-  selectedTag: Ref<string>
-  page: Ref<number>
-  fetchItems: () => Promise<void>
-  debouncedFetch: () => void
-  onTagChange: () => void
-  prevPage: () => void
-  nextPage: () => void
-  afterCreate: () => void
-}
-
-export function useCrudList<T, P extends CrudListFetchParams = CrudListFetchParams>(options: {
-  /** Performs the request. Receives search/tag/page/limit plus any extras. */
-  fetch: (params: P) => Promise<CrudListResult<T>>
-  /** Page size for this resource. */
-  limit: number
-  /** Extra query-string refs (e.g. a language filter); read on every fetch. */
-  extraParams?: () => Record<string, string | number | undefined>
-  debounceMs?: number
-}): CrudList<T> {
+}) {
   const items = ref([]) as Ref<T[]>
   const loading = ref(true)
   const error = ref(false)
@@ -66,9 +27,14 @@ export function useCrudList<T, P extends CrudListFetchParams = CrudListFetchPara
   const page = useQueryNumberRef('page', 1)
 
   const totalPages = computed(() => Math.ceil(total.value / options.limit))
-  const debounceMs = options.debounceMs ?? 300
 
-  async function fetchItems() {
+  let latestRequest = 0
+  let requestedQuery = ''
+  const currentQuery = () => JSON.stringify([search.value, selectedTag.value, page.value])
+
+  async function fetchItems(): Promise<void> {
+    const request = ++latestRequest
+    requestedQuery = currentQuery()
     loading.value = true
     error.value = false
     try {
@@ -77,33 +43,38 @@ export function useCrudList<T, P extends CrudListFetchParams = CrudListFetchPara
         tag: selectedTag.value || undefined,
         page: page.value,
         limit: options.limit,
-        ...(options.extraParams?.() ?? {}),
-      } as P)
-      items.value = result.items ?? []
-      total.value = result.total ?? 0
+      })
+      // A slow answer to an older query must not replace the newer one.
+      if (request !== latestRequest) return
+      total.value = result.total
+      // The only item of the last page was deleted, or the URL points past the end.
+      if (totalPages.value > 0 && page.value > totalPages.value) {
+        page.value = totalPages.value
+        return fetchItems()
+      }
+      items.value = result.items
     } catch (e: unknown) {
+      if (request !== latestRequest) return
       console.error('[crud-list] fetch failed', e)
       error.value = true
     } finally {
-      loading.value = false
+      if (request === latestRequest) loading.value = false
     }
   }
 
-  // Search: always restart from page 1 so a query never lands on an empty
-  // page 3 of a narrower result set.
+  /** For every change of the query itself: page 3 may not exist in the new result. */
+  function restart() {
+    page.value = 1
+    void fetchItems()
+  }
+
   let debounceTimer: ReturnType<typeof setTimeout> | undefined
   function debouncedFetch() {
     clearTimeout(debounceTimer)
     debounceTimer = setTimeout(() => {
-      page.value = 1
-      void fetchItems()
-    }, debounceMs)
-  }
-
-  // Tag change: same contract as search.
-  function onTagChange() {
-    page.value = 1
-    void fetchItems()
+      debounceTimer = undefined
+      restart()
+    }, DEBOUNCE_MS)
   }
 
   function prevPage() {
@@ -120,11 +91,11 @@ export function useCrudList<T, P extends CrudListFetchParams = CrudListFetchPara
     }
   }
 
-  /** After a create: new items sort first, so return to page 1. */
-  function afterCreate() {
-    page.value = 1
-    void fetchItems()
-  }
+  // A link to this same page (the footer's, on a filtered list) changes the
+  // query without going through any of the functions above.
+  watch([search, selectedTag, page], () => {
+    if (debounceTimer === undefined && currentQuery() !== requestedQuery) void fetchItems()
+  })
 
   onMounted(() => void fetchItems())
   onBeforeUnmount(() => clearTimeout(debounceTimer))
@@ -133,16 +104,14 @@ export function useCrudList<T, P extends CrudListFetchParams = CrudListFetchPara
     items,
     loading,
     error,
-    total,
     totalPages,
     search,
     selectedTag,
     page,
     fetchItems,
     debouncedFetch,
-    onTagChange,
+    restart,
     prevPage,
     nextPage,
-    afterCreate,
   }
 }

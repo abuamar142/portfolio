@@ -1,23 +1,12 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { mount } from '@vue/test-utils'
 import { createI18n } from 'vue-i18n'
+import BaseModal from '@/components/ui/BaseModal.vue'
 import ConfirmModal from '@/components/ui/ConfirmModal.vue'
 import id from '@/locales/id'
 
-/**
- * ConfirmModal replaced window.confirm() on every destructive action. What
- * matters for the tests: it renders through the shared dialog shell (so focus
- * and Escape behave like every other modal), it can show a busy state while the
- * delete is in flight, and it never performs the action on its own — the parent
- * owns the request lifecycle.
- */
-/**
- * BaseModal renders through <Teleport to="body">, so the component's own
- * wrapper stays empty — assertions read from document.body after mounting
- * with attachTo, which is also how the dialog behaves in the app.
- */
-// Teleported dialogs accumulate in document.body across tests; clearing
-// between cases keeps `dialog()` pointing at the one just mounted.
+// BaseModal teleports to <body>, so assertions read from there and each case
+// starts with an empty one.
 afterEach(() => {
   document.body.innerHTML = ''
 })
@@ -69,14 +58,26 @@ describe('ConfirmModal', () => {
   it('exposes a busy state while the request runs', () => {
     mountConfirm({ busy: true })
     const confirmBtn = buttons().find((b) => b.textContent?.includes('Hapus'))!
-    // BaseButton marks the busy control for assistive tech and blocks clicks.
     expect(confirmBtn.getAttribute('aria-busy')).toBe('true')
     expect(confirmBtn.disabled).toBe(true)
   })
 
-  it('renders an optional explanatory message', () => {
-    mountConfirm({ message: 'Tindakan ini tidak bisa dibatalkan.' })
-    expect(dialog().textContent).toContain('Tindakan ini tidak bisa dibatalkan.')
+  it('keeps the page locked when another, closed dialog mounts and unmounts', () => {
+    mountConfirm({})
+    const closed = mountConfirm({ open: false })
+    expect(document.documentElement.style.overflow).toBe('hidden')
+    closed.unmount()
+    expect(document.documentElement.style.overflow).toBe('hidden')
+  })
+
+  it('stays open when a file picker inside it is dismissed', () => {
+    const wrapper = mount(BaseModal, {
+      props: { open: true, closeLabel: 'Tutup' },
+      slots: { default: '<input type="file" />' },
+    })
+    // Dismissing the picker fires a bubbling `cancel` on the input.
+    dialog().querySelector('input')!.dispatchEvent(new Event('cancel', { bubbles: true }))
+    expect(wrapper.emitted('close')).toBeUndefined()
   })
 
   it('uses the shared dialog shell with an accessible name', () => {

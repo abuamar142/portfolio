@@ -1,4 +1,4 @@
-export interface PersonalInfo {
+interface PersonalInfo {
   fullname: string
   nickname: string
   title: string

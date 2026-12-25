@@ -13,31 +13,25 @@
     </div>
 
     <div>
-      <div>
-        <a :href="`mailto:${identity.email}`" class="row flex flex-col gap-2 pb-4">
-          <span class="label">{{ $t('contact.cards.email.title') }}</span>
-          <span class="action">
-            {{ identity.email }}
-            <span class="arrow">&rarr;</span>
-          </span>
-        </a>
+      <a :href="`mailto:${identity.email}`" class="row flex flex-col gap-2 pb-4">
+        <span class="label">{{ $t('contact.cards.email.title') }}</span>
+        <span class="action">
+          {{ identity.email }}
+          <span class="arrow">&rarr;</span>
+        </span>
+      </a>
 
-        <a
-          v-if="identity.phone"
-          :href="phoneHref"
-          class="row flex flex-col gap-2 py-4"
-        >
-          <span class="label">{{ $t('contact.cards.whatsapp.title') }}</span>
-          <span class="action">
-            {{ identity.phone }}
-            <span class="arrow">&rarr;</span>
-          </span>
-        </a>
+      <a v-if="identity.phone" :href="phoneHref" class="row flex flex-col gap-2 py-4">
+        <span class="label">{{ $t('contact.cards.whatsapp.title') }}</span>
+        <span class="action">
+          {{ identity.phone }}
+          <span class="arrow">&rarr;</span>
+        </span>
+      </a>
 
-        <div v-if="identity.location" class="row flex flex-col gap-2 py-4">
-          <span class="label">{{ $t('contact.cards.location.title') }}</span>
-          <span class="data">{{ identity.location }}</span>
-        </div>
+      <div v-if="identity.location" class="row flex flex-col gap-2 py-4">
+        <span class="label">{{ $t('contact.cards.location.title') }}</span>
+        <span class="data">{{ identity.location }}</span>
       </div>
 
       <div v-if="socialLinks.length" class="mt-8">
@@ -69,21 +63,12 @@ import { safeHref } from '@/lib/safeHref'
 
 const { identity, phoneHref } = useIdentity()
 
-const socialLinks = computed(() => {
-  if (!identity.value) return []
-  const links: { label: string; href: string }[] = []
-  if (identity.value.github) {
-    links.push({ label: 'GitHub', href: identity.value.github })
-  }
-  if (identity.value.linkedin) {
-    links.push({ label: 'LinkedIn', href: identity.value.linkedin })
-  }
-  if (identity.value.instagram) {
-    links.push({ label: 'Instagram', href: identity.value.instagram })
-  }
-  if (identity.value.website) {
-    links.push({ label: 'Website', href: identity.value.website })
-  }
-  return links
-})
+const socialLinks = computed(() =>
+  [
+    { label: 'GitHub', href: identity.value?.github },
+    { label: 'LinkedIn', href: identity.value?.linkedin },
+    { label: 'Instagram', href: identity.value?.instagram },
+    { label: 'Website', href: identity.value?.website },
+  ].filter((link) => link.href),
+)
 </script>

@@ -9,7 +9,7 @@
          not wait for a library, nor blink when one arrives. -->
     <h1 class="display-hero mt-6 text-base-content">
       <span class="line-mask"
-        ><span class="line-rise" style="--rv-i: 1">{{ greeting }}</span></span
+        ><span class="line-rise" style="--rv-i: 1">{{ $t('hero.greeting') }}</span></span
       >{{ ' '
       }}<span class="line-mask"
         ><span class="line-rise" style="--rv-i: 2">{{ identity.nickname }}.</span></span
@@ -72,14 +72,10 @@ const { t, locale } = useI18n()
 const { identity } = useIdentity()
 const resumeHref = useResumeHref()
 
-const greeting = computed(() => t('hero.greeting'))
-
-/** Hero subtitle from CMS, in the active locale. */
 const bio = computed(() =>
   locale.value === 'id' ? (identity.value?.bio_id ?? '') : (identity.value?.bio_en ?? ''),
 )
 
-/** Icon-only social row under the CTAs (labels stay for screen readers via aria-label). */
 const socialLinks = computed<
   { platform: 'github' | 'linkedin' | 'instagram'; href: string; label: string }[]
 >(() => [

@@ -42,10 +42,6 @@ import PageShell from '@/components/layout/PageShell.vue'
 
 const { t } = useI18n()
 
-/**
- * Directory of everything that is not a landing-page section. Each new
- * surface ships as one more `{ path, title, dek }` entry in its group.
- */
 const groups = computed(() => [
   {
     title: t('explore.writing'),

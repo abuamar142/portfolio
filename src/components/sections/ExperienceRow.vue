@@ -9,12 +9,7 @@
     </div>
 
     <div class="min-w-0">
-      <div class="flex flex-wrap items-center gap-2">
-        <h3 class="row-title">{{ experience.position }}</h3>
-        <span v-if="employmentType" class="chip chip-accent">
-          {{ employmentType }}
-        </span>
-      </div>
+      <h3 class="row-title">{{ experience.position }}</h3>
 
       <ul :id="listId" class="mt-3 space-y-2">
         <li
@@ -53,15 +48,12 @@
 
 <script setup lang="ts">
 import { computed, ref, useId } from 'vue'
-import { useI18n } from 'vue-i18n'
 import { localizeDuration } from '@/lib/duration'
 import type { Experience } from '@/types/portfolio'
 
 const props = defineProps<{
   experience: Experience
 }>()
-
-const { t, te } = useI18n()
 
 /** Points a phone shows before the toggle. */
 const MOBILE_POINTS = 2
@@ -70,14 +62,4 @@ const expanded = ref(false)
 
 /** A toggle that hides a single point takes as much room as the point itself. */
 const collapsible = computed(() => props.experience.description.length > MOBILE_POINTS + 1)
-
-/**
- * Employment-type badge. The data layer has no contract field for this, so the
- * badge only renders when a matching locale key exists; otherwise the row stays
- * badge-free rather than inventing a label.
- */
-const employmentType = computed(() => {
-  const key = `experience.types.${props.experience.company}`
-  return te(key) ? t(key) : null
-})
 </script>

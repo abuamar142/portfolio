@@ -20,7 +20,7 @@
           placeholder="https://"
           class="input input-bordered w-full rounded-none"
         />
-        <p v-if="formErrors.url" class="text-error text-xs mt-1">{{ formErrors.url }}</p>
+        <p v-if="urlError" class="text-error text-xs mt-1">{{ urlError }}</p>
       </div>
       <div>
         <label for="link-title" class="label"><span class="label-text">{{ $t('links.titleLabel') }}</span></label>
@@ -71,7 +71,7 @@ import BaseModal from '@/components/ui/BaseModal.vue'
 import TagInput from '@/components/ui/TagInput.vue'
 import { useToast } from '@/composables/useToast'
 import { createLink, updateLink } from '@/services/link'
-import type { Link } from '@/services/link'
+import type { Link } from '@/types/link'
 
 const props = defineProps<{ show: boolean; link?: Link | null }>()
 const emit = defineEmits<{ close: []; saved: [] }>()
@@ -80,13 +80,13 @@ const { t } = useI18n()
 const toast = useToast()
 const submitting = ref(false)
 const form = reactive({ url: '', title: '', description: '', tags: [] as string[] })
-const formErrors = ref<{ url?: string }>({})
+const urlError = ref('')
 
 watch(
   () => props.show,
   (isOpen) => {
     if (!isOpen) return
-    formErrors.value = {}
+    urlError.value = ''
     if (props.link) {
       form.url = props.link.url
       form.title = props.link.title
@@ -102,13 +102,8 @@ watch(
 )
 
 function validate(): boolean {
-  formErrors.value = {}
-  if (!form.url.startsWith('http://') && !form.url.startsWith('https://')) {
-    formErrors.value.url = t('links.urlInvalid')
-    return false
-  }
-  if (!form.title.trim()) return false
-  return true
+  urlError.value = /^https?:\/\//.test(form.url) ? '' : t('links.urlInvalid')
+  return !urlError.value && !!form.title.trim()
 }
 
 async function handleSubmit() {

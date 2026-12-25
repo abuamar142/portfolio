@@ -65,10 +65,7 @@ const { t } = useI18n()
 const { snapshot } = focusSession
 
 const running = computed(() => isStopwatchRunning(snapshot.stopwatch))
-const elapsed = computed(() =>
-  props.now ? stopwatchElapsed(snapshot.stopwatch, props.now) : snapshot.stopwatch.accumulatedMs,
-)
-const display = computed(() => formatStopwatch(elapsed.value))
+const display = computed(() => formatStopwatch(stopwatchElapsed(snapshot.stopwatch, props.now)))
 const rows = computed(() => lapRows(snapshot.stopwatch.laps).reverse())
 
 function toggle(): void {

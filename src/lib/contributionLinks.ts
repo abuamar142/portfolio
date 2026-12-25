@@ -1,13 +1,7 @@
-/**
- * Contribution descriptions end with their evidence: a pull request, an issue,
- * a release, each on a line of its own. Printed raw, those URLs wrap over
- * several lines on a phone, so they are lifted out and shown as named links.
- * A URL inside a sentence stays where it is, because removing it would break
- * the sentence.
- */
-export type ContributionLinkKind = 'pull' | 'pulls' | 'issue' | 'release' | 'code' | 'other'
+/** Each kind has a label in the locales, under `achievements.links`. */
+type ContributionLinkKind = 'pull' | 'pulls' | 'issue' | 'release' | 'code' | 'other'
 
-export interface ContributionLink {
+interface ContributionLink {
   href: string
   kind: ContributionLinkKind
 }
@@ -30,6 +24,10 @@ function linkKind(href: string): ContributionLinkKind {
   return 'other'
 }
 
+/**
+ * Contribution descriptions end with links, each on its own line. Lift those
+ * out to show them by name; a URL inside a sentence stays where it is.
+ */
 export function splitContributionLinks(description: string): {
   prose: string
   links: ContributionLink[]

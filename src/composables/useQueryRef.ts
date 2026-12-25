@@ -3,49 +3,35 @@ import { useRoute, useRouter, type LocationQuery } from 'vue-router'
 
 /**
  * Bind a ref to one query-string parameter, so list state (search, filters,
- * pagination) is shareable, survives reload, and the back button behaves.
+ * pagination) is shareable and survives a reload.
  *
  * Writes use router.replace: typing in a search box must not flood history.
- * The default value drops its key so URLs stay clean (/quotes, not
- * /quotes?sort=random&tag=&page=1).
+ * The default value drops its key, so URLs stay clean.
  */
 
 /**
- * Writes from every instance are composed here before navigating. Two refs can
- * change in the same tick (search watch resets page) — each router.replace
- * would otherwise be built from the still-stale route.query and the last write
- * would silently drop the first one's key. Scoped to the route path so a
- * leftover filter from another page can never leak into the next write.
+ * The query of a write that is still navigating. Two refs can change in the
+ * same tick (a search resets the page), and `route.query` is stale until the
+ * first navigation lands, so the second write builds on this instead.
  */
-let pending: { path: string; query: LocationQuery } | null = null
+let pending: LocationQuery | null = null
 
 export function useQueryStringRef<T extends string>(key: string, defaultValue: T): Ref<T> {
-  return makeQueryRef(
-    key,
-    defaultValue,
-    (raw) => raw as T,
-    (value) => (value === defaultValue ? null : value),
-  )
+  return makeQueryRef(key, defaultValue, (raw) => raw as T)
 }
 
-/** Positive-integer query param (pagination). Non-numeric falls back to default. */
+/** Positive integer (pagination); anything else falls back to the default. */
 export function useQueryNumberRef(key: string, defaultValue: number): Ref<number> {
-  return makeQueryRef(
-    key,
-    defaultValue,
-    (raw) => {
-      const parsed = Number.parseInt(raw, 10)
-      return Number.isFinite(parsed) && parsed > 0 ? parsed : defaultValue
-    },
-    (value) => (value === defaultValue ? null : String(value)),
-  )
+  return makeQueryRef(key, defaultValue, (raw) => {
+    const parsed = Number.parseInt(raw, 10)
+    return parsed > 0 ? parsed : defaultValue
+  })
 }
 
-function makeQueryRef<V>(
+function makeQueryRef<V extends string | number>(
   key: string,
   defaultValue: V,
   parse: (raw: string) => V,
-  serialize: (value: V) => string | null,
 ): Ref<V> {
   const route = useRoute()
   const router = useRouter()
@@ -59,35 +45,25 @@ function makeQueryRef<V>(
   let adopting = false
 
   watch(model, (value) => {
-    if (adopting || typeof window === 'undefined') return
-    if (!pending || pending.path !== route.path) {
-      pending = { path: route.path, query: { ...route.query } }
-    }
-    const encoded = serialize(value)
-    if (encoded === null) delete pending.query[key]
-    else pending.query[key] = encoded
-    void router.replace({ query: { ...pending.query } })
+    if (adopting) return
+    const query = { ...(pending ?? route.query) }
+    if (value === defaultValue) delete query[key]
+    else query[key] = String(value)
+    pending = query
+    void router.replace({ query }).finally(() => {
+      if (pending === query) pending = null
+    })
   })
 
-  // URL -> ref: deep-linked first load is handled by the initial read above;
-  // this covers external changes (manual URL edit handled by reload, but also
-  // any router.push to the same route with different params).
-  watch(
-    () => route.query[key],
-    (raw) => {
-      const next = typeof raw === 'string' ? parse(raw) : defaultValue
-      // The navigation we just finished is the settled source of truth.
-      if (pending && pending.path === route.path) {
-        pending = { path: route.path, query: { ...route.query } }
-      }
-      if (next === model.value) return
-      adopting = true
-      model.value = next
-      void nextTick(() => {
-        adopting = false
-      })
-    },
-  )
+  // The back button, or a link to the same page with another query.
+  watch(readFromRoute, (next) => {
+    if (next === model.value) return
+    adopting = true
+    model.value = next
+    void nextTick(() => {
+      adopting = false
+    })
+  })
 
   return model
 }

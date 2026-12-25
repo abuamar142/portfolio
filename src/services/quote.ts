@@ -6,7 +6,7 @@ export async function fetchQuotes(params: {
   tag?: string
   page?: number
   limit?: number
-} = {}): Promise<QuoteListResponse> {
+}): Promise<QuoteListResponse> {
   const { data } = await client.get('/quotes', { params })
   return data.data
 }
@@ -16,14 +16,12 @@ export async function fetchQuoteById(id: string): Promise<Quote> {
   return data.data
 }
 
-export async function createQuote(req: CreateQuoteRequest): Promise<Quote> {
-  const { data } = await client.post('/quotes', req)
-  return data.data
+export async function createQuote(req: CreateQuoteRequest): Promise<void> {
+  await client.post('/quotes', req)
 }
 
-export async function updateQuote(id: string, req: CreateQuoteRequest): Promise<Quote> {
-  const { data } = await client.put(`/quotes/${id}`, req)
-  return data.data
+export async function updateQuote(id: string, req: CreateQuoteRequest): Promise<void> {
+  await client.put(`/quotes/${id}`, req)
 }
 
 export async function deleteQuote(id: string): Promise<void> {

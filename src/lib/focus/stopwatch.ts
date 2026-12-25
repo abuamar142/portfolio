@@ -1,9 +1,4 @@
-/**
- * Stopwatch state, anchored the same way as the countdown: `startedAt` plus
- * time banked from previous runs. Nothing here counts ticks, so a paused
- * stopwatch stays paused across a reload and a running one keeps elapsed time
- * through a backgrounded tab.
- */
+/** Like the countdown, anchored to the wall clock: nothing here counts ticks. */
 
 export interface Stopwatch {
   /** Wall-clock instant the current run began; `null` while paused. */
@@ -41,10 +36,6 @@ export function pauseStopwatch(watch: Stopwatch, now: number): Stopwatch {
   }
 }
 
-export function resetStopwatch(): Stopwatch {
-  return createStopwatch()
-}
-
 /** Record a lap; pressing twice within the same millisecond is a no-op. */
 export function lapStopwatch(watch: Stopwatch, now: number): Stopwatch {
   if (watch.startedAt === null) return watch
@@ -54,7 +45,7 @@ export function lapStopwatch(watch: Stopwatch, now: number): Stopwatch {
   return { ...watch, laps: [...watch.laps, at] }
 }
 
-export interface LapRow {
+interface LapRow {
   /** 1-based lap number. */
   index: number
   /** Time spent in this lap alone. */
@@ -65,10 +56,7 @@ export interface LapRow {
   slowest: boolean
 }
 
-/**
- * Lap table rows. Fastest/slowest are only marked once there is something to
- * compare against — a single lap being both the best and the worst is noise.
- */
+/** Lap table rows. Fastest and slowest are only marked from two laps up. */
 export function lapRows(laps: number[]): LapRow[] {
   const rows: LapRow[] = laps.map((totalMs, index) => ({
     index: index + 1,

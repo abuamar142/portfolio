@@ -1,13 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-/**
- * The chime has one failure mode worth a test: an AudioContext created before
- * any user gesture is suspended, and a suspended context's clock does not
- * advance. A run restored from storage schedules its chime at that moment, so
- * without re-arming after the unlock the note fires late by however long the
- * page sat there — or never.
- */
-
 interface StartedNote {
   when: number
   frequency: number
@@ -26,7 +18,6 @@ class FakeGain {
 class FakeOscillator {
   frequency = { value: 0 }
   type = 'sine'
-  onended: (() => void) | null = null
   stopped = false
   constructor(private readonly log: StartedNote[]) {}
   connect() {
@@ -35,8 +26,8 @@ class FakeOscillator {
   start(when: number) {
     this.log.push({ when, frequency: this.frequency.value })
   }
-  stop() {
-    this.stopped = true
+  stop(when?: number) {
+    if (when === undefined) this.stopped = true
   }
 }
 
@@ -80,27 +71,42 @@ describe('scheduleChime', () => {
     ctx.state = 'running'
     const chime = await loadChime(ctx)
 
-    chime.scheduleChime(1_000, 'done')
+    chime.scheduleChime(Date.now() + 1_000, 'done')
 
     expect(ctx.created).toHaveLength(3)
     expect(ctx.created.map((note) => Math.round(note.frequency))).toEqual([880, 1175, 1568])
   })
 
-  it('stays off a suspended clock and waits on a timer instead', async () => {
+  it('never puts notes on a suspended clock, where they would sound at the next click', async () => {
     vi.useFakeTimers()
     const ctx = new FakeAudioContext()
     const chime = await loadChime(ctx)
 
-    chime.scheduleChime(1_000, 'done')
+    chime.scheduleChime(Date.now() + 1_000, 'done')
+    vi.advanceTimersByTime(2_000)
 
     expect(ctx.created).toHaveLength(0)
+  })
+
+  it('lets a pattern that has started play to its end', async () => {
+    vi.useFakeTimers()
+    const ctx = new FakeAudioContext()
+    ctx.state = 'running'
+    const chime = await loadChime(ctx)
+
+    chime.scheduleChime(Date.now() + 1_000, 'done')
+    // The session notices the finished run a little later, and cancels.
+    vi.advanceTimersByTime(1_100)
+    chime.cancelChime()
+
+    expect(ctx.oscillators.some((osc) => osc.stopped)).toBe(false)
   })
 
   it('re-arms on the audio clock once a gesture unlocks audio', async () => {
     const ctx = new FakeAudioContext()
     const chime = await loadChime(ctx)
 
-    chime.scheduleChime(1_000, 'done')
+    chime.scheduleChime(Date.now() + 1_000, 'done')
     expect(ctx.created).toHaveLength(0)
 
     chime.primeChime()
@@ -115,7 +121,7 @@ describe('scheduleChime', () => {
     const ctx = new FakeAudioContext()
     const chime = await loadChime(ctx)
 
-    chime.scheduleChime(4_000, 'phase')
+    chime.scheduleChime(Date.now() + 4_000, 'phase')
     chime.primeChime()
     await Promise.resolve()
     await Promise.resolve()
@@ -131,8 +137,8 @@ describe('scheduleChime', () => {
     ctx.state = 'running'
     const chime = await loadChime(ctx)
 
-    chime.scheduleChime(60_000, 'done')
-    chime.scheduleChime(1_000, 'done')
+    chime.scheduleChime(Date.now() + 60_000, 'done')
+    chime.scheduleChime(Date.now() + 1_000, 'done')
 
     // The one-minute pattern is stopped, and only the one-second pattern is
     // left live — otherwise a rescheduled run would be announced twice.

@@ -12,7 +12,7 @@ const toasts = ref<Toast[]>([])
 let nextId = 0
 
 export function useToast() {
-  function show(message: string, type: ToastType = 'info', duration = 3000) {
+  function show(message: string, type: ToastType, duration = 3000) {
     const id = nextId++
     toasts.value.push({ id, message, type })
     setTimeout(() => dismiss(id), duration)
@@ -26,5 +26,5 @@ export function useToast() {
   function error(message: string) { show(message, 'error', 5000) }
   function info(message: string) { show(message, 'info') }
 
-  return { toasts, show, dismiss, success, error, info }
+  return { toasts, dismiss, success, error, info }
 }

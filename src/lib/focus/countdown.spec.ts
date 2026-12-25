@@ -7,8 +7,6 @@ import {
   nudgeCountdown,
   pauseCountdown,
   remainingAt,
-  resetCountdown,
-  setCountdownDuration,
   startCountdown,
 } from '@/lib/focus/countdown'
 
@@ -56,19 +54,6 @@ describe('countdown', () => {
 
     expect(again.endsAt).toBe(T0 + 6 * MINUTE)
     expect(remainingAt(again, T0 + 5 * MINUTE)).toBe(MINUTE)
-  })
-
-  it('resets back to a chosen duration', () => {
-    const reset = resetCountdown(startCountdown(createCountdown(MINUTE), T0), 10 * MINUTE)
-    expect(reset.endsAt).toBeNull()
-    expect(reset.durationMs).toBe(10 * MINUTE)
-    expect(reset.remainingMs).toBe(10 * MINUTE)
-  })
-
-  it('changing the duration always restarts, never keeps the old run', () => {
-    const resized = setCountdownDuration(startCountdown(createCountdown(5 * MINUTE), T0), 25 * MINUTE, T0 + MINUTE)
-    expect(resized.endsAt).toBeNull()
-    expect(resized.remainingMs).toBe(25 * MINUTE)
   })
 
   it('nudging a running timer moves the deadline and grows the ring denominator', () => {

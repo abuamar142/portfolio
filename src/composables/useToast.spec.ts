@@ -1,11 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { useToast } from '@/composables/useToast'
 
-/**
- * Toasts are the app's only feedback channel for CRUD and auth, and the
- * container announces them via a live region. The module keeps state in
- * module-level refs, so each test drains it first.
- */
 describe('useToast', () => {
   beforeEach(() => {
     const { toasts, dismiss } = useToast()

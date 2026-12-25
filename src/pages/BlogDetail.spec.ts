@@ -6,15 +6,7 @@ import { createRouter, createWebHashHistory } from 'vue-router'
 import BlogDetail from '@/pages/BlogDetail.vue'
 import id from '@/locales/id'
 
-/**
- * Posts come from Markdown files in the repo, so these cases mount the real
- * page against the real content directory — no API mock, because there is no
- * API. The behaviour that still needs pinning is the soft-404 rule: an unknown
- * slug must reach <head> as robots=noindex, and a real post must not.
- */
-
-// jsdom ships no matchMedia, and the code-highlighting path reads it to pick
-// the Shiki theme. Same polyfill DetailPages.spec.ts installs.
+// jsdom ships no matchMedia, and the theme helper reads it.
 window.matchMedia = window.matchMedia || ((query: string) => ({
   matches: false,
   media: query,

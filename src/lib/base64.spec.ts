@@ -7,12 +7,6 @@ import {
   fileToBase64,
 } from '@/lib/base64'
 
-/**
- * The cases here are the ones `btoa`/`atob` get wrong: anything outside
- * Latin-1, padding the user dropped, base64url pasted from a JWT, and payloads
- * too long for a spread call. Each is a real way this tool is used.
- */
-
 describe('encodeBase64', () => {
   it('matches the known encodings', () => {
     expect(encodeBase64('')).toBe('')
@@ -118,5 +112,10 @@ describe('fileToBase64', () => {
   it('encodes a blob', async () => {
     const blob = new Blob([new Uint8Array([0x66, 0x6f, 0x6f])])
     expect(await fileToBase64(blob)).toBe('Zm9v')
+  })
+
+  it('honours the url-safe variant', async () => {
+    const blob = new Blob([new Uint8Array([0xfb, 0xff])])
+    expect(await fileToBase64(blob, 'url')).toBe('-_8')
   })
 })

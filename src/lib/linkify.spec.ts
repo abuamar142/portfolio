@@ -1,11 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { linkify } from '@/lib/linkify'
 
-/**
- * linkify is what lets a hand-written achievement description carry a working
- * PR and release link without v-html. These cases pin the boundary: which
- * characters end a URL, and that surrounding prose survives untouched.
- */
 describe('linkify', () => {
   it('returns a single text segment when there is no URL', () => {
     expect(linkify('Merged a feature')).toEqual([
