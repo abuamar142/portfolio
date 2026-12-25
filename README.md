@@ -20,7 +20,7 @@ A prerendered, bilingual portfolio (Indonesian default, English fallback) that p
 - **Internationalization:** vue-i18n - Indonesian default locale, English fallback
 - **Build:** Vite + vite-ssg - seven prerendered pages plus sitemap; every build first refreshes the CV in both languages (`scripts/cv/`) and the portfolio data the pages are prerendered with (`scripts/portfolio/`), and fails if portfolio-service is unreachable
 - **Icons:** lucide-vue-next
-- **Content:** profile data (identity, experience, projects, skills, education, achievements) from portfolio-service on PostgreSQL, prerendered at build time and refreshed in the browser; blog posts are Markdown files in `content/blog/`, read at build time
+- **Content:** profile data (identity, experience, projects, skills, education, achievements) from portfolio-service on PostgreSQL, and blog posts in Markdown, written in the dashboard; both prerendered at build time and refreshed in the browser
 - **Deploy:** a timer on the VPS pulls `main` every 5 minutes (see [Deployment](#deployment))
 
 ## Quick start
@@ -101,9 +101,7 @@ src/
 └── types/           # shared TypeScript contracts
 scripts/cv/          # CV generator (PDF)
 scripts/og/          # Share images: one for the site, one per blog post
-scripts/portfolio/   # Portfolio data snapshot for prerendering
-scripts/blog/        # Markdown loader: frontmatter + marked → HTML (build time)
-content/blog/        # blog posts as Markdown, one file per post
+scripts/portfolio/   # Snapshot of portfolio data and blog posts for prerendering
 public/              # robots.txt, plus the generated CVs and share images
 .github/workflows/   # deploy.yml, manual only
 ```

@@ -1,0 +1,26 @@
+import client from '@/services/client'
+import type { Post, PostInput } from '@/types/post'
+
+/** Every published post with its Markdown, newest first. */
+export async function fetchPosts(): Promise<Post[]> {
+  const { data } = await client.get('/posts')
+  return data.data
+}
+
+/** With drafts and scheduled posts; only for the owner. */
+export async function fetchAllPosts(): Promise<Post[]> {
+  const { data } = await client.get('/posts/all')
+  return data.data
+}
+
+export async function createPost(post: PostInput): Promise<void> {
+  await client.post('/posts', post)
+}
+
+export async function updatePost(id: string, post: PostInput): Promise<void> {
+  await client.put(`/posts/${id}`, post)
+}
+
+export async function deletePost(id: string): Promise<void> {
+  await client.delete(`/posts/${id}`)
+}

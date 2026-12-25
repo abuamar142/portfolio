@@ -47,6 +47,8 @@
 
           <VisitStats />
 
+          <PostsPanel />
+
           <div class="mt-10 mb-4 flex items-center justify-between">
             <h2 class="display-2">{{ $t('quotes.title') }}</h2>
             <button class="btn btn-primary btn-sm" @click="showQuoteCreate = true">
@@ -274,6 +276,7 @@ import ConfirmModal from '@/components/ui/ConfirmModal.vue'
 import QuoteFormModal from '@/components/QuoteFormModal.vue'
 import LinkModal from '@/components/LinkModal.vue'
 import VisitStats from '@/components/VisitStats.vue'
+import PostsPanel from '@/components/PostsPanel.vue'
 import SnippetFormModal from '@/components/SnippetFormModal.vue'
 import AchievementFormModal from '@/components/AchievementFormModal.vue'
 import { fetchQuotes, deleteQuote } from '@/services/quote'

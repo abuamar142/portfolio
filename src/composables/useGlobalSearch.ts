@@ -1,6 +1,6 @@
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { loadPosts } from '../../scripts/blog/content'
+import { fetchPosts } from '@/services/post'
 import { fetchQuotes } from '@/services/quote'
 import { fetchSnippets } from '@/services/snippet'
 import { fetchLinks } from '@/services/link'
@@ -13,25 +13,15 @@ import type { Portfolio } from '@/types/portfolio'
 /** Generous upper bound; the live corpus is far below it. */
 const FETCH_LIMIT = 100
 
-function stripHtml(html: string): string {
-  return html
-    .replace(/<[^>]*>/g, ' ')
-    .replace(/&nbsp;/g, ' ')
-    .replace(/&lt;/g, '<')
-    .replace(/&gt;/g, '>')
-    .replace(/&amp;/g, '&') // Last, or "&amp;lt;" is decoded twice.
-    .replace(/\s+/g, ' ')
-    .trim()
-}
-
-function postItems(): SearchItem[] {
-  return loadPosts().map((post) => ({
+async function postItems(): Promise<SearchItem[]> {
+  const posts = await fetchPosts()
+  return posts.map((post) => ({
     id: `post-${post.slug}`,
     kind: 'post',
     title: post.title,
     subtitle: post.excerpt,
     to: `/blogs/${post.slug}`,
-    body: stripHtml(post.contentHtml),
+    body: post.body,
     date: post.date,
     tags: post.tags,
   }))
@@ -172,12 +162,13 @@ export function useGlobalSearch() {
     }
 
     const remote = await Promise.all([
+      settle('posts', postItems()),
       settle('quotes', quoteItems()),
       settle('snippets', snippetItems()),
       settle('links', linkItems()),
     ])
 
-    loaded.value = [...postItems(), ...remote.flat()]
+    loaded.value = remote.flat()
     failed.value = failures
     loading.value = false
     // Try again the next time the palette opens.

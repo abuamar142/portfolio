@@ -9,8 +9,18 @@
         {{ $t('blog.backToList') }}
       </router-link>
 
-      <ErrorState v-if="!post" variant="inline" class="mt-8 max-w-[45rem]" :message="$t('blog.postNotFound')">
-        <BaseButton class="mt-6" variant="outline" size="sm" to="/blogs">
+      <LoadingBlock v-if="!post && status === 'loading'" />
+
+      <ErrorState
+        v-else-if="!post"
+        variant="inline"
+        class="mt-8 max-w-[45rem]"
+        :message="notFound ? $t('blog.postNotFound') : $t('blog.loadFailed')"
+      >
+        <BaseButton v-if="!notFound" class="mt-6" variant="outline" size="sm" @click="refresh">
+          {{ $t('errors.retry') }}
+        </BaseButton>
+        <BaseButton v-else class="mt-6" variant="outline" size="sm" to="/blogs">
           {{ $t('blog.backToList') }}
         </BaseButton>
       </ErrorState>
@@ -35,7 +45,7 @@
           >
             <time :datetime="post.date">{{ formatDateLong(post.date, locale) }}</time>
             <span aria-hidden="true">·</span>
-            <span>{{ post.readingTime }} {{ $t('blog.readTime') }}</span>
+            <span>{{ minutes }} {{ $t('blog.readTime') }}</span>
           </div>
 
           <details v-if="toc.length" class="panel mt-8 p-4 lg:hidden">
@@ -162,11 +172,14 @@ import TagChip from '@/components/ui/TagChip.vue'
 import BaseModal from '@/components/ui/BaseModal.vue'
 import BaseButton from '@/components/ui/BaseButton.vue'
 import ErrorState from '@/components/ui/ErrorState.vue'
+import LoadingBlock from '@/components/ui/LoadingBlock.vue'
 
 const route = useRoute()
 const { locale } = useI18n()
 const slug = computed(() => route.params.slug as string)
-const { post, contentHtml, toc } = useBlogPost(slug)
+const { post, status, refresh, minutes, contentHtml, toc } = useBlogPost(slug)
+/** Only the API can tell: a new post is not in the build yet. */
+const notFound = computed(() => !post.value && status.value === 'ready')
 
 /** The heading the reader is inside; the desktop table of contents marks it. */
 const activeId = ref('')
@@ -216,9 +229,8 @@ useHead({
   meta: computed(() => [
     // An unknown slug is still served with HTTP 200, so the page keeps itself
     // out of the index.
-    ...(post.value
-      ? [{ property: 'og:image', content: shareImage.value }]
-      : [{ name: 'robots', content: 'noindex,nofollow' }]),
+    ...(post.value ? [{ property: 'og:image', content: shareImage.value }] : []),
+    ...(notFound.value ? [{ name: 'robots', content: 'noindex,nofollow' }] : []),
     { name: 'description', content: post.value?.excerpt || 'Blog post by Abu Amar' },
     { property: 'og:title', content: `${post.value?.title ?? 'Blog Post'} - Abu Amar` },
     { property: 'og:description', content: post.value?.excerpt || 'Blog post by Abu Amar' },

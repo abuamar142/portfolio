@@ -32,7 +32,7 @@ Full Stack + Mobile Expertise — one person who can handle the entire stack fro
 
 ## Capabilities and Constraints
 
-- Profile data (experience, projects, skills, education, achievements) from portfolio-service on PostgreSQL; posts are Markdown files in `content/blog/`
+- Profile data (experience, projects, skills, education, achievements) and blog posts from portfolio-service on PostgreSQL; posts are Markdown written in the dashboard, with drafts and scheduling
 - Blog section with search and category filtering; detail pages prerendered per published slug at build time
 - Multiple deployed projects with live demos
 - Bilingual: Indonesian default locale, English fallback (vue-i18n); every user-facing string lives in `src/locales/`

@@ -40,7 +40,15 @@
         </div>
       </div>
 
-      <div v-if="visiblePosts.length === 0" class="panel mt-12 p-8 text-center">
+      <LoadingBlock v-if="!posts && status === 'loading'" />
+
+      <ErrorState v-else-if="!posts" variant="inline" class="mt-12" :message="$t('blog.loadFailed')">
+        <BaseButton class="mt-6" variant="outline" size="sm" @click="refresh">
+          {{ $t('errors.retry') }}
+        </BaseButton>
+      </ErrorState>
+
+      <div v-else-if="visiblePosts.length === 0" class="panel mt-12 p-8 text-center">
         <p class="text-ink-2">{{ $t('blog.noResults') }}</p>
       </div>
 
@@ -59,7 +67,7 @@
             <p class="mt-2 font-mono text-[11px] uppercase tracking-wider text-ink-3">
               <time :datetime="post.date">{{ formatDateShort(post.date, locale) }}</time>
               <span aria-hidden="true"> · </span>
-              {{ post.readingTime }} {{ $t('blog.readTimeShort') }}
+              {{ readingTime(post.body) }} {{ $t('blog.readTimeShort') }}
             </p>
             <p v-if="post.excerpt" class="mt-3 line-clamp-2 max-w-[72ch] text-sm leading-relaxed text-ink-2">
               {{ post.excerpt }}
@@ -113,13 +121,18 @@ import { useHead } from '@unhead/vue'
 import { useI18n } from 'vue-i18n'
 import TagChip from '@/components/ui/TagChip.vue'
 import { ArrowLeft, ArrowRight } from 'lucide-vue-next'
-import { loadPosts, type BlogPost } from '../../scripts/blog/content'
+import { usePosts } from '@/composables/usePosts'
 import { useQueryStringRef, useQueryNumberRef } from '@/composables/useQueryRef'
 import { formatDateShort } from '@/lib/formatDate'
+import { readingTime } from '@/lib/markdown'
+import type { Post } from '@/types/post'
 import { glideTo } from '@/motion/smoothScroll'
 import PageShell from '@/components/layout/PageShell.vue'
 import FilterChip from '@/components/ui/FilterChip.vue'
 import SearchInput from '@/components/ui/SearchInput.vue'
+import BaseButton from '@/components/ui/BaseButton.vue'
+import ErrorState from '@/components/ui/ErrorState.vue'
+import LoadingBlock from '@/components/ui/LoadingBlock.vue'
 
 useHead({
   title: 'Blog - Abu Amar',
@@ -152,25 +165,27 @@ const selectedCategory = useQueryStringRef<string>('category', '')
 const currentPage = useQueryNumberRef('page', 1)
 
 const POSTS_PER_PAGE = 6
-const posts = loadPosts()
+const { posts, status, refresh } = usePosts()
 
-function inCategory(post: BlogPost, category: string): boolean {
+function inCategory(post: Post, category: string): boolean {
   const needle = category.toLowerCase()
   return [post.title, ...post.tags].some((text) => text.toLowerCase().includes(needle))
 }
 
 /** Only categories that have a post: the others would lead to an empty list. */
-const categories = ['Mobile', 'Web', 'Backend', 'DevOps', 'Tools'].filter((category) =>
-  posts.some((post) => inCategory(post, category)),
+const categories = computed(() =>
+  ['Mobile', 'Web', 'Backend', 'DevOps', 'Tools'].filter((category) =>
+    posts.value?.some((post) => inCategory(post, category)),
+  ),
 )
 
 const matches = computed(() => {
   const query = searchQuery.value.trim().toLowerCase()
   // An empty category or query is part of every title, so it matches all posts.
-  return posts.filter(
+  return (posts.value ?? []).filter(
     (post) =>
       inCategory(post, selectedCategory.value) &&
-      [post.title, post.excerpt, post.markdown, ...post.tags].some((text) =>
+      [post.title, post.excerpt, post.body, ...post.tags].some((text) =>
         text.toLowerCase().includes(query),
       ),
   )

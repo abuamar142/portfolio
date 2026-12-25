@@ -1,10 +1,11 @@
+import { readFileSync } from 'node:fs'
 import { fileURLToPath, URL } from 'node:url'
 
 import { defineConfig } from 'vite'
 import vue from '@vitejs/plugin-vue'
 import tailwindcss from '@tailwindcss/vite'
 import generateSitemap from 'vite-ssg-sitemap'
-import { readPosts } from './scripts/blog/files'
+import type { Post } from './src/types/post'
 
 /**
  * nginx also serves index.html for URLs without a prerendered file
@@ -33,7 +34,8 @@ export default defineConfig(({ mode }) => {
       // Static routes, plus one page per blog post.
       includedRoutes(paths: string[]) {
         const staticPaths = paths.filter((p) => !p.includes(':') && !p.includes('*'))
-        return staticPaths.concat(readPosts().map(({ slug }) => `/blogs/${slug}`))
+        const posts: Post[] = JSON.parse(readFileSync('src/generated/posts.json', 'utf8'))
+        return staticPaths.concat(posts.map(({ slug }) => `/blogs/${slug}`))
       },
       // 'blogs/' is a directory of posts, so nginx serves the list as its index.
       htmlFileName: (filename: string) => (filename === 'blogs.html' ? 'blogs/index.html' : undefined),

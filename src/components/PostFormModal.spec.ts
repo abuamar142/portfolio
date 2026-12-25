@@ -1,0 +1,95 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { flushPromises, mount } from '@vue/test-utils'
+import { AxiosError, type AxiosResponse } from 'axios'
+import { createI18n } from 'vue-i18n'
+import PostFormModal from '@/components/PostFormModal.vue'
+import id from '@/locales/id'
+import { createPost, updatePost } from '@/services/post'
+import type { Post } from '@/types/post'
+
+vi.mock('@/services/post')
+
+const POST: Post = {
+  id: '7',
+  slug: 'tulisan-lama',
+  title: 'Tulisan Lama',
+  excerpt: '',
+  body: 'isi lama',
+  tags: [],
+  date: '2026-12-01',
+  published: true,
+}
+
+async function open(post: Post | null = null) {
+  const wrapper = mount(PostFormModal, {
+    props: { show: false, post },
+    global: {
+      plugins: [createI18n({ legacy: false, locale: 'id', messages: { id } })],
+      stubs: { teleport: true },
+    },
+  })
+  await wrapper.setProps({ show: true })
+  return wrapper
+}
+
+const value = (wrapper: Awaited<ReturnType<typeof open>>, selector: string) =>
+  (wrapper.find(selector).element as HTMLInputElement).value
+
+beforeEach(() => localStorage.clear())
+afterEach(() => vi.clearAllMocks())
+
+describe('PostFormModal', () => {
+  it('derives the address from the title until it is edited', async () => {
+    const wrapper = await open()
+    await wrapper.find('#post-title').setValue('Halo, Dunia!')
+    expect(value(wrapper, '#post-slug')).toBe('halo-dunia')
+    await wrapper.find('#post-slug').setValue('alamat-sendiri')
+    await wrapper.find('#post-title').setValue('Judul Lain')
+    expect(value(wrapper, '#post-slug')).toBe('alamat-sendiri')
+  })
+
+  it('keeps the address of a published post', async () => {
+    const wrapper = await open(POST)
+    await wrapper.find('#post-title').setValue('Judul Lain')
+    expect(value(wrapper, '#post-slug')).toBe('tulisan-lama')
+    expect(wrapper.find('#post-slug').attributes('disabled')).toBeDefined()
+  })
+
+  it('brings back unsaved text, per post, until it is discarded', async () => {
+    const first = await open(POST)
+    await first.find('#post-body').setValue('paragraf panjang')
+    first.unmount()
+
+    expect(value(await open(), '#post-body')).toBe('')
+    const second = await open(POST)
+    expect(value(second, '#post-body')).toBe('paragraf panjang')
+    await second.find('[role="status"] button').trigger('click')
+    expect(value(second, '#post-body')).toBe('isi lama')
+    second.unmount()
+    expect((await open(POST)).find('[role="status"]').exists()).toBe(false)
+  })
+
+  it('saves as a draft by default and forgets the backup', async () => {
+    const wrapper = await open()
+    await wrapper.find('#post-title').setValue('Halo')
+    await wrapper.find('#post-body').setValue('isi')
+    await wrapper.find('form').trigger('submit')
+    await flushPromises()
+    expect(vi.mocked(createPost).mock.calls[0]![0]).toMatchObject({ slug: 'halo', published: false })
+    expect(wrapper.emitted('saved')).toHaveLength(1)
+    expect(localStorage.length).toBe(0)
+  })
+
+  it('stays open with the text when the address is taken', async () => {
+    vi.mocked(updatePost).mockRejectedValue(
+      new AxiosError('', '', undefined, undefined, { status: 409, data: {} } as AxiosResponse),
+    )
+    const wrapper = await open(POST)
+    await wrapper.find('#post-body').setValue('isi baru')
+    await wrapper.find('form').trigger('submit')
+    await flushPromises()
+    expect(wrapper.find('[role="alert"]').text()).toBe(id.dashboard.posts.slugTaken)
+    expect(wrapper.emitted('close')).toBeUndefined()
+    expect(value(wrapper, '#post-body')).toBe('isi baru')
+  })
+})

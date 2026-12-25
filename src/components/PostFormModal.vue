@@ -1,0 +1,246 @@
+<template>
+  <BaseModal
+    :open="show"
+    :close-label="$t('common.close')"
+    labelled-by="post-form-title"
+    box-class="max-w-4xl"
+    initial-focus="#post-title"
+    @close="$emit('close')"
+  >
+    <h2 id="post-form-title" class="mb-4 text-lg font-bold">
+      {{ post ? $t('dashboard.posts.editTitle') : $t('dashboard.posts.createTitle') }}
+    </h2>
+
+    <div
+      v-if="restored"
+      class="mb-4 flex flex-wrap items-center justify-between gap-2 border border-base-300 px-4 py-2 text-sm"
+      role="status"
+    >
+      {{ $t('dashboard.posts.restored') }}
+      <button type="button" class="btn btn-ghost btn-sm" @click="discard">
+        {{ $t('dashboard.posts.discard') }}
+      </button>
+    </div>
+
+    <form class="space-y-3" @submit.prevent="handleSubmit">
+      <div>
+        <label for="post-title" class="label">{{ $t('dashboard.posts.titleLabel') }}</label>
+        <input
+          id="post-title"
+          v-model="form.title"
+          type="text"
+          required
+          maxlength="200"
+          autocomplete="off"
+          class="input input-bordered w-full"
+          @input="suggestSlug"
+        />
+      </div>
+
+      <div class="grid gap-3 sm:grid-cols-[1fr_auto]">
+        <div>
+          <label for="post-slug" class="label">{{ $t('dashboard.posts.slug') }}</label>
+          <input
+            id="post-slug"
+            v-model="form.slug"
+            type="text"
+            required
+            maxlength="100"
+            pattern="[a-z0-9]+(-[a-z0-9]+)*"
+            :title="$t('dashboard.posts.slugHint')"
+            autocomplete="off"
+            autocapitalize="none"
+            spellcheck="false"
+            :disabled="post?.published"
+            class="input input-bordered w-full font-mono text-sm"
+          />
+        </div>
+        <div>
+          <label for="post-date" class="label">{{ $t('dashboard.posts.date') }}</label>
+          <input
+            id="post-date"
+            v-model="form.date"
+            type="date"
+            required
+            class="input input-bordered w-full"
+          />
+        </div>
+      </div>
+
+      <div>
+        <label for="post-excerpt" class="label">{{ $t('dashboard.posts.excerpt') }}</label>
+        <textarea
+          id="post-excerpt"
+          v-model="form.excerpt"
+          rows="2"
+          maxlength="500"
+          class="textarea textarea-bordered w-full resize-y"
+        />
+      </div>
+
+      <div>
+        <label for="post-tags" class="label">{{ $t('snippets.tags') }}</label>
+        <TagInput
+          id="post-tags"
+          v-model="form.tags"
+          :max="10"
+          :placeholder="$t('snippets.tagsPlaceholder')"
+        />
+      </div>
+
+      <div>
+        <div class="flex items-end justify-between gap-2">
+          <label for="post-body" class="label">{{ $t('dashboard.posts.body') }}</label>
+          <button
+            type="button"
+            class="btn btn-ghost btn-sm"
+            :aria-pressed="previewing"
+            @click="previewing = !previewing"
+          >
+            {{ previewing ? $t('dashboard.posts.write') : $t('dashboard.posts.preview') }}
+          </button>
+        </div>
+        <!-- Hidden, not removed: it keeps its undo history and its height. -->
+        <textarea
+          v-show="!previewing"
+          id="post-body"
+          v-model="form.body"
+          rows="18"
+          class="textarea textarea-bordered w-full resize-y font-mono text-sm"
+        />
+        <div
+          v-if="previewing"
+          class="blog-content min-h-60 border border-base-300 p-4 sm:p-6"
+          v-html="renderMarkdown(form.body)"
+        ></div>
+      </div>
+
+      <label class="flex min-h-11 cursor-pointer items-center gap-3">
+        <input v-model="form.published" type="checkbox" class="checkbox checkbox-primary" />
+        <span>
+          {{ $t('dashboard.posts.publish') }}
+          <span class="block text-xs text-ink-3">{{ $t('dashboard.posts.publishHint') }}</span>
+        </span>
+      </label>
+
+      <p v-if="error" class="text-sm text-error" role="alert">{{ error }}</p>
+
+      <BaseButton
+        type="submit"
+        variant="primary"
+        full-width
+        :loading="saving"
+        :loading-label="$t('snippets.saving')"
+        :disabled="!form.title.trim() || !form.slug || !form.date || !form.body.trim()"
+      >
+        {{ form.published ? $t('dashboard.posts.save') : $t('dashboard.posts.saveDraft') }}
+      </BaseButton>
+    </form>
+  </BaseModal>
+</template>
+
+<script setup lang="ts">
+import { reactive, ref, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
+import { isAxiosError } from 'axios'
+import BaseModal from '@/components/ui/BaseModal.vue'
+import BaseButton from '@/components/ui/BaseButton.vue'
+import TagInput from '@/components/ui/TagInput.vue'
+import { useToast } from '@/composables/useToast'
+import { createPost, updatePost } from '@/services/post'
+import { localDay } from '@/lib/formatDate'
+import { renderMarkdown } from '@/lib/markdown'
+import { slugifyHeading } from '@/lib/toc'
+import type { Post, PostInput } from '@/types/post'
+
+const props = defineProps<{ show: boolean; post: Post | null }>()
+const emit = defineEmits<{ close: []; saved: [] }>()
+
+const { t } = useI18n()
+const toast = useToast()
+
+const form = reactive<PostInput>(stored())
+const previewing = ref(false)
+const saving = ref(false)
+const error = ref('')
+/** The form shows text that was typed earlier and never saved. */
+const restored = ref(false)
+
+/** The post as the service has it, or an empty one. */
+function stored(): PostInput {
+  const { slug = '', title = '', excerpt = '', body = '', tags = [], published = false } =
+    props.post ?? {}
+  return { slug, title, excerpt, body, tags, date: props.post?.date ?? localDay(), published }
+}
+
+// An article takes long to write, and closing the dialog or losing the
+// connection must not lose it: unsaved text stays in this browser.
+const backupKey = () => `post-draft:${props.post?.id ?? 'new'}`
+
+function readBackup(): PostInput | null {
+  try {
+    return JSON.parse(localStorage.getItem(backupKey()) ?? 'null')
+  } catch {
+    return null
+  }
+}
+
+function writeBackup() {
+  try {
+    if (JSON.stringify(form) === JSON.stringify(stored())) localStorage.removeItem(backupKey())
+    else localStorage.setItem(backupKey(), JSON.stringify(form))
+  } catch {
+    // Storage can be blocked or full; saving still works.
+  }
+}
+
+function discard() {
+  Object.assign(form, stored())
+  restored.value = false
+}
+
+watch(
+  () => props.show,
+  (isOpen) => {
+    if (!isOpen) return
+    const backup = readBackup()
+    Object.assign(form, stored(), backup)
+    restored.value = !!backup
+    previewing.value = false
+    error.value = ''
+  },
+)
+
+watch(form, () => {
+  if (props.show) writeBackup()
+})
+
+/** The address follows the title until it is edited or the post exists. */
+let suggested = ''
+function suggestSlug() {
+  if (props.post || (form.slug && form.slug !== suggested)) return
+  form.slug = suggested = slugifyHeading(form.title)
+}
+
+async function handleSubmit() {
+  saving.value = true
+  error.value = ''
+  const key = backupKey()
+  try {
+    if (props.post) await updatePost(props.post.id, form)
+    else await createPost(form)
+    localStorage.removeItem(key)
+    toast.success(form.published ? t('dashboard.posts.publishedToast') : t('dashboard.posts.draftToast'))
+    emit('saved')
+    emit('close')
+  } catch (e: unknown) {
+    const response = isAxiosError(e) ? e.response : undefined
+    error.value =
+      response?.status === 409
+        ? t('dashboard.posts.slugTaken')
+        : response?.data?.message || t('dashboard.posts.saveFailed')
+  } finally {
+    saving.value = false
+  }
+}
+</script>

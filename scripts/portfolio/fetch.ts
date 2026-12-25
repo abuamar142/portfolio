@@ -5,6 +5,7 @@
  */
 import { parseAchievements, parseProfile } from '../../src/lib/portfolioPayload'
 import type { Portfolio } from '../../src/types/portfolio'
+import type { Post } from '../../src/types/post'
 
 const API_URL = (process.env.VITE_PORTFOLIO_API_URL || 'https://portfolio.abuamar.online').replace(
   /\/$/,
@@ -16,6 +17,12 @@ async function get(path: string): Promise<unknown> {
   const res = await fetch(url, { headers: { Accept: 'application/json' } })
   if (!res.ok) throw new Error(`Portfolio data: HTTP ${res.status} from ${url}`)
   return res.json()
+}
+
+export async function fetchPosts(): Promise<Post[]> {
+  const payload = (await get('posts')) as { data?: Post[] }
+  if (!Array.isArray(payload.data)) throw new Error('Portfolio data: posts is not a list')
+  return payload.data
 }
 
 export async function fetchPortfolio(): Promise<Portfolio> {

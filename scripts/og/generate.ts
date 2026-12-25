@@ -3,12 +3,13 @@
  * Images that chat apps and social networks show with a shared link:
  * public/og-default.png for the site and public/og/<slug>.png for each post.
  *
- * Usage: `bun scripts/og/generate.ts` (also part of `bun run build`).
+ * Usage: `bun scripts/og/generate.ts` (also part of `bun run build`), after
+ * scripts/portfolio/snapshot.ts, which saves the posts.
  */
-import { mkdir, readFile } from 'node:fs/promises'
+import { mkdir, readFile, rm } from 'node:fs/promises'
 import { fileURLToPath } from 'node:url'
 import puppeteer from 'puppeteer'
-import { readPosts } from '../blog/files'
+import type { Post } from '../../src/types/post'
 
 const NAME = 'M. Abu Amar Al Badawi'
 const SITE = 'abuamar.online'
@@ -21,9 +22,13 @@ interface Card {
   footer: string
 }
 
+const posts: Post[] = JSON.parse(
+  await readFile(new URL('../../src/generated/posts.json', import.meta.url), 'utf8'),
+)
+
 const cards: Card[] = [
   { file: 'og-default.png', label: 'Portfolio', title: NAME, footer: 'Software Engineer' },
-  ...readPosts().map((post) => ({
+  ...posts.map((post) => ({
     file: `og/${post.slug}.png`,
     label: 'Tulisan',
     title: post.title,
@@ -56,7 +61,9 @@ const html = `<!doctype html>
 <main><h1 id="title"></h1></main>
 <footer><span id="footer"></span><span>${SITE}</span></footer>`
 
-await mkdir(publicFile('og'), { recursive: true })
+// Emptied first, so a deleted post leaves no image behind.
+await rm(publicFile('og'), { recursive: true, force: true })
+await mkdir(publicFile('og'))
 const browser = await puppeteer.launch({
   args: ['--no-sandbox', '--disable-setuid-sandbox', '--disable-gpu'],
 })

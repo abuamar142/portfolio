@@ -1,14 +1,20 @@
 import { computed, type Ref } from 'vue'
-import { loadPost } from '../../scripts/blog/content'
+import { usePosts } from '@/composables/usePosts'
+import { readingTime, renderMarkdown } from '@/lib/markdown'
 import { addHeadingAnchors } from '@/lib/toc'
 
-/** A blog post from `content/blog/`, bundled, so the first render already has it. */
 export function useBlogPost(slug: Ref<string>) {
-  const post = computed(() => loadPost(slug.value))
-  const anchored = computed(() => addHeadingAnchors(post.value?.contentHtml ?? ''))
+  const { posts, status, refresh } = usePosts()
+  const post = computed(() => posts.value?.find((p) => p.slug === slug.value) ?? null)
+  // A string of its own: a refresh that brings the same text renders nothing again.
+  const body = computed(() => post.value?.body ?? '')
+  const anchored = computed(() => addHeadingAnchors(renderMarkdown(body.value)))
 
   return {
     post,
+    status,
+    refresh,
+    minutes: computed(() => readingTime(body.value)),
     contentHtml: computed(() => anchored.value.html),
     toc: computed(() => anchored.value.toc),
   }
