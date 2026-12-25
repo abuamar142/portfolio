@@ -16,12 +16,12 @@ A prerendered, bilingual portfolio (Indonesian default, English fallback) that p
 ## Tech stack
 
 - **Framework:** Vue 3 + TypeScript + Composition API, vue-router
-- **Styling:** Tailwind CSS v4 + daisyUI v5 with two custom themes (`portfolio` light, `portfolio-dark`) and a light / dark / system toggle resolved before first paint. Type: Newsreader display, Source Serif 4 body, IBM Plex Sans chrome, IBM Plex Mono data.
+- **Styling:** Tailwind CSS v4 + daisyUI v5 with two custom themes (`portfolio` light, `portfolio-dark`) and a light / dark / system toggle resolved before first paint. Type: Newsreader display, Source Serif 4 body, IBM Plex Sans chrome, IBM Plex Mono data, all served from `src/assets/fonts/`.
 - **Internationalization:** vue-i18n - Indonesian default locale, English fallback
 - **Build:** Vite + vite-ssg - seven prerendered pages plus sitemap; every build first refreshes the CV in both languages (`scripts/cv/`) and the portfolio data the pages are prerendered with (`scripts/portfolio/`), and fails if portfolio-service is unreachable
 - **Icons:** lucide-vue-next
 - **Content:** profile data (identity, experience, projects, skills, education, achievements) from portfolio-service on PostgreSQL, prerendered at build time and refreshed in the browser; blog posts are Markdown files in `content/blog/`, read at build time
-- **CI/CD:** GitHub Actions over SSH to the VPS - `main` deploys production, `development` deploys dev.abuamar.online
+- **Deploy:** a timer on the VPS pulls `main` every 5 minutes (see [Deployment](#deployment))
 
 ## Quick start
 
@@ -30,7 +30,6 @@ git clone https://github.com/abuamar142/portfolio.git
 cd portfolio
 bun install
 cp .env.example .env.local
-# set VITE_BACKEND_URL in .env.local
 bun run dev
 ```
 
@@ -43,6 +42,7 @@ bun run dev
 | `bun run preview` | Preview the `dist` build |
 | `bun run lint` | ESLint with autofix |
 | `bun run type-check` | `vue-tsc` project check |
+| `bun run test` | Vitest |
 | `bun run format` | Prettier over `src/` |
 | `bun run generate-cv` | Rebuild `public/cv.pdf` (English) and `public/cv-id.pdf` (Indonesian) from portfolio data; wording lives in `scripts/cv/copy.ts` |
 
@@ -83,25 +83,27 @@ VITE_AUTH_URL=https://auth.abuamar.online
 
 ```
 src/
-├── assets/          # main.css: tokens, components layer, dark theme block
-├── components/
-│   ├── layout/      # AppHeader, MobileMenu, AppFooter
-│   ├── sections/    # Hero, About, Experience, Projects, Skills, Contact
-│   └── ui/          # SectionHeader, BaseButton, SearchInput, cards, states
-├── composables/     # useAuth, usePortfolio, usePosts, useTheme, useToast, ...
-├── components/      # AuthControls, AuthModal, modals, cards, layout, sections, ui
-├── locales/         # en.ts, id.ts (243 keys each, parity-checked)
-├── pages/           # HomePage, BlogsList, BlogDetail, ExplorePage, QuotesPage,
-│                    # LinksPage, QrMakerPage, RemoveBgPage, QuoteDetailPage, NotFound
-├── router/          # routes + SSG registration
-├── services/        # client.ts (shared axios), portfolio.ts, quote.ts, link.ts
+├── assets/          # main.css: tokens, components layer, dark theme block; fonts, screenshots
+├── components/      # dialogs and shared widgets
+│   ├── layout/      # header, mobile menu, footer, page frame
+│   ├── sections/    # landing page sections
+│   ├── focus/       # timer page
+│   ├── game/        # word game page
+│   └── ui/          # buttons, modals, cards, states
+├── composables/     # shared state and page logic
+├── lib/             # plain functions behind the tools, tested
+├── locales/         # en.ts, id.ts
+├── motion/          # GSAP, Lenis and Motion for Vue setup
+├── pages/           # one file per route
+├── router/          # routes
+├── services/        # API clients
 └── types/           # shared TypeScript contracts
 scripts/cv/          # CV generator (PDF)
 scripts/portfolio/   # Portfolio data snapshot for prerendering
 scripts/blog/        # Markdown loader: frontmatter + marked → HTML (build time)
 content/blog/        # blog posts as Markdown, one file per post
 public/              # cv.pdf, cv-id.pdf, og image, robots.txt
-.github/workflows/   # deploy.yml - VPS deployment
+.github/workflows/   # deploy.yml, manual only
 ```
 
 ## Documentation
@@ -111,23 +113,8 @@ public/              # cv.pdf, cv-id.pdf, og image, robots.txt
 | `PRODUCT.md` | Product definition and audience |
 | `DESIGN.md` | Design system: color, typography, rules |
 
-## About
-
-**Software Engineer** | **Mobile Developer** | **Full-Stack Enthusiast**
-
-- Informatika student at Universitas Jenderal Achmad Yani Yogyakarta
-- Full-Stack Software Engineer Intern at Refactory
-- Bangkit Academy 2024 Graduate (Mobile Development)
-
-### Core skills
-
-- **Mobile:** Flutter, Dart, Kotlin, Android
-- **Web:** React, Vue.js, TypeScript, JavaScript
-- **Backend:** Supabase, REST APIs
-- **Tools:** Git, GitHub Actions, Linux
-
 ## Connect
 
 - **Email:** [abuamar.albadawi@gmail.com](mailto:abuamar.albadawi@gmail.com)
 - **GitHub:** [@abuamar142](https://github.com/abuamar142)
-- **Location:** Bantul, Indonesia
+- **Location:** Nganjuk, Indonesia
