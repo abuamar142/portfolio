@@ -167,21 +167,28 @@ const currentPage = useQueryNumberRef('page', 1)
 const POSTS_PER_PAGE = 6
 const { posts, status, refresh } = usePosts()
 
+const MAX_CATEGORIES = 8
+
 function inCategory(post: Post, category: string): boolean {
-  const needle = category.toLowerCase()
-  return [post.title, ...post.tags].some((text) => text.toLowerCase().includes(needle))
+  return !category || post.tags.some((tag) => tag.toLowerCase() === category.toLowerCase())
 }
 
-/** Only categories that have a post: the others would lead to an empty list. */
-const categories = computed(() =>
-  ['Mobile', 'Web', 'Backend', 'DevOps', 'Tools'].filter((category) =>
-    posts.value?.some((post) => inCategory(post, category)),
-  ),
-)
+/** The most used tags. One with a single post is not worth a filter. */
+const categories = computed(() => {
+  const counts = new Map<string, number>()
+  for (const tag of posts.value?.flatMap((post) => post.tags) ?? []) {
+    counts.set(tag, (counts.get(tag) ?? 0) + 1)
+  }
+  return [...counts]
+    .filter(([, count]) => count > 1)
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, MAX_CATEGORIES)
+    .map(([tag]) => tag)
+})
 
 const matches = computed(() => {
   const query = searchQuery.value.trim().toLowerCase()
-  // An empty category or query is part of every title, so it matches all posts.
+  // An empty query is part of every text, so it matches all posts.
   return (posts.value ?? []).filter(
     (post) =>
       inCategory(post, selectedCategory.value) &&
