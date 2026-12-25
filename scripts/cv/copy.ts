@@ -45,7 +45,6 @@ export const JOBS: Record<string, JobCopy | undefined> = {
         id: 'Menyiapkan build otomatis ke Firebase App Distribution dan Play Console, serta menulis ulang landing page dengan React.',
       },
     ],
-    technologies: ['Flutter', 'Dart', 'BLoC', 'Firebase', 'React'],
   },
   'Berijalan | Fullstack Javascript Developer (Freelance)': {
     position: {

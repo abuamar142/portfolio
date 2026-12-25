@@ -46,12 +46,6 @@ function startOf(duration: string): number {
   return Number(year) * 100 + Number(month)
 }
 
-/** Two rows for the same study (an open and a closed period) print once. */
-function uniqueEducation(education: Education[]): Education[] {
-  const key = (e: Education) => [e.institution, e.degree, e.field].join('|')
-  return education.filter((e, i) => education.findIndex((other) => key(other) === key(e)) === i)
-}
-
 const section = (title: string, body: string) => (body ? `<h2>${esc(title)}</h2>${body}` : '')
 
 const row = (left: string, right: string) =>
@@ -164,7 +158,7 @@ export function renderCvHtml(data: Portfolio, lang: Lang, scale: number): string
       skillRow('backend', 'Backend') +
       skillRow('tools', 'Tools'),
   )}
-  ${section(label('education'), uniqueEducation(data.education).map(study).join(''))}
+  ${section(label('education'), data.education.map(study).join(''))}
   ${section(
     label('certificates'),
     `<ul>${certificates.join('')}</ul>
