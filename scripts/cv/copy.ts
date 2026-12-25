@@ -16,11 +16,17 @@ export const LABELS = {
   skills: { en: 'Skills', id: 'Keahlian' },
   gpa: { en: 'GPA', id: 'IPK' },
   allCertificates: { en: 'All certificates', id: 'Semua sertifikat' },
+  story: { en: 'Project story', id: 'Cerita proyek' },
 } satisfies Record<string, Text>
+
+/** `project` is a title in the profile data; its story, once published, is linked. */
+interface ProjectRef {
+  project?: string
+}
 
 export interface JobCopy {
   position: Text
-  points: Text[]
+  points: (Text & ProjectRef)[]
   /** Replaces the technologies in the data. */
   technologies?: string[]
 }
@@ -33,6 +39,7 @@ export const JOBS: Record<string, JobCopy | undefined> = {
       {
         en: 'Main contributor to WACCA and WACCA Mitra, two Flutter apps for pickup-and-delivery laundry, both live on Google Play.',
         id: 'Kontributor utama WACCA dan WACCA Mitra, dua aplikasi Flutter untuk laundry antar-jemput yang sudah rilis di Google Play.',
+        project: 'WACCA - Laundry Antar-Jemput',
       },
       {
         en: 'Built ordering, payment, chat, walk-in cashier, finance and notification features with BLoC and clean architecture.',
@@ -110,7 +117,7 @@ export const JOBS: Record<string, JobCopy | undefined> = {
   },
 }
 
-export interface Entry {
+export interface Entry extends ProjectRef {
   name: Text
   text: Text
   url: string
@@ -127,6 +134,7 @@ export const PROJECTS: Entry[] = [
       id: 'Situs madrasah, absensi RFID yang tetap mencatat saat internet putus, dan satu akun untuk portal, absensi, LMS, dan rapor.',
     },
     url: 'https://mtsn14jombang.sch.id',
+    project: 'MTsN 14 Jombang - Absensi RFID dan SSO',
     technologies: ['Laravel', 'Filament', 'React', 'TypeScript', 'Hono'],
   },
   {
@@ -154,6 +162,7 @@ export const PROJECTS: Entry[] = [
       id: 'Situs dua bahasa dengan katalog kain, blog, dan panel admin untuk rumah tenun di Kediri.',
     },
     url: 'https://www.tenun-medalimas.store',
+    project: 'Tenun Ikat Medali Mas - Katalog Kain',
     technologies: ['Next.js', 'TypeScript', 'Prisma', 'PostgreSQL'],
   },
   {
@@ -163,6 +172,7 @@ export const PROJECTS: Entry[] = [
       id: 'Mod status bar Herdr yang menampilkan pemakaian plan, pace, dan waktu reset untuk tool coding AI.',
     },
     url: 'https://github.com/abuamar142/herdr-runway',
+    project: 'Runway',
     technologies: ['JavaScript', 'Python'],
   },
 ]

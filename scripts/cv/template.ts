@@ -2,15 +2,8 @@ import { formatDuration } from '../../src/lib/duration'
 import { dateLocaleFor } from '../../src/lib/formatDate'
 import { localize } from '../../src/lib/localize'
 import type { Education, Experience, Portfolio, Skill } from '../../src/types/portfolio'
-import {
-  CERTIFICATES,
-  JOBS,
-  LABELS,
-  OPEN_SOURCE,
-  PROJECTS,
-  type Entry,
-  type Lang,
-} from './copy'
+import type { Post } from '../../src/types/post'
+import { CERTIFICATES, JOBS, LABELS, OPEN_SOURCE, PROJECTS, type Entry, type Lang } from './copy'
 
 function esc(value: string): string {
   return value
@@ -34,7 +27,7 @@ const row = (left: string, right: string) =>
  * headings (no letter spacing, which they read as separate letters), no
  * external assets. `scale` shrinks the type when the content grows.
  */
-export function renderCvHtml(data: Portfolio, lang: Lang, scale: number): string {
+export function renderCvHtml(data: Portfolio, posts: Post[], lang: Lang, scale: number): string {
   const pi = localize(data.personalInfo, lang)
   const label = (key: keyof typeof LABELS) => LABELS[key][lang]
 
@@ -43,22 +36,34 @@ export function renderCvHtml(data: Portfolio, lang: Lang, scale: number): string
     [pi.website, pi.github, pi.linkedin].map((url) => (url ? link(url) : '')),
   ].map((line) => line.filter(Boolean).join(' · '))
 
+  const story = (title?: string) => {
+    if (!title) return ''
+    const project = data.projects.find((p) => p.title === title)
+    if (!project) console.warn(`CV: no project "${title}" in the data, its story is not linked`)
+    const post = posts.find(({ slug }) => slug === project?.storySlug)
+    if (!post || (lang === 'en' && !post.en?.title)) return ''
+    const path = `${lang === 'en' ? '/en' : ''}/blogs/${post.slug}`
+    return ` <span class="story">${link(`https://abuamar.online${path}`, label('story'))}</span>`
+  }
+
   const job = (e: Experience) => {
     const copy = JOBS[`${e.company} | ${e.position}`]
     if (!copy) console.warn(`CV: no copy for "${e.company} | ${e.position}", printing the data`)
     const position = copy?.position[lang] ?? localize(e, lang).position
-    const points = copy?.points.map((p) => p[lang]) ?? localize(e, lang).description.slice(0, 3)
+    const points =
+      copy?.points.map((p) => esc(p[lang]) + story(p.project)) ??
+      localize(e, lang).description.slice(0, 3).map(esc)
     const technologies = copy?.technologies ?? e.technologies ?? []
     return `<section>
       ${row(`<strong>${esc(position)}</strong>, ${esc(e.company)}`, esc(formatDuration(e.duration, lang)))}
-      <ul>${points.map((point) => `<li>${esc(point)}</li>`).join('')}</ul>
+      <ul>${points.map((point) => `<li>${point}</li>`).join('')}</ul>
       ${technologies.length ? `<p class="tech">${esc(technologies.join(', '))}</p>` : ''}
     </section>`
   }
 
   const entry = (e: Entry) => `<section>
       ${row(`<strong>${esc(e.name[lang])}</strong>`, e.url ? link(e.url) : '')}
-      <p>${esc(e.text[lang])}</p>
+      <p>${esc(e.text[lang])}${story(e.project)}</p>
       ${e.technologies ? `<p class="tech">${esc(e.technologies.join(', '))}</p>` : ''}
     </section>`
 
@@ -67,7 +72,9 @@ export function renderCvHtml(data: Portfolio, lang: Lang, scale: number): string
 
   const study = (e: Education) => {
     // The field also carries notes such as "Lulus 2 tahun"; only a number is a GPA.
-    const gpa = Number(e.gpa || NaN).toLocaleString(dateLocaleFor(lang), { minimumFractionDigits: 2 })
+    const gpa = Number(e.gpa || NaN).toLocaleString(dateLocaleFor(lang), {
+      minimumFractionDigits: 2,
+    })
     const grade = /^\d/.test(e.gpa ?? '') ? `${label('gpa')} ${gpa}` : e.gpa
     const details = [e.degree, e.field, grade].filter(Boolean).join(', ')
     return `<section>
@@ -109,6 +116,7 @@ export function renderCvHtml(data: Portfolio, lang: Lang, scale: number): string
   ul { margin: 0.2em 0 0 1.2em; }
   li { margin-bottom: 0.15em; }
   .tech { color: #4e5a56; font-size: 0.92em; }
+  .story { color: #b8442a; text-decoration: underline; white-space: nowrap; }
   .more { margin-top: 0.3em; color: #4e5a56; }
 </style>
 </head>
@@ -119,10 +127,7 @@ export function renderCvHtml(data: Portfolio, lang: Lang, scale: number): string
     <p class="contacts">${contacts.join('<br />')}</p>
   </header>
   ${section(label('summary'), `<p>${esc((lang === 'en' ? pi.bio_en : pi.bio_id) ?? '')}</p>`)}
-  ${section(
-    label('experience'),
-    data.experiences.map(job).join(''),
-  )}
+  ${section(label('experience'), data.experiences.map(job).join(''))}
   ${section(label('projects'), PROJECTS.map(entry).join(''))}
   ${section(label('openSource'), `<ul>${OPEN_SOURCE.map(contribution).join('')}</ul>`)}
   ${section(

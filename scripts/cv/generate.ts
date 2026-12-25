@@ -10,7 +10,8 @@
 import { writeFile } from 'node:fs/promises'
 import puppeteer, { type Page } from 'puppeteer'
 import type { Portfolio } from '../../src/types/portfolio'
-import { fetchPortfolio } from '../portfolio/fetch'
+import type { Post } from '../../src/types/post'
+import { fetchPortfolio, fetchPosts } from '../portfolio/fetch'
 import type { Lang } from './copy'
 import { renderCvHtml } from './template'
 
@@ -23,11 +24,13 @@ const MAX_PAGES = 2
 const SCALES = [1, 0.96, 0.92, 0.88]
 
 const pageCount = (pdf: Uint8Array) =>
-  Buffer.from(pdf).toString('latin1').match(/\/Type\s*\/Page\b/g)?.length ?? 0
+  Buffer.from(pdf)
+    .toString('latin1')
+    .match(/\/Type\s*\/Page\b/g)?.length ?? 0
 
-async function print(page: Page, data: Portfolio, lang: Lang): Promise<Uint8Array> {
+async function print(page: Page, data: Portfolio, posts: Post[], lang: Lang): Promise<Uint8Array> {
   for (const scale of SCALES) {
-    await page.setContent(renderCvHtml(data, lang, scale), { waitUntil: 'domcontentloaded' })
+    await page.setContent(renderCvHtml(data, posts, lang, scale), { waitUntil: 'domcontentloaded' })
     const pdf = await page.pdf({ format: 'A4', preferCSSPageSize: true, printBackground: true })
     const pages = pageCount(pdf)
     if (pages > 0 && pages <= MAX_PAGES) {
@@ -38,14 +41,14 @@ async function print(page: Page, data: Portfolio, lang: Lang): Promise<Uint8Arra
   throw new Error(`CV ${lang} does not fit on ${MAX_PAGES} pages: shorten scripts/cv/copy.ts`)
 }
 
-const data = await fetchPortfolio()
+const [data, posts] = await Promise.all([fetchPortfolio(), fetchPosts('posts')])
 const browser = await puppeteer.launch({
   args: ['--no-sandbox', '--disable-setuid-sandbox', '--disable-gpu'],
 })
 try {
   const page = await browser.newPage()
-  await writeFile(FILES.en, await print(page, data, 'en'))
-  await writeFile(FILES.id, await print(page, data, 'id'))
+  await writeFile(FILES.en, await print(page, data, posts, 'en'))
+  await writeFile(FILES.id, await print(page, data, posts, 'id'))
 } finally {
   await browser.close()
 }
