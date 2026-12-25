@@ -82,7 +82,7 @@ export default {
     technologies: 'technologies',
   },
   hero: {
-    badge: 'Open for collaboration',
+    badge: 'Open to opportunities',
     greeting: "Hi, I'm",
     cta: {
       projects: 'View projects',

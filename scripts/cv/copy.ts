@@ -33,8 +33,8 @@ export interface JobCopy {
 
 /** By `company | position` as stored in the profile data. */
 export const JOBS: Record<string, JobCopy | undefined> = {
-  'Experience Hub Indonesia | Chief Operating Officer': {
-    position: { en: 'Chief Operating Officer', id: 'Chief Operating Officer' },
+  'Experience Hub Indonesia | Software Engineer & COO': {
+    position: { en: 'Software Engineer & COO', id: 'Software Engineer & COO' },
     points: [
       {
         en: 'Building a software house with Zaidan Fahmi, serving businesses, schools, public agencies and small companies.',
@@ -64,7 +64,7 @@ export const JOBS: Record<string, JobCopy | undefined> = {
       },
     ],
   },
-  'Berijalan | Fullstack JavaScript Developer (Freelance)': {
+  'Berijalan Technocenter | Fullstack JavaScript Developer (Freelance)': {
     position: {
       en: 'Full-Stack JavaScript Developer (Freelance)',
       id: 'Fullstack JavaScript Developer (Freelance)',
@@ -80,7 +80,7 @@ export const JOBS: Record<string, JobCopy | undefined> = {
       },
     ],
   },
-  'Berijalan | Fullstack JavaScript Developer (Magang)': {
+  'Berijalan Technocenter | Fullstack JavaScript Developer (Magang)': {
     position: {
       en: 'Full-Stack JavaScript Developer (Internship)',
       id: 'Fullstack JavaScript Developer (Magang)',
