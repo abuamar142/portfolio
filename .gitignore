@@ -42,7 +42,8 @@ skills-lock.json
 .hermes/
 .opencode-mem/
 
-# Generated at build time from CMS (scripts/cv) — never commit stale copies
+# Generated at build time from portfolio data (scripts/cv) — never commit stale copies
 /public/cv.pdf
+/public/cv-id.pdf
 # Generated at build time from portfolio-service (scripts/portfolio)
 /src/generated/

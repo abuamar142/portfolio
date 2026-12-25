@@ -18,7 +18,7 @@ A prerendered, bilingual portfolio (Indonesian default, English fallback) that p
 - **Framework:** Vue 3 + TypeScript + Composition API, vue-router
 - **Styling:** Tailwind CSS v4 + daisyUI v5 with two custom themes (`portfolio` light, `portfolio-dark`) and a light / dark / system toggle resolved before first paint. Type: Newsreader display, Source Serif 4 body, IBM Plex Sans chrome, IBM Plex Mono data.
 - **Internationalization:** vue-i18n - Indonesian default locale, English fallback
-- **Build:** Vite + vite-ssg - seven prerendered pages plus sitemap; every build first refreshes `public/cv.pdf` (`scripts/cv/`) and the portfolio data the pages are prerendered with (`scripts/portfolio/`), and fails if portfolio-service is unreachable
+- **Build:** Vite + vite-ssg - seven prerendered pages plus sitemap; every build first refreshes the CV in both languages (`scripts/cv/`) and the portfolio data the pages are prerendered with (`scripts/portfolio/`), and fails if portfolio-service is unreachable
 - **Icons:** lucide-vue-next
 - **Content:** profile data (identity, experience, projects, skills, education, achievements) from portfolio-service on PostgreSQL, prerendered at build time and refreshed in the browser; blog posts are Markdown files in `content/blog/`, read at build time
 - **CI/CD:** GitHub Actions over SSH to the VPS - `main` deploys production, `development` deploys dev.abuamar.online
@@ -44,7 +44,7 @@ bun run dev
 | `bun run lint` | ESLint with autofix |
 | `bun run type-check` | `vue-tsc` project check |
 | `bun run format` | Prettier over `src/` |
-| `bun run generate-cv` | Rebuild `public/cv.pdf` from portfolio data |
+| `bun run generate-cv` | Rebuild `public/cv.pdf` (English) and `public/cv-id.pdf` (Indonesian) from portfolio data; wording lives in `scripts/cv/copy.ts` |
 
 ## Deployment
 
@@ -100,7 +100,7 @@ scripts/cv/          # CV generator (PDF)
 scripts/portfolio/   # Portfolio data snapshot for prerendering
 scripts/blog/        # Markdown loader: frontmatter + marked → HTML (build time)
 content/blog/        # blog posts as Markdown, one file per post
-public/              # cv.pdf, og image, robots.txt
+public/              # cv.pdf, cv-id.pdf, og image, robots.txt
 .github/workflows/   # deploy.yml - VPS deployment
 ```
 

@@ -1,38 +1,51 @@
 /**
- * Generate public/cv.pdf from live portfolio-service data.
+ * Generate the CV in both languages from live portfolio-service data:
+ * public/cv.pdf (English) and public/cv-id.pdf (Indonesian).
  *
  * Usage: `bun scripts/cv/generate.ts` (also part of `bun run build`).
- * - Fetches `/api/v1/profile` + `/api/v1/achievements`, renders an ATS-friendly
- *   EN layout. (Was the CMS until 2026-09-29; the profile moved to
- *   portfolio-service and the CV followed.)
  * - Prints via puppeteer-bundled Chromium (dev dependency, cached in
  *   ~/.cache/puppeteer; no apt browser, no snap, no service).
- * - Backend unreachable or invalid shape = hard fail (no stale PDF).
+ * - Backend unreachable, invalid shape or more than two pages = hard fail.
  */
 import { writeFile } from 'node:fs/promises'
 import puppeteer, { type Page } from 'puppeteer'
-import { fetchCvData } from './fetch-data'
+import type { Portfolio } from '../../src/types/portfolio'
+import { fetchPortfolio } from '../portfolio/fetch'
+import type { Lang } from './copy'
 import { renderCvHtml } from './template'
 
-const OUT = new URL('../../public/cv.pdf', import.meta.url).pathname
+const FILES: Record<Lang, URL> = {
+  en: new URL('../../public/cv.pdf', import.meta.url),
+  id: new URL('../../public/cv-id.pdf', import.meta.url),
+}
+const MAX_PAGES = 2
+/** Type sizes to try: a new job or skill may cost a little size, not a page. */
+const SCALES = [1, 0.96, 0.92, 0.88]
 
-const data = await fetchCvData()
-console.log(
-  `CV source: ${data.personalInfo.fullname} | ${data.experiences.length} exp | ` +
-    `${data.education.length} edu | ${data.achievements.length} ach | ${data.skills.length} skills`,
-)
+const pageCount = (pdf: Uint8Array) =>
+  Buffer.from(pdf).toString('latin1').match(/\/Type\s*\/Page\b/g)?.length ?? 0
 
-const html = renderCvHtml(data)
+async function print(page: Page, data: Portfolio, lang: Lang): Promise<Uint8Array> {
+  for (const scale of SCALES) {
+    await page.setContent(renderCvHtml(data, lang, scale), { waitUntil: 'domcontentloaded' })
+    const pdf = await page.pdf({ format: 'A4', preferCSSPageSize: true, printBackground: true })
+    const pages = pageCount(pdf)
+    if (pages > 0 && pages <= MAX_PAGES) {
+      console.log(`CV ${lang}: ${pages} pages at scale ${scale}, ${pdf.length} bytes`)
+      return pdf
+    }
+  }
+  throw new Error(`CV ${lang} does not fit on ${MAX_PAGES} pages: shorten scripts/cv/copy.ts`)
+}
+
+const data = await fetchPortfolio()
 const browser = await puppeteer.launch({
   args: ['--no-sandbox', '--disable-setuid-sandbox', '--disable-gpu'],
 })
 try {
-  const page: Page = await browser.newPage()
-  await page.setContent(html, { waitUntil: 'domcontentloaded' })
-  await page.evaluateHandle('document.fonts.ready')
-  const pdf = await page.pdf({ format: 'A4', printBackground: true })
-  await writeFile(OUT, pdf)
-  console.log(`CV written: ${OUT} (${pdf.length} bytes)`)
+  const page = await browser.newPage()
+  await writeFile(FILES.en, await print(page, data, 'en'))
+  await writeFile(FILES.id, await print(page, data, 'id'))
 } finally {
   await browser.close()
 }

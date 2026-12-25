@@ -27,7 +27,7 @@ Full Stack + Mobile Expertise — one person who can handle the entire stack fro
 - Quick scan: 5-10 seconds to form first impression
 - Deep dive: read project case studies, check tech stack, view live demos
 - Contact: email, LinkedIn, GitHub links, WhatsApp (wa.me link from CMS identity)
-- Resume/CV PDF regenerated from portfolio data before every build (`public/cv.pdf`)
+- Two-page CV in English and Indonesian, regenerated from portfolio data before every build (`public/cv.pdf`, `public/cv-id.pdf`)
 - Environments: `main` branch deploys production (abuamar.online); `development` branch deploys dev.abuamar.online
 
 ## Capabilities and Constraints
@@ -58,7 +58,7 @@ Full Stack + Mobile Expertise — one person who can handle the entire stack fro
 - Work experience entries from MongoDB
 - GitHub repos with commit history
 - Community quotes with real content in PostgreSQL; `/quotes/:id` share links with crawler-routed OG previews live
-- Generated CV PDF at `public/cv.pdf`, rebuilt from portfolio data each build
+- Generated CV PDFs at `public/cv.pdf` (English) and `public/cv-id.pdf` (Indonesian), rebuilt from portfolio data each build
 
 ## Product Principles
 

@@ -79,7 +79,7 @@
     <MobileMenu
       :open="isMenuOpen"
       :full-nav="fullNav"
-      :resume-href="SITE_RESUME_PATH"
+      :resume-href="resumeHref"
       @close="isMenuOpen = false"
     />
   </header>
@@ -112,10 +112,11 @@ defineEmits<{ search: [] }>()
 import LanguageDropdown from '@/components/LanguageDropdown.vue'
 import MobileMenu from '@/components/layout/MobileMenu.vue'
 import ThemeToggle from '@/components/ThemeToggle.vue'
-import { SITE_RESUME_PATH, useIdentity } from '@/composables/useIdentity'
+import { useIdentity, useResumeHref } from '@/composables/useIdentity'
 import { usePortfolio } from '@/composables/usePortfolio'
 
 const { identity } = useIdentity()
+const resumeHref = useResumeHref()
 const { loading } = usePortfolio()
 const route = useRoute()
 const isMenuOpen = ref(false)

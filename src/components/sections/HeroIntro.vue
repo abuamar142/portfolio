@@ -32,7 +32,7 @@
         <ArrowRight class="size-4" aria-hidden="true" />
       </router-link>
       <a
-        :href="SITE_RESUME_PATH"
+        :href="resumeHref"
         target="_blank"
         rel="noopener"
         class="btn btn-outline min-h-11 gap-2"
@@ -66,10 +66,11 @@ import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { ArrowRight, Download } from 'lucide-vue-next'
 import SocialLink from '@/components/ui/SocialLink.vue'
-import { SITE_RESUME_PATH, SITE_TIME_ZONE_LABEL, useIdentity } from '@/composables/useIdentity'
+import { SITE_TIME_ZONE_LABEL, useIdentity, useResumeHref } from '@/composables/useIdentity'
 
 const { t, locale } = useI18n()
 const { identity } = useIdentity()
+const resumeHref = useResumeHref()
 
 const greeting = computed(() => t('hero.greeting'))
 
