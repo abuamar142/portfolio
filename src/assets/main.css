@@ -987,7 +987,7 @@ header.sticky { view-transition-name: masthead; }
   content-visibility: auto;
   contain-intrinsic-size: auto 900px;
 }
-/* Set briefly before a jump to a section (measureSections in main.ts), and for
+/* Set briefly before a jump to a section (motion/sectionHeights.ts), and for
    as long as GSAP tracks scroll offsets on desktop (motion/landing.ts). */
 :is(.measure-sections, .full-layout) .section { content-visibility: visible !important; }
 

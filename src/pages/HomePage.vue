@@ -21,6 +21,7 @@ import { useTemplateRef, watch } from 'vue'
 import { useHead } from '@unhead/vue'
 import { usePortfolio } from '@/composables/usePortfolio'
 import { whenIdle } from '@/motion/idle'
+import { warmSections } from '@/motion/sectionHeights'
 import { SITE_URL } from '@/site'
 
 import HomePageSkeleton from '@/components/ui/HomePageSkeleton.vue'
@@ -66,14 +67,14 @@ const content = useTemplateRef<HTMLElement>('content')
 watch(content, async (root, _, onCleanup) => {
   if (!root) return
   let left = false
-  let stop: (() => void) | undefined
   onCleanup(() => {
     left = true
-    stop?.()
   })
   await whenIdle()
   // Dynamic on purpose: GSAP must not hold up the content.
   const { startLandingMotion } = await import('@/motion/landing')
-  if (!left) stop = startLandingMotion(root)
+  if (left) return
+  onCleanup(startLandingMotion(root))
+  await warmSections(root)
 })
 </script>

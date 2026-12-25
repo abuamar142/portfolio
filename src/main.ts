@@ -10,25 +10,9 @@ import en from './locales/en'
 import id from './locales/id'
 
 import { vReveal } from './composables/useReveal'
+import { measureSections } from './motion/sectionHeights'
 import { glideTo, jumpTo } from './motion/smoothScroll'
 import { installPageTransitions } from './motion/viewTransition'
-
-/**
- * Off-screen landing sections are laid out with an estimated height
- * (`content-visibility: auto` in main.css), so a scroll target below them is
- * computed too high and the jump stops thousands of pixels short. Render them
- * once, for as long as the browser needs to remember their real heights: one
- * frame to lay out, one for "show more" toggles to appear (ExpandableText
- * measures itself), one to record the result.
- */
-async function measureSections() {
-  const root = document.documentElement
-  root.classList.add('measure-sections')
-  for (let frame = 0; frame < 3; frame++) {
-    await new Promise((resolve) => requestAnimationFrame(resolve))
-  }
-  root.classList.remove('measure-sections')
-}
 
 /**
  * The landing page is prerendered with its content, so take that markup over
