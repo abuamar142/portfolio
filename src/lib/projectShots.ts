@@ -17,6 +17,10 @@ import plasma from '@/assets/projects/plasma-token-usage.webp'
 import plasmaSmall from '@/assets/projects/plasma-token-usage-640.webp'
 import tambangan from '@/assets/projects/tambangan.webp'
 import tambanganSmall from '@/assets/projects/tambangan-640.webp'
+import absensi from '@/assets/projects/absensi-rfid.webp'
+import absensiSmall from '@/assets/projects/absensi-rfid-640.webp'
+import sikat from '@/assets/projects/sikat-asrama.webp'
+import sikatSmall from '@/assets/projects/sikat-asrama-640.webp'
 
 interface ProjectShot {
   src: string
@@ -29,7 +33,10 @@ const shot = (large: string, small: string): ProjectShot => ({
   srcset: `${small} 640w, ${large} 1280w`,
 })
 
-/** Screenshots kept in the repo, by repository or live URL (titles get edited). */
+/**
+ * Screenshots kept in the repo, by repository or live URL (titles get edited),
+ * or by the slug of the story for a project with neither.
+ */
 const SHOTS: Record<string, ProjectShot | undefined> = {
   'https://play.google.com/store/apps/details?id=com.ikavia.wacca': shot(wacca, waccaSmall),
   'https://www.tenun-medalimas.store/': shot(medaliMas, medaliMasSmall),
@@ -40,12 +47,14 @@ const SHOTS: Record<string, ProjectShot | undefined> = {
   'https://asyaikhoni.abuamar.online': shot(asySyaikhoni, asySyaikhoniSmall),
   'https://github.com/abuamar142/plasma-tokenusage': shot(plasma, plasmaSmall),
   'https://github.com/abuamar142/tambangan': shot(tambangan, tambanganSmall),
+  'proyek-absensi-rfid-sso-madrasah': shot(absensi, absensiSmall),
+  'proyek-sikat-asrama': shot(sikat, sikatSmall),
 }
 
 /** An image set in the project data wins over the one in the repo. */
 export function projectShot(project: Project): ProjectShot | undefined {
   if (project.imageUrl) return { src: project.imageUrl }
-  return SHOTS[project.githubUrl || project.liveUrl || '']
+  return SHOTS[project.githubUrl || project.liveUrl || project.storySlug || '']
 }
 
 /** The first `max` projects that have a picture, and everything else. */

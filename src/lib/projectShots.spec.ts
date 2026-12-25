@@ -16,6 +16,15 @@ describe('projectShot', () => {
     expect(projectShot(company)?.src).toContain('experiencehub')
   })
 
+  it('finds a project without any link by its story', () => {
+    const attendance = project('Attendance', {
+      githubUrl: '',
+      liveUrl: '',
+      storySlug: 'proyek-absensi-rfid-sso-madrasah',
+    })
+    expect(projectShot(attendance)?.src).toContain('absensi-rfid')
+  })
+
   it('prefers the image set in the dashboard', () => {
     expect(projectShot({ ...runway, imageUrl: uploaded.imageUrl })).toEqual({
       src: 'https://files.example/shot.png',

@@ -144,6 +144,7 @@ export const PROJECTS: Entry[] = [
       id: 'Situs pondok tahfidz, dengan panel pengurus untuk data santri, setoran hafalan, dan penilaian.',
     },
     url: 'https://pprtq-bagorwetan.experiencehub.id',
+    project: 'PPRTQ Bagorwetan - Pondok Tahfidz',
     technologies: ['Rust', 'Axum', 'React', 'PostgreSQL'],
   },
   {
@@ -153,6 +154,7 @@ export const PROJECTS: Entry[] = [
       id: 'Tata kelola asrama Sekolah Rakyat di Cilacap: absensi scan kartu, izin keluar-pulang, poin pelanggaran, dan laporan siap cetak.',
     },
     url: '',
+    project: 'SIKAT-Asrama - Tata Kelola Asrama',
     technologies: ['Laravel', 'Filament', 'PostgreSQL', 'Docker'],
   },
   {
