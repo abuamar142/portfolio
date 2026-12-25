@@ -49,5 +49,14 @@ export function parseAchievements(body: unknown): Achievement[] {
   if (!Array.isArray(achievements)) {
     throw new Error('Expected { achievements: [...] } in Achievements API response')
   }
-  return achievements as Achievement[]
+  return (achievements as Achievement[]).map((achievement) => ({
+    ...achievement,
+    certificate_number: dropNone(achievement.certificate_number),
+    participant_as: dropNone(achievement.participant_as),
+  }))
+}
+
+/** Imported achievements carry the literal text "None" where a field was empty. */
+function dropNone(text?: string): string | undefined {
+  return text?.toLowerCase() === 'none' ? undefined : text
 }

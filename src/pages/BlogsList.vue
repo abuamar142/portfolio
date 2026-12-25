@@ -6,45 +6,40 @@
       </p>
     </template>
 
-      <!-- Category filter -->
-      <div class="chip-rail flex items-center gap-2 md:flex-wrap">
-        <span class="mr-1 text-sm text-ink-3 max-md:hidden">{{ $t('blog.filters.label') }}</span>
-        <button
-          type="button"
-          class="chip min-h-11 px-4 transition-colors"
-          :class="
-            selectedCategory === ''
-              ? 'chip-accent'
-              : 'hover:border-base-content/25 hover:text-base-content'
-          "
-          :aria-pressed="selectedCategory === ''"
-          @click="selectedCategory = ''"
+      <div class="flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
+        <!-- Category filter -->
+        <div
+          class="chip-rail flex items-center gap-2 md:flex-wrap"
+          role="group"
+          :aria-label="$t('blog.filters.label')"
         >
-          {{ $t('blog.filters.all') }}
-        </button>
-        <button
-          v-for="cat in categories"
-          :key="cat"
-          type="button"
-          class="chip min-h-11 px-4 transition-colors"
-          :class="
-            selectedCategory === cat
-              ? 'chip-accent'
-              : 'hover:border-base-content/25 hover:text-base-content'
-          "
-          :aria-pressed="selectedCategory === cat"
-          @click="selectedCategory = selectedCategory === cat ? '' : cat"
-        >
-          {{ cat }}
-        </button>
-      </div>
+          <FilterChip
+            group="blog-filter"
+            class="px-4"
+            :active="selectedCategory === ''"
+            @click="selectedCategory = ''"
+          >
+            {{ $t('blog.filters.all') }}
+          </FilterChip>
+          <FilterChip
+            v-for="cat in categories"
+            :key="cat"
+            group="blog-filter"
+            class="px-4"
+            :active="selectedCategory === cat"
+            @click="selectedCategory = selectedCategory === cat ? '' : cat"
+          >
+            {{ cat }}
+          </FilterChip>
+        </div>
 
-      <!-- Search -->
-      <div class="mt-6">
-        <SearchInput
-          v-model="searchQuery"
-          :placeholder="$t('blog.searchPlaceholder')"
-        />
+        <!-- Search -->
+        <div class="w-full lg:w-80 lg:shrink-0">
+          <SearchInput
+            v-model="searchQuery"
+            :placeholder="$t('blog.searchPlaceholder')"
+          />
+        </div>
       </div>
 
       <!-- Loading -->
@@ -147,9 +142,11 @@ import { usePosts, type Post } from '@/composables/usePosts'
 import { loadPosts as loadAllPosts } from '../../scripts/blog/content'
 import { useQueryStringRef, useQueryNumberRef } from '@/composables/useQueryRef'
 import { formatDateShort } from '@/lib/formatDate'
+import { glideTo } from '@/motion/smoothScroll'
 import PageShell from '@/components/layout/PageShell.vue'
 import BaseButton from '@/components/ui/BaseButton.vue'
 import ErrorState from '@/components/ui/ErrorState.vue'
+import FilterChip from '@/components/ui/FilterChip.vue'
 import SearchInput from '@/components/ui/SearchInput.vue'
 
 // — Per-page SEO head (baked into the prerendered HTML + SPA client) —
@@ -258,7 +255,7 @@ function goToPage(p: number) {
   if (p < 1 || p > totalPages.value) return
   currentPage.value = p
   loadPosts()
-  window.scrollTo({ top: 0, behavior: 'smooth' })
+  glideTo(0)
 }
 function formatDate(iso?: string | null) {
   return formatDateShort(iso, locale.value)

@@ -100,13 +100,6 @@ export default {
       technologies: 'Technologies',
     },
   },
-  about: {
-    stats: {
-      years: 'Years building',
-      projects: 'Projects shipped',
-      technologies: 'Technologies',
-    },
-  },
   experience: {
     subtitle: 'Production roles and what each one shipped',
   },
@@ -129,6 +122,7 @@ export default {
   },
   projects: {
     subtitle: 'Live products, not mockups. Open the demo or read the code.',
+    shotAlt: 'Screenshot of {title}',
     buttons: {
       github: 'GitHub',
       demo: 'Live Demo',
@@ -165,6 +159,7 @@ export default {
       code: 'View code',
       other: 'Open link',
     },
+    validUntil: 'Valid until {date}',
     empty: 'No achievements found in this category',
   },
   search: {

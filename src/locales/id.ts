@@ -100,13 +100,6 @@ export default {
       technologies: 'Teknologi',
     },
   },
-  about: {
-    stats: {
-      years: 'Tahun berkarya',
-      projects: 'Proyek dirilis',
-      technologies: 'Teknologi',
-    },
-  },
   experience: {
     subtitle: 'Peran produksi dan hasil yang dikirim tiap peran',
   },
@@ -129,6 +122,7 @@ export default {
   },
   projects: {
     subtitle: 'Produk live, bukan mockup. Buka demo atau baca kodenya.',
+    shotAlt: 'Tampilan {title}',
     buttons: {
       github: 'GitHub',
       demo: 'Demo Langsung',
@@ -165,6 +159,7 @@ export default {
       code: 'Lihat kode',
       other: 'Buka tautan',
     },
+    validUntil: 'Berlaku hingga {date}',
     empty: 'Belum ada pencapaian pada kategori ini',
   },
   search: {

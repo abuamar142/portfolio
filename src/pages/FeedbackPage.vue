@@ -1,7 +1,7 @@
 <template>
   <PageShell id="feedback" :title="$t('feedback.title')" :lead="$t('feedback.dek')">
 
-      <div class="panel p-6 md:p-8">
+      <div class="panel max-w-2xl p-6 md:p-8">
         <div v-if="submitted" class="py-6 text-center">
           <p class="display-2 mb-2">{{ $t('feedback.successTitle') }}</p>
           <p class="text-ink-3 mb-6">{{ $t('feedback.successBody') }}</p>

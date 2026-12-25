@@ -20,6 +20,7 @@
           class="mt-3"
           text-class="whitespace-pre-line text-sm text-ink-2"
           :lines="4"
+          always
         >
           <template v-for="(segment, index) in contribution.segments" :key="index">
             <a
@@ -62,7 +63,7 @@
           {{ achievement.participant_as }}
         </p>
         <p v-if="achievement.valid_until" class="data">
-          {{ formatDate(achievement.valid_until) }}
+          {{ $t('achievements.validUntil', { date: formatDate(achievement.valid_until) }) }}
         </p>
       </div>
     </div>

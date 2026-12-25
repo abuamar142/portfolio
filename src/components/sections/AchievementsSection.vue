@@ -1,6 +1,6 @@
 <template>
   <section id="achievements" class="section">
-    <div v-reveal class="wrap">
+    <div class="wrap">
       <SectionHeader
         :title="$t('headings.achievements')"
         :lead="$t('achievements.subtitle')"
@@ -14,28 +14,24 @@
 
       <div class="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
         <div class="chip-rail flex gap-2 md:flex-wrap">
-          <button
-            type="button"
-            class="chip min-h-11 transition-colors"
-            :class="activeFilter === 'all' ? 'chip-accent' : 'hover:border-ink-4 hover:text-base-content'"
-            :aria-pressed="activeFilter === 'all'"
+          <FilterChip
+            group="achievement-filter"
+            :active="activeFilter === 'all'"
             @click="activeFilter = 'all'"
           >
             {{ $t('achievements.filters.all') }}
             <span class="data">{{ achievements.length }}</span>
-          </button>
-          <button
+          </FilterChip>
+          <FilterChip
             v-for="category in categories"
             :key="category.type"
-            type="button"
-            class="chip min-h-11 transition-colors"
-            :class="activeFilter === category.type ? 'chip-accent' : 'hover:border-ink-4 hover:text-base-content'"
-            :aria-pressed="activeFilter === category.type"
+            group="achievement-filter"
+            :active="activeFilter === category.type"
             @click="activeFilter = category.type"
           >
             {{ $t('achievements.filters.' + category.type) }}
             <span class="data">{{ category.count }}</span>
-          </button>
+          </FilterChip>
         </div>
 
         <div class="w-full lg:w-80 lg:shrink-0">
@@ -49,14 +45,23 @@
 
       <div
         v-if="visibleAchievements.length"
-        class="mt-6 grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3"
+        class="relative mt-6 grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3"
       >
-        <AchievementCard
-          v-for="(achievement, index) in visibleAchievements"
-          :key="`${achievement.title}-${achievement.date}`"
-          :achievement="achievement"
-          :class="{ 'max-md:hidden': !showAll && index >= MAX_ITEMS_MOBILE }"
-        />
+        <AnimatePresence mode="popLayout" :initial="false">
+          <m.div
+            v-for="(achievement, index) in visibleAchievements"
+            :key="`${achievement.title}-${achievement.date}`"
+            layout="position"
+            :initial="motionReady ? { opacity: 0, y: 16 } : false"
+            :animate="{ opacity: 1, y: 0 }"
+            :exit="{ opacity: 0, transition: { duration: 0.15 } }"
+            :transition="{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }"
+            class="flex"
+            :class="{ 'max-md:hidden': !showAll && index >= MAX_ITEMS_MOBILE }"
+          >
+            <AchievementCard :achievement="achievement" class="w-full" />
+          </m.div>
+        </AnimatePresence>
       </div>
 
       <div
@@ -88,8 +93,11 @@
 
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
+import { AnimatePresence, m } from 'motion-v'
 import { usePortfolio } from '@/composables/usePortfolio'
+import { motionReady } from '@/motion/features'
 import AchievementCard from '@/components/ui/AchievementCard.vue'
+import FilterChip from '@/components/ui/FilterChip.vue'
 import SearchInput from '@/components/ui/SearchInput.vue'
 import SectionHeader from '@/components/ui/SectionHeader.vue'
 import BaseButton from '@/components/ui/BaseButton.vue'
