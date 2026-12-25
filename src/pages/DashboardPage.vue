@@ -41,7 +41,7 @@
             </div>
             <div class="panel p-6">
               <p class="label">{{ $t('dashboard.achievements.title') }}</p>
-              <p class="display-2">{{ achievementTotal }}</p>
+              <p class="display-2">{{ achievements.length }}</p>
             </div>
           </div>
 
@@ -127,7 +127,7 @@
           </div>
           <div class="panel">
             <div
-              v-for="a in recentAchievements"
+              v-for="a in visibleAchievements"
               :key="a.id"
               class="flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-base-300 p-4 first:border-t-0"
             >
@@ -148,7 +148,12 @@
                 <button class="btn btn-ghost btn-sm text-error" @click="removeAchievement(a)">{{ $t('dashboard.delete') }}</button>
               </div>
             </div>
-            <p v-if="!recentAchievements.length" class="p-4 text-ink-4 text-sm">{{ $t('dashboard.empty') }}</p>
+            <p v-if="!achievements.length" class="p-4 text-ink-4 text-sm">{{ $t('dashboard.empty') }}</p>
+          </div>
+          <div v-if="achievements.length > MAX_ACHIEVEMENTS" class="mt-4 flex justify-center">
+            <BaseButton variant="ghost" size="sm" class="min-h-11" @click="showAllAchievements = !showAllAchievements">
+              {{ showAllAchievements ? $t('common.showLess') : $t('dashboard.showAll', { n: achievements.length }) }}
+            </BaseButton>
           </div>
 
           <div class="mt-10 mb-4 flex items-center justify-between">
@@ -296,24 +301,30 @@ usePageSeo({
 
 const isOwner = computed(() => isAuthenticated.value && user.value?.email === OWNER_EMAIL)
 
-const loading = ref(false)
+const loading = ref(true)
 const loadError = ref(false)
 const quoteTotal = ref(0)
 const linkTotal = ref(0)
 const snippetTotal = ref(0)
-const achievementTotal = ref(0)
 const recentQuotes = ref<Quote[]>([])
 const recentLinks = ref<Link[]>([])
 const recentSnippets = ref<Snippet[]>([])
-const recentAchievements = ref<Achievement[]>([])
+const achievements = ref<Achievement[]>([])
 const feedbackItems = ref<Feedback[]>([])
-const feedbackLoading = ref(false)
+const feedbackLoading = ref(true)
+
+const MAX_ACHIEVEMENTS = 10
+const showAllAchievements = ref(false)
+const visibleAchievements = computed(() =>
+  showAllAchievements.value ? achievements.value : achievements.value.slice(0, MAX_ACHIEVEMENTS),
+)
 
 async function loadAll() {
   if (!isOwner.value) return
-  loading.value = true
+  // A reload after a save keeps the lists on screen, and with them the scroll
+  // position; only the first load and a retry show the spinner.
+  if (loadError.value) loading.value = true
   loadError.value = false
-  feedbackLoading.value = true
   try {
     const [q, l, s, achs] = await Promise.all([
       fetchQuotes({ limit: 100 }),
@@ -324,7 +335,6 @@ async function loadAll() {
     quoteTotal.value = q.total || 0
     linkTotal.value = l.total || 0
     snippetTotal.value = s.total || 0
-    achievementTotal.value = achs.length
     // The API serves quotes in random order, so sort a wide page here. Links and
     // snippets already come newest first.
     recentQuotes.value = (q.quotes || [])
@@ -332,9 +342,9 @@ async function loadAll() {
       .slice(0, 5)
     recentLinks.value = l.links || []
     recentSnippets.value = s.snippets || []
-    recentAchievements.value = achs
-      .sort((a, b) => (b.date > a.date ? 1 : b.date < a.date ? -1 : a.order_index - b.order_index))
-      .slice(0, 10)
+    achievements.value = achs.sort((a, b) =>
+      b.date > a.date ? 1 : b.date < a.date ? -1 : a.order_index - b.order_index,
+    )
   } catch {
     loadError.value = true
     toast.error(t('dashboard.loadFailed'))

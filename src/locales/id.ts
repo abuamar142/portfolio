@@ -549,6 +549,7 @@ export default {
     edit: 'Ubah',
     delete: 'Hapus',
     empty: 'Belum ada isi.',
+    showAll: 'Tampilkan semua ({n})',
     loadFailed: 'Gagal memuat data studio',
     achievements: {
       title: 'Pencapaian',

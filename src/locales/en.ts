@@ -549,6 +549,7 @@ export default {
     edit: 'Edit',
     delete: 'Delete',
     empty: 'Nothing here yet.',
+    showAll: 'Show all ({n})',
     loadFailed: 'Failed to load studio data',
     achievements: {
       title: 'Achievements',
