@@ -1,0 +1,48 @@
+import type { Project } from '@/types/portfolio'
+import runway from '@/assets/projects/runway.webp'
+import runwaySmall from '@/assets/projects/runway-640.webp'
+import experiencehub from '@/assets/projects/experiencehub.webp'
+import experiencehubSmall from '@/assets/projects/experiencehub-640.webp'
+import mtsn from '@/assets/projects/mtsn-14-jombang.webp'
+import mtsnSmall from '@/assets/projects/mtsn-14-jombang-640.webp'
+import asySyaikhoni from '@/assets/projects/asy-syaikhoni.webp'
+import asySyaikhoniSmall from '@/assets/projects/asy-syaikhoni-640.webp'
+import plasma from '@/assets/projects/plasma-token-usage.webp'
+import plasmaSmall from '@/assets/projects/plasma-token-usage-640.webp'
+import tambangan from '@/assets/projects/tambangan.webp'
+import tambanganSmall from '@/assets/projects/tambangan-640.webp'
+
+export interface ProjectShot {
+  src: string
+  srcset?: string
+}
+
+/** 1280x800, with a 640x400 twin. */
+const shot = (large: string, small: string): ProjectShot => ({
+  src: large,
+  srcset: `${small} 640w, ${large} 1280w`,
+})
+
+/** Screenshots kept in the repo, by repository or live URL (titles get edited). */
+const SHOTS: Record<string, ProjectShot | undefined> = {
+  'https://github.com/abuamar142/herdr-runway': shot(runway, runwaySmall),
+  'https://experiencehub.id/': shot(experiencehub, experiencehubSmall),
+  'https://mtsn14jombang.sch.id/': shot(mtsn, mtsnSmall),
+  // The address the site had before; still the one in the project data.
+  'https://madrasah.experiencehub.id/': shot(mtsn, mtsnSmall),
+  'https://github.com/abuamar142/asyaikhoni': shot(asySyaikhoni, asySyaikhoniSmall),
+  'https://github.com/abuamar142/plasma-tokenusage': shot(plasma, plasmaSmall),
+  'https://github.com/abuamar142/tambangan': shot(tambangan, tambanganSmall),
+}
+
+/** An image set in the project data wins over the one in the repo. */
+export function projectShot(project: Project): ProjectShot | undefined {
+  if (project.imageUrl) return { src: project.imageUrl }
+  return SHOTS[project.githubUrl || project.liveUrl || '']
+}
+
+/** The first `max` projects that have a picture, and everything else. */
+export function splitFeatured(projects: Project[], max: number) {
+  const featured = projects.filter(projectShot).slice(0, max)
+  return { featured, rest: projects.filter((project) => !featured.includes(project)) }
+}

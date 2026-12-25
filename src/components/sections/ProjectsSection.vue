@@ -8,46 +8,47 @@
         :kicker="$t('navigation.projects')"
       >
         <template #meta>
-          <p class="data flex min-h-11 flex-wrap items-center gap-x-3 gap-y-1">
-            <span>
-              {{ projectCount }} {{ $t('meta.projects') }}
-            </span>
-            <span class="text-ink-4" aria-hidden="true">&middot;</span>
-            <button
-              v-if="projectCount > MAX_ITEMS_MOBILE"
-              type="button"
-              class="inline-flex min-h-11 items-center gap-1 font-sans text-sm font-medium text-ink-3 transition-colors hover:text-primary"
-              :class="{ 'md:hidden': projectCount <= MAX_ITEMS }"
-              @click="toggleShowAll"
-            >
-              {{ showAll ? $t('projects.buttons.seeLess') : $t('projects.buttons.viewAll') }}
-              <ArrowUpRight class="size-4" aria-hidden="true" />
-            </button>
-          </p>
+          <p class="data">{{ projectCount }} {{ $t('meta.projects') }}</p>
         </template>
       </SectionHeader>
 
-      <!-- The first project is the flagship: it spans both columns on lg so the
-           grid reflects content hierarchy instead of repeating one card size. -->
-      <div class="grid grid-cols-1 gap-5 lg:grid-cols-2">
-        <article
-          v-for="(project, index) in displayedProjects"
-          v-reveal
+      <ol class="project-stack" :style="{ '--n': featured.length }">
+        <li
+          v-for="(project, index) in featured"
           :key="project.title"
-          :style="{ '--rv-i': index % 2 }"
-          class="figure-block lift flex flex-col"
-          :class="{
-            'lg:col-span-2': index === 0,
-            'max-md:hidden': !showAll && index >= MAX_ITEMS_MOBILE,
+          :style="{ '--i': index }"
+          class="figure-block flex"
+        >
+          <ProjectCard :project="project" :featured="`${index + 1} / ${featured.length}`" />
+        </li>
+      </ol>
+
+      <!-- Two columns; an odd last card takes the full row instead of leaving a hole. -->
+      <div
+        v-if="visibleRest.length"
+        class="mt-5 grid grid-cols-1 gap-5 lg:grid-cols-2"
+        :class="{ 'max-md:hidden': !showAll }"
+      >
+        <m.article
+          v-for="(project, index) in visibleRest"
+          :key="project.title"
+          class="figure-block flex flex-col lg:last:odd:col-span-2"
+          :initial="motionReady ? { opacity: 0, y: 20 } : false"
+          :animate="{ opacity: 1, y: 0 }"
+          :while-hover="{ y: -2 }"
+          :transition="{
+            duration: 0.45,
+            ease: [0.16, 1, 0.3, 1],
+            opacity: { delay: Math.min(index, 6) * 0.04 },
           }"
         >
           <ProjectCard :project="project" />
-        </article>
+        </m.article>
       </div>
 
-      <div v-if="showAll" class="mt-8 flex justify-center">
-        <BaseButton variant="ghost" size="sm" class="min-h-11" @click="toggleShowAll">
-          {{ $t('projects.buttons.seeLess') }}
+      <div v-if="rest.length" class="mt-8 flex justify-center">
+        <BaseButton variant="ghost" size="sm" class="min-h-11" @click="showAll = !showAll">
+          {{ showAll ? $t('projects.buttons.seeLess') : $t('projects.buttons.viewAll') }}
         </BaseButton>
       </div>
     </div>
@@ -56,28 +57,27 @@
 
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { ArrowUpRight } from 'lucide-vue-next'
+import { m } from 'motion-v'
 import { usePortfolio } from '@/composables/usePortfolio'
 import { useStats } from '@/composables/useStats'
+import { splitFeatured } from '@/lib/projectShots'
+import { motionReady } from '@/motion/features'
 import SectionHeader from '@/components/ui/SectionHeader.vue'
 import BaseButton from '@/components/ui/BaseButton.vue'
 import ProjectCard from '@/components/sections/ProjectCard.vue'
+
 const { portfolio } = usePortfolio()
 const { projectCount } = useStats()
 
 const showAll = ref(false)
 
-/** Cards before "view all". Phones stack them in one column, so they get fewer;
- *  CSS hides the difference, which keeps the breakpoint out of the script. */
-const MAX_ITEMS = 6
-const MAX_ITEMS_MOBILE = 4
+/** Cards in the stack, then cards below it before "view all". Phones start with
+ *  the stack alone; CSS hides the rest, which keeps the breakpoint out of here. */
+const MAX_FEATURED = 4
+const MAX_REST = 2
 
-const displayedProjects = computed(() => {
-  const all = portfolio.value?.projects || []
-  return showAll.value ? all : all.slice(0, MAX_ITEMS)
-})
-
-const toggleShowAll = () => {
-  showAll.value = !showAll.value
-}
+const split = computed(() => splitFeatured(portfolio.value?.projects ?? [], MAX_FEATURED))
+const featured = computed(() => split.value.featured)
+const rest = computed(() => split.value.rest)
+const visibleRest = computed(() => (showAll.value ? rest.value : rest.value.slice(0, MAX_REST)))
 </script>

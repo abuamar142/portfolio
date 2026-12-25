@@ -1,28 +1,38 @@
 <template>
-  <div class="flex flex-col">
-    <img
-      v-if="project.imageUrl"
-      :src="project.imageUrl"
-      :alt="project.title"
-      width="640"
-      height="400"
-      loading="lazy"
-      decoding="async"
-      class="aspect-[16/10] w-full object-cover border-b border-hairline-light"
-    />
-
-    <div v-if="primaryTech" class="figure-block-head">
+  <div class="flex flex-1 flex-col" :class="{ 'lg:grid lg:grid-cols-2 lg:grid-rows-[auto_1fr_auto]': featured }">
+    <div class="figure-block-head lg:col-span-2">
       <span class="label label-voltage">{{ primaryTech }}</span>
+      <span v-if="featured" class="data" aria-hidden="true">{{ featured }}</span>
     </div>
 
-    <div class="figure-block-body flex flex-col flex-1">
-      <h3 class="row-title">
+    <div
+      v-if="shot"
+      class="project-shot"
+      :class="{ 'lg:col-start-2 lg:row-span-2 lg:row-start-2 lg:border-b-0 lg:border-l lg:border-hairline-light': featured }"
+    >
+      <span>
+        <img
+          :src="shot.src"
+          :srcset="shot.srcset"
+          sizes="(min-width: 1024px) 50vw, 100vw"
+          :alt="$t('projects.shotAlt', { title: project.title })"
+          width="1280"
+          height="800"
+          loading="lazy"
+          decoding="async"
+          class="aspect-[16/10] w-full object-cover"
+        />
+      </span>
+    </div>
+
+    <div class="figure-block-body flex flex-1 flex-col" :class="{ 'lg:justify-center lg:px-10': featured }">
+      <h3 :class="featured ? 'display-2 text-balance' : 'row-title'">
         {{ project.title }}
       </h3>
 
       <ExpandableText
         v-if="project.description"
-        class="mt-1.5"
+        :class="featured ? 'mt-3' : 'mt-1.5'"
         text-class="text-base leading-relaxed text-ink-3"
         :lines="3"
       >
@@ -48,6 +58,7 @@
     <div
       v-if="project.githubUrl || project.liveUrl"
       class="figure-block-foot mt-auto flex-row items-center gap-x-5 max-md:py-1"
+      :class="{ 'lg:px-10': featured }"
     >
       <a
         v-if="project.githubUrl"
@@ -80,12 +91,17 @@
 import { computed } from 'vue'
 import { ArrowUpRight, Github } from 'lucide-vue-next'
 import type { Project } from '@/types/portfolio'
+import { projectShot } from '@/lib/projectShots'
 import { safeHref } from '@/lib/safeHref'
 import ExpandableText from '@/components/ui/ExpandableText.vue'
 
 const props = defineProps<{
   project: Project
+  /** Position label such as "1 / 4". Turns the card into a two-column spread. */
+  featured?: string
 }>()
+
+const shot = computed(() => projectShot(props.project))
 
 /** Lead framework label, like the reference's card eyebrow. Falls back to first tech. */
 const primaryTech = computed(() => props.project.technologies[0] ?? 'Project')
