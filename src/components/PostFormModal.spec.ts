@@ -114,4 +114,20 @@ describe('PostFormModal', () => {
       `![${alt}](https://files.example/a.webp)\n\n![${alt}](https://files.example/b.webp)\n\n`,
     )
   })
+
+  it('sends an English version only when it has a title and a body', async () => {
+    vi.mocked(updatePost).mockResolvedValue()
+    const wrapper = await open(POST)
+    const disabled = () => wrapper.find('button[type="submit"]').attributes('disabled')
+    await wrapper.find('#post-en-title').setValue('Old Post')
+    expect(disabled()).toBeDefined()
+    await wrapper.find('#post-en-body').setValue('old text')
+    expect(disabled()).toBeUndefined()
+    await wrapper.find('form').trigger('submit')
+    expect(vi.mocked(updatePost).mock.calls[0]![1].en).toEqual({
+      title: 'Old Post',
+      excerpt: '',
+      body: 'old text',
+    })
+  })
 })

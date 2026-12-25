@@ -1,6 +1,6 @@
 <template>
   <li class="row">
-    <router-link :to="`/blogs/${post.slug}`" class="group block py-6">
+    <router-link :to="postPath(post, $i18n.locale)" class="group block py-6">
       <div v-if="post.tags.length" class="flex flex-wrap gap-2">
         <TagChip v-for="tag in post.tags.slice(0, 3)" :key="tag" :tag="tag" />
       </div>
@@ -31,6 +31,7 @@
 <script setup lang="ts">
 import TagChip from '@/components/ui/TagChip.vue'
 import { formatDateShort } from '@/lib/formatDate'
+import { postPath } from '@/lib/postPath'
 import type { PostSummary } from '@/types/post'
 
 withDefaults(defineProps<{ post: PostSummary; minutes?: number; level?: 'h2' | 'h3' }>(), {

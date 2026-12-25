@@ -31,11 +31,14 @@ export default defineConfig(({ mode }) => {
     },
     ssgOptions: {
       script: 'async',
-      // Static routes, plus one page per blog post.
+      // Static routes, plus one page per blog post and language.
       includedRoutes(paths: string[]) {
         const staticPaths = paths.filter((p) => !p.includes(':') && !p.includes('*'))
         const posts: Post[] = JSON.parse(readFileSync('src/generated/posts.json', 'utf8'))
-        return staticPaths.concat(posts.map(({ slug }) => `/blogs/${slug}`))
+        return staticPaths.concat(
+          posts.map(({ slug }) => `/blogs/${slug}`),
+          posts.filter(({ en }) => en?.title).map(({ slug }) => `/en/blogs/${slug}`),
+        )
       },
       // 'blogs/' is a directory of posts, so nginx serves the list as its index.
       htmlFileName: (filename: string) => (filename === 'blogs.html' ? 'blogs/index.html' : undefined),

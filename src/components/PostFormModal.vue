@@ -138,6 +138,50 @@
         ></div>
       </div>
 
+      <details class="border border-base-300 px-4 py-2" :open="!!post?.en?.title">
+        <summary class="cursor-pointer py-1.5 text-sm">{{ $t('dashboard.posts.english') }}</summary>
+        <p class="mt-1 text-xs text-ink-3">{{ $t('dashboard.posts.englishHint') }}</p>
+        <div class="mt-3 space-y-3 pb-2">
+          <div>
+            <label for="post-en-title" class="label">{{ $t('dashboard.posts.titleLabel') }}</label>
+            <input
+              id="post-en-title"
+              v-model="form.en.title"
+              type="text"
+              maxlength="200"
+              autocomplete="off"
+              lang="en"
+              class="input input-bordered w-full"
+            />
+          </div>
+          <div>
+            <label for="post-en-excerpt" class="label">{{ $t('dashboard.posts.excerpt') }}</label>
+            <textarea
+              id="post-en-excerpt"
+              v-model="form.en.excerpt"
+              rows="2"
+              maxlength="500"
+              lang="en"
+              class="textarea textarea-bordered w-full resize-y"
+            />
+          </div>
+          <div>
+            <label for="post-en-body" class="label">{{ $t('dashboard.posts.body') }}</label>
+            <textarea
+              id="post-en-body"
+              v-model="form.en.body"
+              rows="14"
+              lang="en"
+              class="textarea textarea-bordered w-full resize-y font-mono text-sm"
+            />
+          </div>
+        </div>
+      </details>
+
+      <p v-if="halfEnglish" class="text-sm text-error" role="alert">
+        {{ $t('dashboard.posts.englishIncomplete') }}
+      </p>
+
       <label class="flex min-h-11 cursor-pointer items-center gap-3">
         <input v-model="form.published" type="checkbox" class="checkbox checkbox-primary" />
         <span>
@@ -154,7 +198,7 @@
         full-width
         :loading="saving"
         :loading-label="$t('snippets.saving')"
-        :disabled="uploading || !form.title.trim() || !form.slug || !form.date || !form.body.trim()"
+        :disabled="uploading || halfEnglish || !form.title.trim() || !form.slug || !form.date || !form.body.trim()"
       >
         {{ form.published ? $t('dashboard.posts.save') : $t('dashboard.posts.saveDraft') }}
       </BaseButton>
@@ -163,7 +207,7 @@
 </template>
 
 <script setup lang="ts">
-import { reactive, ref, watch } from 'vue'
+import { computed, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { isAxiosError } from 'axios'
 import BaseModal from '@/components/ui/BaseModal.vue'
@@ -175,7 +219,7 @@ import { localDay } from '@/lib/formatDate'
 import { renderMarkdown } from '@/lib/markdown'
 import { shrinkImage } from '@/lib/shrinkImage'
 import { slugifyHeading } from '@/lib/toc'
-import type { Post, PostInput } from '@/types/post'
+import type { Post, PostInput, PostText } from '@/types/post'
 
 const props = defineProps<{ show: boolean; post: Post | null }>()
 const emit = defineEmits<{ close: []; saved: [] }>()
@@ -183,7 +227,14 @@ const emit = defineEmits<{ close: []; saved: [] }>()
 const { t } = useI18n()
 const toast = useToast()
 
-const form = reactive<PostInput>(stored())
+type PostForm = PostInput & { en: PostText }
+
+const form = reactive<PostForm>(stored())
+/** An English page needs both; a summary alone is not a version either. */
+const halfEnglish = computed(() => {
+  const { title, excerpt, body } = form.en
+  return !!(title + excerpt + body).trim() && !(title.trim() && body.trim())
+})
 const previewing = ref(false)
 const saving = ref(false)
 const error = ref('')
@@ -191,17 +242,18 @@ const error = ref('')
 const restored = ref(false)
 
 /** The post as the service has it, or an empty one. */
-function stored(): PostInput {
+function stored(): PostForm {
   const { slug = '', title = '', excerpt = '', body = '', tags = [], published = false } =
     props.post ?? {}
-  return { slug, title, excerpt, body, tags, date: props.post?.date ?? localDay(), published }
+  const en = { title: '', excerpt: '', body: '', ...props.post?.en }
+  return { slug, title, excerpt, body, tags, date: props.post?.date ?? localDay(), published, en }
 }
 
 // An article takes long to write, and closing the dialog or losing the
 // connection must not lose it: unsaved text stays in this browser.
 const backupKey = () => `post-draft:${props.post?.id ?? 'new'}`
 
-function readBackup(): PostInput | null {
+function readBackup(): PostForm | null {
   try {
     return JSON.parse(localStorage.getItem(backupKey()) ?? 'null')
   } catch {

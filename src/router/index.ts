@@ -19,6 +19,11 @@ export const routes: RouteRecordRaw[] = [
     component: () => import('../pages/BlogDetail.vue'),
   },
   {
+    path: '/en/blogs/:slug',
+    name: 'blog-detail-en',
+    component: () => import('../pages/BlogDetail.vue'),
+  },
+  {
     path: '/explore',
     name: 'explore',
     component: () => import('../pages/ExplorePage.vue'),

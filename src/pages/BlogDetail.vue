@@ -46,6 +46,15 @@
             <time :datetime="post.date">{{ formatDateLong(post.date, locale) }}</time>
             <span aria-hidden="true">·</span>
             <span>{{ minutes }} {{ $t('blog.readTime') }}</span>
+            <router-link
+              v-if="post.en?.title"
+              :to="postPath(post, otherLanguage)"
+              :lang="otherLanguage"
+              :hreflang="otherLanguage"
+              class="inline-flex min-h-11 items-center text-voltage-ink underline underline-offset-4"
+            >
+              {{ $t('blog.otherLanguage') }}
+            </router-link>
           </div>
 
           <ProjectFacts v-if="project" :project="project" class="mt-8" />
@@ -70,6 +79,8 @@
           </details>
 
           <div ref="bodyRef" class="blog-content mt-10" v-html="contentHtml"></div>
+
+          <PostVote v-if="!isAuthenticated" :key="post.slug" :slug="post.slug" />
 
           <div
             class="mt-14 flex flex-wrap items-center justify-between gap-4 border-t border-base-300 pt-6"
@@ -172,7 +183,7 @@
 
 <script setup lang="ts">
 import { ref, computed, nextTick, watch, onMounted, onBeforeUnmount } from 'vue'
-import { useRoute } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { useHead } from '@unhead/vue'
 import { SITE_URL } from '@/site'
@@ -183,9 +194,13 @@ import { formatDateLong } from '@/lib/formatDate'
 import { highlightCodeBlocks } from '@/lib/shiki'
 import { copyText } from '@/lib/clipboard'
 import { readingTime } from '@/lib/markdown'
+import { localize } from '@/lib/localize'
+import { postPath } from '@/lib/postPath'
+import { useAuth } from '@/composables/useAuth'
 import { relatedPosts } from '@/lib/relatedPosts'
 import { usePortfolio } from '@/composables/usePortfolio'
 import ProjectFacts from '@/components/ProjectFacts.vue'
+import PostVote from '@/components/PostVote.vue'
 import PostRow from '@/components/PostRow.vue'
 import TagChip from '@/components/ui/TagChip.vue'
 import BaseModal from '@/components/ui/BaseModal.vue'
@@ -198,8 +213,26 @@ const { locale } = useI18n()
 const slug = computed(() => route.params.slug as string)
 const { post, posts, status, refresh, minutes, contentHtml, toc } = useBlogPost(slug)
 const related = computed(() =>
-  post.value && posts.value ? relatedPosts(post.value, posts.value, 3) : [],
+  post.value && posts.value
+    ? relatedPosts(post.value, posts.value, 3).map((other) => localize(other, locale.value))
+    : [],
 )
+
+const router = useRouter()
+const otherLanguage = computed(() => (locale.value === 'en' ? 'id' : 'en'))
+// The address follows the language, so that it can be shared as it is read.
+watch(
+  [locale, post],
+  () => {
+    if (!post.value) return
+    const path = postPath(post.value, locale.value)
+    if (path !== route.path) void router.replace({ path, hash: route.hash })
+  },
+  { immediate: true },
+)
+
+// The owner's own opinion is not feedback.
+const { isAuthenticated } = useAuth()
 
 const { portfolio } = usePortfolio()
 /** Set when the post is the story of a project. */
@@ -249,9 +282,12 @@ watch(
 
 onBeforeUnmount(disconnectObserver)
 
-const canonical = computed(() => `${SITE_URL}/blogs/${encodeURIComponent(slug.value)}`)
+const canonical = computed(() => new URL(route.path, SITE_URL).href)
 /** Drawn for every post by scripts/og. */
-const shareImage = computed(() => `${SITE_URL}/og/${slug.value}.png`)
+const english = computed(() => locale.value === 'en' && !!post.value?.en?.title)
+const shareImage = computed(
+  () => `${SITE_URL}/og/${english.value ? 'en/' : ''}${slug.value}.png`,
+)
 
 useHead({
   title: computed(() => post.value?.title ?? 'Blog Post'),
@@ -265,6 +301,15 @@ useHead({
     { property: 'og:description', content: post.value?.excerpt || 'Blog post by Abu Amar' },
     { property: 'og:type', content: 'article' },
   ]),
+  link: computed(() =>
+    post.value?.en?.title
+      ? [
+          { rel: 'alternate', hreflang: 'id', href: SITE_URL + postPath(post.value, 'id') },
+          { rel: 'alternate', hreflang: 'en', href: SITE_URL + postPath(post.value, 'en') },
+          { rel: 'alternate', hreflang: 'x-default', href: SITE_URL + postPath(post.value, 'id') },
+        ]
+      : [],
+  ),
   script: computed(() => {
     if (!post.value) return []
     return [
@@ -276,6 +321,7 @@ useHead({
           headline: post.value.title,
           description: post.value.excerpt,
           datePublished: post.value.date,
+          inLanguage: english.value ? 'en' : 'id-ID',
           image: shareImage.value,
           author: { '@type': 'Person', name: 'M. Abu Amar Al Badawi' },
           mainEntityOfPage: { '@type': 'WebPage', '@id': canonical.value },

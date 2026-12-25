@@ -1,5 +1,5 @@
 import client from '@/services/client'
-import type { Post, PostInput } from '@/types/post'
+import type { Post, PostInput, PostWithVotes } from '@/types/post'
 
 /** Every published post with its Markdown, newest first. */
 export async function fetchPosts(): Promise<Post[]> {
@@ -8,7 +8,7 @@ export async function fetchPosts(): Promise<Post[]> {
 }
 
 /** With drafts and scheduled posts; only for the owner. */
-export async function fetchAllPosts(): Promise<Post[]> {
+export async function fetchAllPosts(): Promise<PostWithVotes[]> {
   const { data } = await client.get('/posts/all')
   return data.data
 }
@@ -23,6 +23,11 @@ export async function updatePost(id: string, post: PostInput): Promise<void> {
 
 export async function deletePost(id: string): Promise<void> {
   await client.delete(`/posts/${id}`)
+}
+
+/** Counts once per visitor and day; the service stores totals only. */
+export async function votePost(slug: string, helpful: boolean): Promise<void> {
+  await client.post(`/posts/${slug}/votes`, { helpful })
 }
 
 /** Stores the image and returns its public URL. */

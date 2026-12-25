@@ -1,7 +1,8 @@
 /// <reference lib="dom" />
 /**
  * Images that chat apps and social networks show with a shared link:
- * public/og-default.png for the site and public/og/<slug>.png for each post.
+ * public/og-default.png for the site, public/og/<slug>.png for each post and
+ * public/og/en/<slug>.png for its English version.
  *
  * Usage: `bun scripts/og/generate.ts` (also part of `bun run build`), after
  * scripts/portfolio/snapshot.ts, which saves the posts.
@@ -34,6 +35,11 @@ const cards: Card[] = [
     title: post.title,
     footer: NAME,
   })),
+  ...posts.flatMap(({ slug, en }) =>
+    en?.title
+      ? [{ file: `og/en/${slug}.png`, label: 'Writing', title: en.title, footer: NAME }]
+      : [],
+  ),
 ]
 
 const publicFile = (path: string) => fileURLToPath(new URL(`../../public/${path}`, import.meta.url))
@@ -63,7 +69,7 @@ const html = `<!doctype html>
 
 // Emptied first, so a deleted post leaves no image behind.
 await rm(publicFile('og'), { recursive: true, force: true })
-await mkdir(publicFile('og'))
+await mkdir(publicFile('og/en'), { recursive: true })
 const browser = await puppeteer.launch({
   args: ['--no-sandbox', '--disable-setuid-sandbox', '--disable-gpu'],
 })

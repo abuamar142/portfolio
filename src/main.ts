@@ -68,6 +68,11 @@ export const createApp = ViteSSG(
       messages: { en, id },
     })
     app.use(i18n)
+    // The address of an English post decides the language, whatever was saved.
+    router.afterEach((to, from) => {
+      if (to.path.startsWith('/en/')) i18n.global.locale.value = 'en'
+      else if (from.path === `/en${to.path}`) i18n.global.locale.value = 'id'
+    })
     app.directive('reveal', vReveal)
 
     if (isClient) {

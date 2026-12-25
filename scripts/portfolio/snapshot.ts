@@ -23,7 +23,10 @@ await writeFile(
   JSON.stringify(
     posts
       .slice(0, LATEST)
-      .map(({ slug, title, excerpt, tags, date }) => ({ slug, title, excerpt, tags, date })),
+      .map(({ slug, title, excerpt, tags, date, en }) => ({
+        ...{ slug, title, excerpt, tags, date },
+        en: en?.title ? { title: en.title, excerpt: en.excerpt } : {},
+      })),
   ),
 )
 console.log(

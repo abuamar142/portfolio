@@ -21,7 +21,7 @@ async function postItems(): Promise<SearchItem[]> {
     title: post.title,
     subtitle: post.excerpt,
     to: `/blogs/${post.slug}`,
-    body: post.body,
+    body: `${post.body} ${post.en?.title ?? ''} ${post.en?.body ?? ''}`,
     date: post.date,
     tags: post.tags,
   }))

@@ -4,7 +4,7 @@
       <SectionHeader :title="$t('headings.blog')" index="07" :kicker="$t('navigation.writing')" />
 
       <ul class="border-t border-base-300">
-        <PostRow v-for="post in latest" :key="post.slug" :post="post" data-reveal />
+        <PostRow v-for="post in latest" :key="post.slug" :post="localize(post, $i18n.locale)" data-reveal />
       </ul>
 
       <div class="mt-8">
@@ -21,6 +21,7 @@ import { ArrowRight } from 'lucide-vue-next'
 import PostRow from '@/components/PostRow.vue'
 import BaseButton from '@/components/ui/BaseButton.vue'
 import SectionHeader from '@/components/ui/SectionHeader.vue'
+import { localize } from '@/lib/localize'
 import type { PostSummary } from '@/types/post'
 
 /**

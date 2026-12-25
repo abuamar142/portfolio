@@ -26,6 +26,15 @@
               {{ $t(`dashboard.posts.${state(post)}`) }}
             </span>
             {{ formatDateShort(post.date, locale) }}
+            <span v-if="post.en?.title">· ID, EN</span>
+            <span
+              v-if="post.helpful || post.unhelpful"
+              class="flex items-center gap-1"
+              :aria-label="$t('dashboard.posts.votes', { yes: post.helpful, no: post.unhelpful })"
+            >
+              <ThumbsUp :size="12" aria-hidden="true" /> {{ post.helpful }}
+              <ThumbsDown :size="12" class="ml-1" aria-hidden="true" /> {{ post.unhelpful }}
+            </span>
           </p>
         </div>
         <div class="flex shrink-0 gap-1 max-sm:-ml-3.5">
@@ -64,7 +73,7 @@
 <script setup lang="ts">
 import { computed, ref, shallowRef } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { Plus } from 'lucide-vue-next'
+import { Plus, ThumbsDown, ThumbsUp } from 'lucide-vue-next'
 import PostFormModal from '@/components/PostFormModal.vue'
 import BaseButton from '@/components/ui/BaseButton.vue'
 import ConfirmModal from '@/components/ui/ConfirmModal.vue'
@@ -73,14 +82,14 @@ import LoadingBlock from '@/components/ui/LoadingBlock.vue'
 import { useToast } from '@/composables/useToast'
 import { formatDateShort, localDay } from '@/lib/formatDate'
 import { deletePost, fetchAllPosts } from '@/services/post'
-import type { Post } from '@/types/post'
+import type { Post, PostWithVotes } from '@/types/post'
 
 const MAX_POSTS = 5
 
 const { t, locale } = useI18n()
 const toast = useToast()
 
-const posts = shallowRef<Post[] | null>(null)
+const posts = shallowRef<PostWithVotes[] | null>(null)
 const failed = ref(false)
 const showAll = ref(false)
 const visible = computed(() => (showAll.value ? posts.value : posts.value?.slice(0, MAX_POSTS)))

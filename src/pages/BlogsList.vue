@@ -107,6 +107,8 @@ import { computed, watch } from 'vue'
 import { useHead } from '@unhead/vue'
 import PostRow from '@/components/PostRow.vue'
 import { ArrowLeft, ArrowRight } from 'lucide-vue-next'
+import { useI18n } from 'vue-i18n'
+import { localize } from '@/lib/localize'
 import { usePosts } from '@/composables/usePosts'
 import { useQueryStringRef, useQueryNumberRef } from '@/composables/useQueryRef'
 import { readingTime } from '@/lib/markdown'
@@ -149,7 +151,9 @@ const selectedCategory = useQueryStringRef<string>('category', '')
 const currentPage = useQueryNumberRef('page', 1)
 
 const POSTS_PER_PAGE = 6
-const { posts, status, refresh } = usePosts()
+const { locale } = useI18n()
+const { posts: loaded, status, refresh } = usePosts()
+const posts = computed(() => loaded.value?.map((post) => localize(post, locale.value)))
 
 const MAX_CATEGORIES = 8
 
