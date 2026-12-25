@@ -2,7 +2,8 @@
   <PageShell id="blogs" :title="$t('headings.blog')">
     <template #meta>
       <p class="data">
-        {{ matches.length }} {{ $t('blog.posts') }}
+        {{ matches.length }} {{ $t('blog.posts') }} ·
+        <a href="/rss.xml" class="text-voltage-ink underline underline-offset-4">RSS</a>
       </p>
     </template>
 

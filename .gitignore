@@ -34,5 +34,7 @@ skills-lock.json
 # Generated at build time from the posts (scripts/og)
 /public/og-default.png
 /public/og/
+# Generated at build time from the posts (scripts/rss)
+/public/rss.xml
 # Generated at build time from portfolio-service (scripts/portfolio)
 /src/generated/

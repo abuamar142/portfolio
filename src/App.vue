@@ -134,7 +134,10 @@ useHead({
     { property: 'og:image:height', content: '630' },
     { name: 'twitter:card', content: 'summary_large_image' },
   ],
-  link: [{ rel: 'canonical', href: canonicalUrl }],
+  link: [
+    { rel: 'canonical', href: canonicalUrl },
+    { rel: 'alternate', type: 'application/rss+xml', title: 'Blog Abu Amar', href: '/rss.xml' },
+  ],
   script: [
     {
       type: 'application/ld+json',
