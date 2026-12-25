@@ -154,6 +154,7 @@ watch(
     if (open) void search()
     else query.value = ''
   },
+  { immediate: true },
 )
 
 // A new query is a new list: Enter must open its first row.

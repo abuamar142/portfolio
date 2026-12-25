@@ -24,7 +24,9 @@ async function load(attempt = 1): Promise<void> {
   loading.value = !data.value
   error.value = false
   try {
-    data.value = await fetchPortfolioData()
+    const fresh = await fetchPortfolioData()
+    // Mostly what the page already shows; do not draw all of it again.
+    if (JSON.stringify(fresh) !== JSON.stringify(data.value)) data.value = fresh
   } catch (err) {
     console.error(`Error loading portfolio (attempt ${attempt}/${MAX_ATTEMPTS}):`, err)
     if (attempt < MAX_ATTEMPTS) {

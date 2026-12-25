@@ -87,7 +87,11 @@
     <title>M. Abu Amar Al Badawi - Portfolio</title>
   </head>
   <body>
+    <!-- Cloudflare rewrites email addresses in the HTML, and Vue cannot take over
+         markup it did not render. These two comments turn that off. -->
+    <!--email_off-->
     <div id="app"></div>
+    <!--/email_off-->
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

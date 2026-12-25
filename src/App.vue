@@ -14,11 +14,14 @@
         </main>
         <AppFooter />
 
-        <!-- Both teleport to <body>, which hydration cannot match up. -->
-        <ClientOnly>
-          <AuthModal :show="showAuth" @close="closeAuth" @authenticated="runAuthIntent" />
-          <CommandPalette :open="searchOpen" @close="searchOpen = false" />
-        </ClientOnly>
+        <!-- Drawn when first opened: the page start is too busy for hidden dialogs. -->
+        <AuthModal
+          v-if="authOpened"
+          :show="showAuth"
+          @close="closeAuth"
+          @authenticated="runAuthIntent"
+        />
+        <CommandPalette v-if="searchOpened" :open="searchOpen" @close="searchOpen = false" />
 
         <!-- Errors interrupt a screen reader; the rest waits for a pause. -->
         <div
@@ -51,7 +54,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted, ref } from 'vue'
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { useHead } from '@unhead/vue'
 import { useI18n } from 'vue-i18n'
@@ -80,6 +83,10 @@ const ALERT_CLASS: Record<ToastType, string> = {
 }
 
 const searchOpen = ref(false)
+const searchOpened = ref(false)
+const authOpened = ref(false)
+watch(searchOpen, () => (searchOpened.value = true), { once: true })
+watch(showAuth, () => (authOpened.value = true), { once: true })
 
 function onGlobalKeydown(event: KeyboardEvent) {
   const el = event.target as HTMLElement

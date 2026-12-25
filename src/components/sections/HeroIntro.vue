@@ -16,7 +16,9 @@
       >
     </h1>
 
-    <div class="rise mt-7 max-w-[46ch] border-t border-hairline-light pt-5" style="--rv-i: 2">
+    <!-- No entrance: it is the largest text on a phone, so it counts as the moment
+         the page is there (LCP). -->
+    <div class="mt-7 max-w-[46ch] border-t border-hairline-light pt-5">
       <p class="text-base leading-relaxed text-ink-2">{{ bio }}</p>
     </div>
 

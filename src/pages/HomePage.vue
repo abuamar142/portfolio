@@ -17,7 +17,7 @@
 </template>
 
 <script setup lang="ts">
-import { useTemplateRef, watch } from 'vue'
+import { defineAsyncComponent, hydrateOnIdle, useTemplateRef, watch, type Component } from 'vue'
 import { usePortfolio } from '@/composables/usePortfolio'
 import { whenIdle } from '@/motion/idle'
 import { warmSections } from '@/motion/sectionHeights'
@@ -26,13 +26,28 @@ import HomePageSkeleton from '@/components/ui/HomePageSkeleton.vue'
 import ErrorState from '@/components/ui/ErrorState.vue'
 
 import HeroSection from '@/components/sections/HeroSection.vue'
-import AboutSection from '@/components/sections/AboutSection.vue'
-import ExperienceSection from '@/components/sections/ExperienceSection.vue'
-import ProjectsSection from '@/components/sections/ProjectsSection.vue'
-import SkillsSection from '@/components/sections/SkillsSection.vue'
-import EducationSection from '@/components/sections/EducationSection.vue'
-import AchievementsSection from '@/components/sections/AchievementsSection.vue'
-import ContactSection from '@/components/sections/ContactSection.vue'
+import About from '@/components/sections/AboutSection.vue'
+import Experience from '@/components/sections/ExperienceSection.vue'
+import Projects from '@/components/sections/ProjectsSection.vue'
+import Skills from '@/components/sections/SkillsSection.vue'
+import Education from '@/components/sections/EducationSection.vue'
+import Achievements from '@/components/sections/AchievementsSection.vue'
+import Contact from '@/components/sections/ContactSection.vue'
+
+/**
+ * Vue takes over each prerendered section below the first screen in an idle
+ * moment of its own: all of them at once froze slow phones.
+ */
+const whenFree = (section: Component) =>
+  defineAsyncComponent({ loader: () => Promise.resolve(section), hydrate: hydrateOnIdle() })
+
+const AboutSection = whenFree(About)
+const ExperienceSection = whenFree(Experience)
+const ProjectsSection = whenFree(Projects)
+const SkillsSection = whenFree(Skills)
+const EducationSection = whenFree(Education)
+const AchievementsSection = whenFree(Achievements)
+const ContactSection = whenFree(Contact)
 
 const { loading, error, refresh } = usePortfolio()
 
