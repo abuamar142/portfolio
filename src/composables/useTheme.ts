@@ -1,4 +1,5 @@
 import { ref, onMounted } from 'vue'
+import { crossfade } from '@/motion/viewTransition'
 
 const isClient = typeof window !== 'undefined'
 
@@ -40,11 +41,13 @@ function apply(): void {
 
 /** Persist and apply one explicit mode. */
 function set(next: ThemeMode): void {
+  const wasDark = isDark()
   mode.value = next
   try {
     localStorage.setItem(STORAGE_KEY, next)
   } catch {}
-  apply()
+  if (isDark() === wasDark) apply()
+  else crossfade(apply)
 }
 
 /** Cycle system -> light -> dark -> system, persisting the choice. */

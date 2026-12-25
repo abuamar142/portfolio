@@ -1,5 +1,6 @@
 <template>
-  <footer v-if="identity" class="bg-neutral text-neutral-content">
+  <!-- z-2: slides over the fixed spine (z-index 1). -->
+  <footer v-if="identity" class="relative z-2 bg-neutral text-neutral-content">
     <div class="wrap">
       <div
         class="grid gap-6 py-8 md:grid-cols-2 md:gap-8 md:py-10 lg:grid-cols-[1.4fr_1fr_1fr_1fr] lg:gap-y-0 lg:py-12"

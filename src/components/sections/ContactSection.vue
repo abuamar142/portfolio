@@ -1,6 +1,6 @@
 <template>
   <section id="contact" class="section">
-    <div v-reveal class="wrap">
+    <div class="wrap">
       <SectionHeader
         :title="$t('headings.contact')"
         :index="'07'"

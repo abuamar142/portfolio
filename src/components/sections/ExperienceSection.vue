@@ -1,6 +1,6 @@
 <template>
   <section id="experiences" class="section">
-    <div v-reveal class="wrap">
+    <div class="wrap">
       <SectionHeader
         :title="$t('headings.experience')"
         :lead="$t('experience.subtitle')"

@@ -14,10 +14,9 @@
 
       <div class="mt-8 grid grid-cols-1 gap-0 sm:grid-cols-2 sm:gap-x-12 sm:gap-y-0">
         <div
-          v-for="(category, index) in skillCategories"
+          v-for="category in skillCategories"
           :key="category.key"
-          v-reveal
-          :style="{ '--rv-i': index }"
+          data-reveal
           class="py-6 sm:py-8 border-t border-hairline-light"
         >
           <div class="flex items-baseline justify-between gap-4">

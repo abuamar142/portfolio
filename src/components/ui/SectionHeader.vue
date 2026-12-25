@@ -1,5 +1,9 @@
 <template>
-  <header class="mb-10 max-w-3xl md:mb-12" :class="align === 'center' ? 'mx-auto text-center' : ''">
+  <header
+    data-section-header
+    class="mb-10 max-w-3xl md:mb-12"
+    :class="align === 'center' ? 'mx-auto text-center' : ''"
+  >
     <div
       v-if="headText"
       class="section-head"

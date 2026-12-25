@@ -1,50 +1,54 @@
 <template>
-  <div class="flex min-h-screen flex-col bg-base-100">
-    <a
-      href="#main-content"
-      class="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-[100] focus:bg-primary focus:px-4 focus:py-2 focus:font-sans focus:text-sm focus:font-semibold focus:text-primary-content"
-    >
-      Skip to content
-    </a>
-    <AppHeader @search="searchOpen = true" />
-    <main id="main-content" class="flex-1">
-      <router-view />
-    </main>
-    <AppFooter />
-
-    <!-- Both teleport to <body>, which hydration cannot match up. -->
-    <ClientOnly>
-      <AuthModal :show="showAuth" @close="closeAuth" @authenticated="handleAuthenticated" />
-      <CommandPalette :open="searchOpen" @close="closeSearch" />
-    </ClientOnly>
-
-    <!-- Live region: screen readers announce toasts. Errors are assertive
-         (interrupts), success/info polite (waits for a pause). -->
-    <div
-      class="toast toast-end toast-bottom z-[200]"
-      role="status"
-      aria-live="polite"
-      aria-atomic="false"
-    >
-      <div
-        v-for="t in toasts"
-        :key="t.id"
-        :class="['alert shadow-lg', alertClass(t.type)]"
-        :role="t.type === 'error' ? 'alert' : undefined"
-        :aria-live="t.type === 'error' ? 'assertive' : undefined"
-      >
-        <span>{{ t.message }}</span>
-        <button
-          type="button"
-          class="btn btn-ghost btn-sm"
-          :aria-label="$t('common.dismiss')"
-          @click="dismiss(t.id)"
+  <LazyMotion :features="loadMotionFeatures" strict>
+    <MotionConfig reduced-motion="user">
+      <div class="flex min-h-screen flex-col bg-base-100">
+        <a
+          href="#main-content"
+          class="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-[100] focus:bg-primary focus:px-4 focus:py-2 focus:font-sans focus:text-sm focus:font-semibold focus:text-primary-content"
         >
-          <span aria-hidden="true">✕</span>
-        </button>
+          Skip to content
+        </a>
+        <AppHeader @search="searchOpen = true" />
+        <main id="main-content" class="flex-1">
+          <router-view />
+        </main>
+        <AppFooter />
+
+        <!-- Both teleport to <body>, which hydration cannot match up. -->
+        <ClientOnly>
+          <AuthModal :show="showAuth" @close="closeAuth" @authenticated="handleAuthenticated" />
+          <CommandPalette :open="searchOpen" @close="closeSearch" />
+        </ClientOnly>
+
+        <!-- Live region: screen readers announce toasts. Errors are assertive
+             (interrupts), success/info polite (waits for a pause). -->
+        <div
+          class="toast toast-end toast-bottom z-[200]"
+          role="status"
+          aria-live="polite"
+          aria-atomic="false"
+        >
+          <div
+            v-for="t in toasts"
+            :key="t.id"
+            :class="['alert shadow-lg', alertClass(t.type)]"
+            :role="t.type === 'error' ? 'alert' : undefined"
+            :aria-live="t.type === 'error' ? 'assertive' : undefined"
+          >
+            <span>{{ t.message }}</span>
+            <button
+              type="button"
+              class="btn btn-ghost btn-sm"
+              :aria-label="$t('common.dismiss')"
+              @click="dismiss(t.id)"
+            >
+              <span aria-hidden="true">✕</span>
+            </button>
+          </div>
+        </div>
       </div>
-    </div>
-  </div>
+    </MotionConfig>
+  </LazyMotion>
 </template>
 
 <script setup lang="ts">
@@ -52,6 +56,9 @@ import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import { useHead } from '@unhead/vue'
 import { useI18n } from 'vue-i18n'
+import { LazyMotion, MotionConfig } from 'motion-v'
+import { loadMotionFeatures } from '@/motion/features'
+import { startSmoothScroll } from '@/motion/smoothScroll'
 import AppHeader from '@/components/layout/AppHeader.vue'
 import AppFooter from '@/components/layout/AppFooter.vue'
 import AuthModal from '@/components/AuthModal.vue'
@@ -82,6 +89,7 @@ let offAuthFailed: (() => void) | null = null
 const { refresh } = usePortfolio()
 onMounted(() => {
   void refresh()
+  void startSmoothScroll()
 })
 
 function alertClass(type: ToastType) {

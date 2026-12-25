@@ -1,19 +1,19 @@
 <template>
-  <!-- Dossier spine: fixed numbered rail (≥1100px). Global: links route-aware. -->
+  <!-- Dossier spine: fixed progress rail (≥1100px), numbered on the landing page. -->
   <nav class="spine" aria-label="Sections">
     <span class="spine-track" aria-hidden="true"></span>
     <span class="spine-progress" aria-hidden="true"></span>
-    <div class="spine-labels">
-      <div
+    <div v-if="route.path === '/'" class="spine-labels">
+      <router-link
         v-for="item in sectionNav"
         :key="item.id"
+        :to="{ path: '/', hash: '#' + item.id }"
         class="spine-item"
         :class="{ 'is-active': activeSection === item.id }"
       >
-        <router-link :to="{ path: '/', hash: '#' + item.id }">
-          {{ item.no }} / {{ $t(item.label) }}
-        </router-link>
-      </div>
+        {{ item.no }}
+        <span class="spine-name">{{ $t(item.label) }}</span>
+      </router-link>
     </div>
   </nav>
 

@@ -10,6 +10,8 @@ import en from './locales/en'
 import id from './locales/id'
 
 import { vReveal } from './composables/useReveal'
+import { glideTo, jumpTo } from './motion/smoothScroll'
+import { installPageTransitions } from './motion/viewTransition'
 
 /**
  * Off-screen landing sections are laid out with an estimated height
@@ -43,22 +45,31 @@ export const createApp = ViteSSG(
     routes,
     base: import.meta.env.BASE_URL,
     async scrollBehavior(to, from, savedPosition) {
+      // The scroll helpers move the page themselves, so nothing is returned:
+      // the router's own scrolling would fight with Lenis.
       if (savedPosition) {
-        return savedPosition
+        // Adds its class synchronously, so the jump already sees real heights.
+        void measureSections()
+        jumpTo(savedPosition.top)
+        return
       }
-      if (to.hash && typeof document !== 'undefined') {
+      if (to.hash) {
+        const id = decodeURIComponent(to.hash.slice(1))
         // Section targets mount with the landing page chunk — wait for the
         // element before scrolling.
         const deadline = Date.now() + 8000
-        while (!document.querySelector(to.hash) && Date.now() < deadline) {
+        while (!document.getElementById(id) && Date.now() < deadline) {
           await new Promise((resolve) => setTimeout(resolve, 100))
         }
-        if (document.querySelector(to.hash)) {
+        const target = document.getElementById(id)
+        if (target) {
           await measureSections()
-          return { el: to.hash, behavior: 'smooth', top: 72 } // Clear the sticky masthead
+          glideTo(target, 72) // Clear the sticky masthead
+          return
         }
       }
-      return { top: 0 }
+      jumpTo(0)
+      return
     },
   },
   ({ app, router, isClient }) => {
@@ -79,31 +90,12 @@ export const createApp = ViteSSG(
     // Head (@unhead/vue) is registered automatically by vite-ssg
     // (`useHead: true` client option default) — no manual createHead needed.
 
-    // Add smooth scroll behavior to html element (client only)
     if (isClient) {
-      document.documentElement.style.scrollBehavior = 'smooth'
+      installPageTransitions(router)
       // Set by the inline script that vite.config.ts adds to index.html. The app
       // mounts right after this resolves, before the browser can paint.
       void router.isReady().then(() => document.documentElement.classList.remove('app-shell'))
     }
-
-    // View Transitions: wrap each navigation in `document.startViewTransition`
-    // when the browser supports it.  Skip same-path navigations (e.g. hash
-    // changes) to avoid flicker, and skip entirely when the API is absent
-    // (the guard below also keeps prerendering safe — no `document` in Node).
-    router.beforeEach((to, from) => {
-      if (to.fullPath === from.fullPath) return true
-
-      if (typeof document !== 'undefined' && 'startViewTransition' in document) {
-        return new Promise<boolean>((resolve) => {
-          document.startViewTransition(async () => {
-            resolve(true)
-          })
-        })
-      }
-
-      return true
-    })
   },
   { hydration },
 )

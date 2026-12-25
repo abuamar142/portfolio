@@ -1,16 +1,25 @@
 <template>
-  <div class="border-t border-base-300 min-[1200px]:hidden">
-    <Transition
-      enter-active-class="transition duration-150 ease-out"
-      enter-from-class="opacity-0 -translate-y-1"
-      enter-to-class="opacity-100 translate-y-0"
-      leave-active-class="transition duration-100 ease-in"
-      leave-from-class="opacity-100 translate-y-0"
-      leave-to-class="opacity-0 -translate-y-1"
+  <!-- Laid over the page, not above it in the flow: a menu that pushes the page
+       down moves every scroll target while it closes. -->
+  <AnimatePresence>
+    <m.div
+      v-if="open"
+      key="menu"
+      class="absolute inset-x-0 top-full max-h-[calc(100dvh-var(--header-h))] overflow-y-auto overscroll-contain border-b border-base-300 bg-base-100 min-[1200px]:hidden"
+      :initial="motionReady ? { height: 0, opacity: 0 } : false"
+      :animate="{ height: 'auto', opacity: 1 }"
+      :exit="{ height: 0, opacity: 0, transition: { duration: 0.18, ease: 'easeIn' } }"
+      :transition="{ duration: 0.32, ease: [0.16, 1, 0.3, 1] }"
     >
-      <div v-if="open" id="mobile-menu" ref="menuRef" class="wrap pb-4">
-        <ul class="border-t border-hairline-light pt-2">
-          <li v-for="item in fullNav" :key="item.href">
+      <div id="mobile-menu" ref="menuRef" class="wrap pb-4">
+        <ul class="pt-2">
+          <m.li
+            v-for="(item, index) in fullNav"
+            :key="item.href"
+            :initial="motionReady ? { opacity: 0, x: -10 } : false"
+            :animate="{ opacity: 1, x: 0 }"
+            :transition="{ duration: 0.3, delay: 0.03 * index, ease: [0.16, 1, 0.3, 1] }"
+          >
             <router-link
               :to="item.href"
               class="flex min-h-11 items-center justify-between gap-3 px-1 text-[15px] text-ink-2 transition-colors hover:bg-surface-green hover:text-base-content"
@@ -22,7 +31,7 @@
               </span>
               <ArrowUpRight class="size-4 shrink-0 text-ink-4" aria-hidden="true" />
             </router-link>
-          </li>
+          </m.li>
         </ul>
         <div class="mt-3 flex items-center justify-between gap-3 border-t border-hairline-light pt-3">
           <div class="flex items-center gap-4">
@@ -34,15 +43,17 @@
           </a>
         </div>
       </div>
-    </Transition>
-  </div>
+    </m.div>
+  </AnimatePresence>
 </template>
 
 <script setup lang="ts">
 import { nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { ArrowUpRight } from 'lucide-vue-next'
+import { AnimatePresence, m } from 'motion-v'
 import LanguageDropdown from '@/components/LanguageDropdown.vue'
 import ThemeToggle from '@/components/ThemeToggle.vue'
+import { motionReady } from '@/motion/features'
 
 interface MenuItem {
   href: string

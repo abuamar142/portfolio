@@ -3,7 +3,7 @@
     <HomePageSkeleton v-if="loading" />
     <ErrorState v-else-if="error" :message="$t('errors.load')" @retry="refresh" />
 
-    <div v-else>
+    <div v-else ref="content">
       <HeroSection />
       <AboutSection />
       <ExperienceSection />
@@ -17,8 +17,10 @@
 </template>
 
 <script setup lang="ts">
+import { useTemplateRef, watch } from 'vue'
 import { useHead } from '@unhead/vue'
 import { usePortfolio } from '@/composables/usePortfolio'
+import { whenIdle } from '@/motion/idle'
 import { SITE_URL } from '@/site'
 
 import HomePageSkeleton from '@/components/ui/HomePageSkeleton.vue'
@@ -59,4 +61,19 @@ useHead({
 
 const { loading, error, refresh } = usePortfolio()
 
+const content = useTemplateRef<HTMLElement>('content')
+
+watch(content, async (root, _, onCleanup) => {
+  if (!root) return
+  let left = false
+  let stop: (() => void) | undefined
+  onCleanup(() => {
+    left = true
+    stop?.()
+  })
+  await whenIdle()
+  // Dynamic on purpose: GSAP must not hold up the content.
+  const { startLandingMotion } = await import('@/motion/landing')
+  if (!left) stop = startLandingMotion(root)
+})
 </script>

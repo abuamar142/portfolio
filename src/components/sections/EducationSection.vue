@@ -1,6 +1,6 @@
 <template>
   <section id="education" class="section">
-    <div v-reveal class="wrap">
+    <div class="wrap">
       <SectionHeader
         :title="$t('headings.education')"
         :lead="$t('education.subtitle')"
@@ -12,6 +12,7 @@
         <div
           v-for="edu in education"
           :key="`${edu.institution}-${edu.degree}`"
+          data-reveal
           class="row grid md:grid-cols-[minmax(0,180px)_minmax(0,1fr)] gap-y-1 md:gap-x-8 py-5"
         >
           <div class="row-place">{{ localizeDuration(edu.duration, $t('meta.present')) }}</div>

@@ -1,5 +1,6 @@
 <template>
   <article
+    data-reveal
     class="row grid gap-4 py-7 md:grid-cols-[minmax(0,180px)_minmax(0,1fr)] md:gap-8 md:py-8"
   >
     <div class="row-place">
@@ -26,7 +27,7 @@
             class="mt-2 size-[3px] shrink-0 bg-voltage"
             aria-hidden="true"
           ></span>
-          <span>{{ desc }}</span>
+          <span class="max-w-[88ch]">{{ desc }}</span>
         </li>
       </ul>
 

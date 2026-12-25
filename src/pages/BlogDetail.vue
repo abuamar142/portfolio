@@ -59,6 +59,7 @@
                 <li v-for="item in toc" :key="item.id" :class="item.level === 3 ? 'pl-4' : ''">
                   <a
                     :href="`#${item.id}`"
+                    @click.prevent="$router.push({ hash: `#${item.id}` })"
                     class="flex min-h-11 items-center text-sm leading-snug text-ink-2 transition-colors hover:text-primary"
                   >
                     {{ item.text }}
@@ -98,6 +99,7 @@
               <li v-for="item in toc" :key="item.id" :class="item.level === 3 ? 'pl-3' : ''">
                 <a
                   :href="`#${item.id}`"
+                  @click.prevent="$router.push({ hash: `#${item.id}` })"
                   class="block border-l-2 pl-3 text-sm leading-snug transition-colors"
                   :class="
                     activeId === item.id

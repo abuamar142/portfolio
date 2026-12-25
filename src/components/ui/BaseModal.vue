@@ -6,6 +6,7 @@
       :aria-labelledby="labelledBy || undefined"
       aria-modal="true"
       tabindex="-1"
+      data-lenis-prevent
       @click.self="handleBackdropClick"
       @cancel.prevent="handleCancel"
     >
@@ -28,6 +29,7 @@
 <script setup lang="ts">
 import { nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { X } from 'lucide-vue-next'
+import { lockSmoothScroll } from '@/motion/smoothScroll'
 
 /**
  * Behaviour shared by every dialog in the app:
@@ -140,6 +142,7 @@ function handleKeydown(e: KeyboardEvent) {
 function lockScroll(lock: boolean) {
   if (typeof document === 'undefined') return
   document.documentElement.style.overflow = lock ? 'hidden' : ''
+  lockSmoothScroll(lock)
 }
 
 function setInert(inert: boolean) {
@@ -184,7 +187,8 @@ function deactivate() {
   const target = previouslyFocused
   previouslyFocused = null
   if (target && document.contains(target)) {
-    nextTick(() => target.focus())
+    // The reader may have scrolled away from the trigger before opening.
+    nextTick(() => target.focus({ preventScroll: true }))
   }
 }
 

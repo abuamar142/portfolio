@@ -1,5 +1,10 @@
 <template>
-  <figure v-if="identity" class="rise figure-block self-start" style="--rv-i: 3">
+  <figure
+    v-if="identity"
+    data-hero-figure
+    class="rise figure-block self-start"
+    style="--rv-i: 3"
+  >
     <figcaption class="figure-block-head">
       <span class="label label-ink">Fig. 01 / Profile record</span>
     </figcaption>

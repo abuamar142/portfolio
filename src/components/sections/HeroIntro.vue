@@ -5,8 +5,15 @@
       <span class="data">{{ identity.location }} · {{ SITE_TIME_ZONE_LABEL }}</span>
     </p>
 
-    <h1 class="rise display-hero mt-6 text-balance text-base-content" style="--rv-i: 1">
-      {{ greeting }} {{ identity.nickname }}.
+    <!-- Each phrase rises out of its own mask. CSS, not GSAP: the headline must
+         not wait for a library, nor blink when one arrives. -->
+    <h1 class="display-hero mt-6 text-base-content">
+      <span class="line-mask"
+        ><span class="line-rise" style="--rv-i: 1">{{ greeting }}</span></span
+      >{{ ' '
+      }}<span class="line-mask"
+        ><span class="line-rise" style="--rv-i: 2">{{ identity.nickname }}.</span></span
+      >
     </h1>
 
     <div class="rise mt-7 max-w-[46ch] border-t border-hairline-light pt-5" style="--rv-i: 2">
@@ -17,10 +24,13 @@
       class="rise mt-8 grid grid-cols-2 gap-3 sm:flex sm:flex-wrap sm:items-center"
       style="--rv-i: 3"
     >
-      <a href="#projects" class="btn btn-primary min-h-11 gap-2 max-sm:col-span-2">
+      <router-link
+        :to="{ path: '/', hash: '#projects' }"
+        class="btn btn-primary min-h-11 gap-2 max-sm:col-span-2"
+      >
         {{ $t('hero.cta.projects') }}
         <ArrowRight class="size-4" aria-hidden="true" />
-      </a>
+      </router-link>
       <a
         :href="SITE_RESUME_PATH"
         target="_blank"
