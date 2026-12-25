@@ -31,7 +31,7 @@
 
       <nav class="masthead-nav hidden min-[1200px]:flex" aria-label="Primary">
         <router-link
-          v-for="item in sectionNav"
+          v-for="item in mastheadNav"
           :key="item.id"
           :to="{ path: '/', hash: '#' + item.id }"
           :class="{ 'is-active': activeSection === item.id }"
@@ -121,6 +121,9 @@ const route = useRoute()
 const isMenuOpen = ref(false)
 const activeSection = ref('')
 const strip = useTemplateRef<HTMLElement>('strip')
+
+/** The writing has no room here, and "Tools & writing" beside it leads there. */
+const mastheadNav = sectionNav.filter((item) => item.id !== 'writing')
 
 /** Mobile menu. The other pages live one tap deeper, behind /explore. */
 const fullNav = [

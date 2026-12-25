@@ -11,6 +11,7 @@
       <SkillsSection />
       <EducationSection />
       <AchievementsSection />
+      <WritingSection />
       <ContactSection />
     </div>
   </div>
@@ -32,6 +33,7 @@ import Projects from '@/components/sections/ProjectsSection.vue'
 import Skills from '@/components/sections/SkillsSection.vue'
 import Education from '@/components/sections/EducationSection.vue'
 import Achievements from '@/components/sections/AchievementsSection.vue'
+import Writing from '@/components/sections/WritingSection.vue'
 import Contact from '@/components/sections/ContactSection.vue'
 
 /**
@@ -47,6 +49,7 @@ const ProjectsSection = whenFree(Projects)
 const SkillsSection = whenFree(Skills)
 const EducationSection = whenFree(Education)
 const AchievementsSection = whenFree(Achievements)
+const WritingSection = whenFree(Writing)
 const ContactSection = whenFree(Contact)
 
 const { loading, error, refresh } = usePortfolio()

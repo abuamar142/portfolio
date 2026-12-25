@@ -6,5 +6,6 @@ export const sectionNav = [
   { id: 'skills', no: '04', label: 'navigation.skills' },
   { id: 'education', no: '05', label: 'navigation.education' },
   { id: 'achievements', no: '06', label: 'navigation.achievements' },
-  { id: 'contact', no: '07', label: 'navigation.contact' },
+  { id: 'writing', no: '07', label: 'navigation.writing' },
+  { id: 'contact', no: '08', label: 'navigation.contact' },
 ]

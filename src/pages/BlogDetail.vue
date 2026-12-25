@@ -85,6 +85,18 @@
               {{ $t('blog.share') }}
             </button>
           </div>
+
+          <section v-if="related.length" class="mt-14" aria-labelledby="related-title">
+            <h2 id="related-title" class="label">{{ $t('blog.related') }}</h2>
+            <ul class="mt-4 border-t border-base-300">
+              <PostRow
+                v-for="other in related"
+                :key="other.slug"
+                :post="other"
+                :minutes="readingTime(other.body)"
+              />
+            </ul>
+          </section>
         </div>
 
         <aside v-if="toc.length" class="sticky top-24 hidden lg:block">
@@ -168,6 +180,9 @@ import { useTheme } from '@/composables/useTheme'
 import { formatDateLong } from '@/lib/formatDate'
 import { highlightCodeBlocks } from '@/lib/shiki'
 import { copyText } from '@/lib/clipboard'
+import { readingTime } from '@/lib/markdown'
+import { relatedPosts } from '@/lib/relatedPosts'
+import PostRow from '@/components/PostRow.vue'
 import TagChip from '@/components/ui/TagChip.vue'
 import BaseModal from '@/components/ui/BaseModal.vue'
 import BaseButton from '@/components/ui/BaseButton.vue'
@@ -177,7 +192,10 @@ import LoadingBlock from '@/components/ui/LoadingBlock.vue'
 const route = useRoute()
 const { locale } = useI18n()
 const slug = computed(() => route.params.slug as string)
-const { post, status, refresh, minutes, contentHtml, toc } = useBlogPost(slug)
+const { post, posts, status, refresh, minutes, contentHtml, toc } = useBlogPost(slug)
+const related = computed(() =>
+  post.value && posts.value ? relatedPosts(post.value, posts.value, 3) : [],
+)
 /** Only the API can tell: a new post is not in the build yet. */
 const notFound = computed(() => !post.value && status.value === 'ready')
 

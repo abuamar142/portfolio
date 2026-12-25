@@ -12,6 +12,7 @@ export function useBlogPost(slug: Ref<string>) {
 
   return {
     post,
+    posts,
     status,
     refresh,
     minutes: computed(() => readingTime(body.value)),

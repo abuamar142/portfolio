@@ -336,6 +336,7 @@
     padding-left: 12px;
   }
   .masthead-nav a {
+    white-space: nowrap;
     position: relative;
     font-family: var(--font-sans);
     font-size: 0.8125rem;
@@ -962,7 +963,7 @@ header.sticky { view-transition-name: masthead; }
 
 /* Landing sections skip layout and paint while far off-screen. The estimate
    holds the scrollbar until a section has been rendered once. */
-#about, #experiences, #projects, #skills, #education, #achievements, #contact {
+#about, #experiences, #projects, #skills, #education, #achievements, #writing, #contact {
   content-visibility: auto;
   contain-intrinsic-size: auto 900px;
 }

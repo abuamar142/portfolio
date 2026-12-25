@@ -3,7 +3,7 @@
     <div class="wrap">
       <SectionHeader
         :title="$t('headings.contact')"
-        :index="'07'"
+        :index="'08'"
         :kicker="$t('navigation.contact')"
       />
 

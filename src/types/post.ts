@@ -13,3 +13,6 @@ export interface PostInput {
 export interface Post extends PostInput {
   id: string
 }
+
+/** What a list shows. */
+export type PostSummary = Pick<Post, 'slug' | 'title' | 'excerpt' | 'tags' | 'date'>
