@@ -48,6 +48,10 @@ export const createApp = ViteSSG(
       if (isHome(to.path) && isHome(from.path) && !to.hash && to.path !== from.path) return
       if (to.hash) {
         const id = decodeURIComponent(to.hash.slice(1))
+        const arrival = from.matched.length === 0
+        // On arrival the prerendered page is still there, and the app is about
+        // to replace it: a target found now would be gone before the scroll.
+        if (arrival) await new Promise(requestAnimationFrame)
         // Section targets mount with the landing page chunk — wait for the
         // element before scrolling.
         const deadline = Date.now() + 8000
@@ -57,7 +61,10 @@ export const createApp = ViteSSG(
         const target = document.getElementById(id)
         if (target) {
           await measureSections()
-          glideTo(target, 72) // Clear the sticky masthead
+          const masthead = 72
+          // Lenis starts shortly after the arrival and would cut a glide short.
+          if (arrival) jumpTo(target.getBoundingClientRect().top + window.scrollY - masthead)
+          else glideTo(target, masthead)
           return
         }
       }
