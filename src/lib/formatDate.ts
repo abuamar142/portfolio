@@ -13,6 +13,11 @@ export function formatDateShort(value: string | null | undefined, locale: string
   return formatDate(value, locale, { day: 'numeric', month: 'short', year: 'numeric' })
 }
 
+/** `September 2026`, from YYYY-MM */
+export function formatMonth(month: string, locale: string): string {
+  return formatDate(`${month}-01`, locale, { month: 'long', year: 'numeric' })
+}
+
 /** Today as YYYY-MM-DD in the viewer's time zone, the format of `<input type="date">`. */
 export function localDay(now = new Date()): string {
   const pad = (n: number) => String(n).padStart(2, '0')

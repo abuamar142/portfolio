@@ -695,6 +695,11 @@ export default {
     empty: 'Belum ada kabar.',
     loadFailed: 'Gagal memuat kabar. Periksa koneksi, lalu coba lagi.',
     older: 'Tampilkan yang lebih lama',
+    latest: 'Kabar terbaru',
+    archive: 'Arsip per bulan',
+    days: '{n} hari',
+    monthHeading: 'Kabar teknologi {month}',
+    monthDek: 'Semua ringkasan berita harian untuk developer selama {month}.',
   },
   blog: {
     posts: 'tulisan',

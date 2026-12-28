@@ -34,6 +34,19 @@ export const routes: RouteRecordRaw[] = [
     component: () => import('../pages/NewsPage.vue'),
   },
   {
+    path: '/news/:month(\\d{4}-0[1-9]|\\d{4}-1[0-2])',
+    name: 'news-month',
+    component: () => import('../pages/NewsMonthPage.vue'),
+    props: true,
+    // Before the page is drawn, so that it does not start empty. Imported here
+    // like the pages: useNews carries the latest digests, which a static import
+    // would add to the first load of every page.
+    async beforeEnter(to) {
+      const { preloadNewsMonth } = await import('../composables/useNews')
+      await preloadNewsMonth(String(to.params.month))
+    },
+  },
+  {
     path: '/explore',
     name: 'explore',
     component: () => import('../pages/ExplorePage.vue'),

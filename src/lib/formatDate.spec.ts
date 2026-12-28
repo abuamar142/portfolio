@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { formatDateLong, formatDateShort } from '@/lib/formatDate'
+import { formatDateLong, formatDateShort, formatMonth } from '@/lib/formatDate'
 
 afterEach(() => {
   vi.unstubAllEnvs()
@@ -19,6 +19,7 @@ describe('formatDate', () => {
   it('keeps a date without a time on its own day west of UTC', () => {
     vi.stubEnv('TZ', 'America/New_York')
     expect(formatDateShort('2026-09-25', 'id')).toBe('25 Sep 2026')
+    expect(formatMonth('2026-09', 'id')).toBe('September 2026')
     // An instant does follow the viewer's zone.
     expect(formatDateShort('2026-09-25T00:00:00Z', 'id')).toBe('24 Sep 2026')
   })

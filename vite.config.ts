@@ -35,11 +35,15 @@ export default defineConfig(({ mode }) => {
     },
     ssgOptions: {
       script: 'async',
-      // Static routes, plus one page per blog post and language.
+      // Static routes, plus one page per month of news, and per blog post and language.
       includedRoutes(paths: string[]) {
         const staticPaths = paths.filter((p) => !p.includes(':') && !p.includes('*'))
         const posts = readPosts('posts')
+        const newsMonths: { month: string }[] = JSON.parse(
+          readFileSync('src/generated/news-months.json', 'utf8'),
+        )
         return staticPaths.concat(
+          newsMonths.map(({ month }) => `/news/${month}`),
           posts.map(({ slug }) => `/blogs/${slug}`),
           posts.filter(({ en }) => en?.title).map(({ slug }) => `/en/blogs/${slug}`),
         )

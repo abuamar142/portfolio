@@ -7,9 +7,9 @@ export async function fetchPosts(): Promise<Post[]> {
   return data.data
 }
 
-/** The daily news digests, newest first. */
-export async function fetchNews(): Promise<Post[]> {
-  const { data } = await client.get('/news')
+/** The daily news digests, newest first; `before` is a day, YYYY-MM-DD. */
+export async function fetchNews(params: { before?: string; limit: number }): Promise<Post[]> {
+  const { data } = await client.get('/news', { params })
   return data.data
 }
 

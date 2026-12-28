@@ -695,6 +695,11 @@ export default {
     empty: 'No news yet.',
     loadFailed: 'Could not load the news. Check your connection and try again.',
     older: 'Show older news',
+    latest: 'Latest news',
+    archive: 'Archive by month',
+    days: '{n} day | {n} days',
+    monthHeading: 'Tech news, {month}',
+    monthDek: 'Every daily digest for developers from {month}. In Indonesian.',
   },
   blog: {
     posts: 'posts',
