@@ -54,6 +54,7 @@ async function open(path: string) {
 }
 
 const shownDays = () => wrapper!.findAll('article').map((article) => article.attributes('id'))
+const jumpLinks = () => wrapper!.findAll(`nav[aria-label="${id.news.jump}"] a`)
 const older = () => wrapper!.findAll('button').find((b) => b.text() === id.news.older)
 
 beforeEach(() => serve(days('2001-02-10', 20)))
@@ -134,6 +135,28 @@ describe('/news/:month', () => {
     await flushPromises()
     expect(shownDays()).toHaveLength(10)
     expect(shownDays()[0]).toBe('2001-02-10')
+  })
+
+  it('links to every day on the page, also after changing month', async () => {
+    const router = await open('/news/2001-01')
+    const targets = () => jumpLinks().map((link) => link.attributes('href')!.slice(1))
+    expect(targets()).toEqual(shownDays())
+
+    await jumpLinks()[3]!.trigger('click')
+    await flushPromises()
+    expect(router.currentRoute.value.fullPath).toBe('/news/2001-01#2001-01-28')
+
+    await router.push('/news/2001-02')
+    await flushPromises()
+    expect(targets()[0]).toBe('2001-02-10')
+    expect(targets()).toEqual(shownDays())
+  })
+
+  it('has no days to jump to when there is only one', async () => {
+    serve(days('2001-02-01', 1))
+    await open('/news/2001-02')
+    expect(shownDays()).toHaveLength(1)
+    expect(jumpLinks()).toHaveLength(0)
   })
 
   it('says so when a month has no news', async () => {

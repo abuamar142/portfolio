@@ -697,6 +697,7 @@ export default {
     older: 'Tampilkan yang lebih lama',
     latest: 'Kabar terbaru',
     archive: 'Arsip per bulan',
+    jump: 'Lompat ke tanggal',
     days: '{n} hari',
     monthHeading: 'Kabar teknologi {month}',
     monthDek: 'Semua ringkasan berita harian untuk developer selama {month}.',

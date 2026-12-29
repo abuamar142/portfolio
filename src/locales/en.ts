@@ -697,6 +697,7 @@ export default {
     older: 'Show older news',
     latest: 'Latest news',
     archive: 'Archive by month',
+    jump: 'Jump to a day',
     days: '{n} day | {n} days',
     monthHeading: 'Tech news, {month}',
     monthDek: 'Every daily digest for developers from {month}. In Indonesian.',

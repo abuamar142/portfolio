@@ -8,6 +8,7 @@
     </template>
 
     <NewsArchive />
+    <NewsDays :dates="digests?.map(({ date }) => date) ?? []" />
 
     <NewsList :digests="digests" :status="status" @retry="refresh" />
   </PageShell>
@@ -18,6 +19,7 @@ import { computed, toRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { ArrowLeft } from 'lucide-vue-next'
 import NewsArchive from '@/components/NewsArchive.vue'
+import NewsDays from '@/components/NewsDays.vue'
 import NewsList from '@/components/NewsList.vue'
 import PageShell from '@/components/layout/PageShell.vue'
 import { useNewsMonth } from '@/composables/useNews'
