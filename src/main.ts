@@ -61,10 +61,15 @@ export const createApp = ViteSSG(
         const target = document.getElementById(id)
         if (target) {
           await measureSections()
-          const masthead = 72
+          // Clear the masthead, or the row that a page keeps right below it: up
+          // against that one, so that its border and the target's are one line.
+          const row = document.querySelector<HTMLElement>('[data-sticky-row]')
+          const clearance = row
+            ? parseFloat(getComputedStyle(row).top) + row.offsetHeight - 1
+            : 72
           // Lenis starts shortly after the arrival and would cut a glide short.
-          if (arrival) jumpTo(target.getBoundingClientRect().top + window.scrollY - masthead)
-          else glideTo(target, masthead)
+          if (arrival) jumpTo(target.getBoundingClientRect().top + window.scrollY - clearance)
+          else glideTo(target, clearance)
           return
         }
       }

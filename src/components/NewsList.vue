@@ -16,11 +16,12 @@
   </p>
 
   <template v-else>
+    <!-- The scroll margin keeps a link that is tabbed to out from under NewsDays. -->
     <article
       v-for="digest in digests"
       :id="digest.date"
       :key="digest.slug"
-      class="scroll-mt-24 border-t border-base-300 py-8 md:py-10 lg:grid lg:grid-cols-[12rem_minmax(0,45rem)] lg:gap-12"
+      class="border-t border-base-300 py-8 md:py-10 lg:grid lg:grid-cols-[12rem_minmax(0,45rem)] lg:gap-12 [&_a]:scroll-mt-12"
       lang="id"
     >
       <h2 class="font-display text-xl leading-snug text-base-content">
